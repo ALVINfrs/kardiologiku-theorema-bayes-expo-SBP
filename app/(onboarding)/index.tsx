@@ -1,5 +1,6 @@
-import { LayarPlaceholder } from '../../src/ui/components/LayarPlaceholder';
+// Route onboarding (T-111): pembungkus tipis komponen Onboarding.
+import { Onboarding } from '../../src/ui/components/Onboarding';
 
-export default function Layar() {
-  return <LayarPlaceholder judul="Onboarding" />;
+export default function LayarOnboarding() {
+  return <Onboarding />;
 }

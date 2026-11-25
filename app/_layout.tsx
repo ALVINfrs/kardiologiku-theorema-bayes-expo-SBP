@@ -4,6 +4,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useColorScheme } from 'nativewind';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { bacaSetelan } from '../src/services/setelan';
+import { usePengaturanGerak } from '../src/store/pengaturan';
 import { Splash } from '../src/ui/components/Logo';
 import { petaFont } from '../src/ui/fonts';
 import { varsTema } from '../src/ui/themeVars';
@@ -13,7 +15,9 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [fontDimuat] = useFonts(petaFont);
-  const { colorScheme } = useColorScheme();
+  // setColorScheme berasal dari useColorScheme() nativewind — BUKAN dari
+  // useTema() (yang hanya mengembalikan token warna).
+  const { colorScheme, setColorScheme } = useColorScheme();
   const [waktuHabis, setWaktuHabis] = useState(false);
   const [splashSelesai, setSplashSelesai] = useState(false);
 
@@ -28,6 +32,30 @@ export default function RootLayout() {
     if (siap) SplashScreen.hideAsync();
   }, [siap]);
 
+  // T-111: begitu font siap, terapkan setelan tersimpan (tema + gerak).
+  useEffect(() => {
+    if (!siap) {
+      return;
+    }
+    let terpasang = true;
+    bacaSetelan().then((s) => {
+      if (!terpasang) {
+        return;
+      }
+      usePengaturanGerak
+        .getState()
+        .setManual(
+          s.reduceMotion === 'sistem' ? null : s.reduceMotion === 'kurangi',
+        );
+      setColorScheme(
+        s.tema === 'terang' ? 'light' : s.tema === 'gelap' ? 'dark' : 'system',
+      );
+    });
+    return () => {
+      terpasang = false;
+    };
+  }, [siap, setColorScheme]);
+
   if (!siap) return null;
 
   return (
@@ -40,6 +68,10 @@ export default function RootLayout() {
       ) : (
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="(onboarding)"
+            options={{ headerShown: false }}
+          />
         </Stack>
       )}
     </View>

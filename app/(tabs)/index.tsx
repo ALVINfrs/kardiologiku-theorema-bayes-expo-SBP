@@ -1,5 +1,6 @@
-import { LayarPlaceholder } from '../../src/ui/components/LayarPlaceholder';
+// Route Beranda (T-111): pembungkus tipis komponen Beranda.
+import { Beranda } from '../../src/ui/components/Beranda';
 
-export default function Layar() {
-  return <LayarPlaceholder judul="Beranda" />;
+export default function LayarBeranda() {
+  return <Beranda />;
 }

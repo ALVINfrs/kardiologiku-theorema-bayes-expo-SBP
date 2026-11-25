@@ -68,3 +68,39 @@ export const KENAPA_JUDUL_PRIOR = 'Peluang awal (prior)';
 export const KENAPA_JUDUL_BUKTI = 'Bukti → kecocokan';
 export const KENAPA_JUDUL_KALI = 'Kali, lalu normalisasi';
 export const KENAPA_JUDUL_PENDORONG = 'Pendorong utama';
+
+// Onboarding (T-111).
+export const ONBOARDING_LANJUT = 'Lanjut';
+export const ONBOARDING_LEWATI = 'Lewati';
+export const ONBOARDING_JUDUL_1 = 'Kardiologiku';
+export const ONBOARDING_SUBJUDUL_1 = 'Deteksi dini dan edukasi irama jantung.';
+export const ONBOARDING_JUDUL_2 = 'Ketuk jantungnya';
+export const ONBOARDING_SUBJUDUL_2 =
+  'Ketuk jantung di atas untuk merasakan satu denyut.';
+export const ONBOARDING_PERSETUJUAN =
+  'Saya memahami bahwa hasil deteksi bukan diagnosis medis.';
+
+// Beranda (T-111).
+export const BERANDA_HALO = 'Halo';
+export const BERANDA_MULAI_DETEKSI = 'Mulai Deteksi';
+export const BERANDA_SIMULASI = 'Simulasi 3D';
+export const BERANDA_KUIS = 'Kuis';
+export const BERANDA_TAP_NADI = 'Tap Nadi';
+export const BERANDA_HASIL_TERAKHIR = 'Hasil terakhir';
+
+// Pengaturan (T-111).
+export const PENGATURAN_JUDUL = 'Pengaturan';
+export const PENGATURAN_TEMA = 'Tema';
+export const PENGATURAN_HAPTIC = 'Haptic';
+export const PENGATURAN_GERAK = 'Gerak';
+export const PENGATURAN_SISTEM = 'Sistem';
+export const PENGATURAN_TERANG = 'Terang';
+export const PENGATURAN_GELAP = 'Gelap';
+export const PENGATURAN_PENUH = 'Penuh';
+export const PENGATURAN_KURANGI = 'Kurangi';
+
+// Tentang (T-111).
+export const TENTANG_JUDUL = 'Tentang';
+export const TENTANG_VERSI_KB = 'Versi KB';
+export const TENTANG_STATUS_DATA = 'Status data';
+export const TENTANG_ACUAN = 'Acuan';
