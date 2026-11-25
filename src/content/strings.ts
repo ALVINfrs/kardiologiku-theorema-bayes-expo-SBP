@@ -115,6 +115,32 @@ export const AUTH_ADMIN_SUDAH_ADA = 'Admin sudah dibuat.';
 export const AUTH_NAMA_KOSONG = 'Nama wajib diisi.';
 export const AUTH_EMAIL_TIDAK_VALID = 'Format email tidak valid.';
 export const AUTH_SANDI_PENDEK = 'Kata sandi minimal 8 karakter.';
+export const AUTH_KONFIRMASI_BEDA = 'Konfirmasi kata sandi tidak sama.';
+
+// Masuk (T-203, DESIGN §18.2).
+export const AUTH_MASUK_JUDUL = 'Masuk ke Kardiologiku';
+export const AUTH_MASUK_EMAIL = 'Email';
+export const AUTH_MASUK_SANDI = 'Kata sandi';
+export const AUTH_MASUK_TOMBOL = 'Masuk';
+export const AUTH_MASUK_TAMU = 'Masuk sebagai Tamu';
+export const AUTH_MASUK_BELUM_PUNYA = 'Belum punya akun? Daftar';
+
+// Daftar (T-203).
+export const AUTH_DAFTAR_JUDUL = 'Buat Akun';
+export const AUTH_DAFTAR_NAMA = 'Nama';
+export const AUTH_DAFTAR_EMAIL = 'Email';
+export const AUTH_DAFTAR_SANDI = 'Kata sandi';
+export const AUTH_DAFTAR_KONFIRMASI = 'Ulangi kata sandi';
+export const AUTH_DAFTAR_TOMBOL = 'Daftar';
+export const AUTH_DAFTAR_SUDAH_PUNYA = 'Sudah punya akun? Masuk';
+
+// Meter kekuatan sandi (T-203, DESIGN §18.2: "kekuatan: [##-]").
+export const AUTH_SANDI_KEKUATAN = 'kekuatan:';
+export const AUTH_SANDI_LEMAH = 'Lemah';
+export const AUTH_SANDI_SEDANG = 'Sedang';
+export const AUTH_SANDI_KUAT = 'Kuat';
+export const AUTH_TAMPIL_SANDI = 'Tampilkan kata sandi';
+export const AUTH_SEMBUNYI_SANDI = 'Sembunyikan kata sandi';
 
 // Setup Admin (T-201).
 export const SETUP_ADMIN_JUDUL = 'Buat Admin Pertama';
@@ -123,5 +149,4 @@ export const SETUP_ADMIN_NAMA = 'Nama';
 export const SETUP_ADMIN_EMAIL = 'Email';
 export const SETUP_ADMIN_SANDI = 'Kata sandi';
 export const SETUP_ADMIN_KONFIRMASI = 'Ulangi kata sandi';
-export const SETUP_ADMIN_KONFIRMASI_BEDA = 'Konfirmasi kata sandi tidak sama.';
 export const SETUP_ADMIN_BUAT = 'Buat Admin';

@@ -11,10 +11,10 @@ import * as setelan from '../../services/setelan';
 import { SETELAN_DEFAULT } from '../../services/setelan';
 import {
   AUTH_EMAIL_TIDAK_VALID,
+  AUTH_KONFIRMASI_BEDA,
   AUTH_SANDI_PENDEK,
   SETUP_ADMIN_BUAT,
   SETUP_ADMIN_JUDUL,
-  SETUP_ADMIN_KONFIRMASI_BEDA,
 } from '../../content/strings';
 
 const mockReplace = jest.fn();
@@ -116,7 +116,7 @@ describe('SetupAdmin (T-201)', () => {
     fireEvent.changeText(await screen.findByLabelText('setup-sandi'), 'Rahasia123');
     fireEvent.changeText(await screen.findByLabelText('setup-konfirmasi'), 'Rahasia124');
     fireEvent.press(await screen.findByText(SETUP_ADMIN_BUAT));
-    expect(await screen.findByText(SETUP_ADMIN_KONFIRMASI_BEDA)).toBeTruthy();
+    expect(await screen.findByText(AUTH_KONFIRMASI_BEDA)).toBeTruthy();
     expect(setupAdmin).not.toHaveBeenCalled();
   });
 

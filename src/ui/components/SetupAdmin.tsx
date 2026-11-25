@@ -9,13 +9,13 @@ import { z } from 'zod';
 import { buatAuthService, skemaDaftar } from '../../services/auth';
 import {
   AUTH_EMAIL_TIDAK_VALID,
+  AUTH_KONFIRMASI_BEDA,
   AUTH_NAMA_KOSONG,
   AUTH_SANDI_PENDEK,
   SETUP_ADMIN_BUAT,
   SETUP_ADMIN_EMAIL,
   SETUP_ADMIN_JUDUL,
   SETUP_ADMIN_KONFIRMASI,
-  SETUP_ADMIN_KONFIRMASI_BEDA,
   SETUP_ADMIN_NAMA,
   SETUP_ADMIN_SANDI,
   SETUP_ADMIN_SUBJUDUL,
@@ -65,7 +65,7 @@ export function SetupAdmin() {
         }
       }
     }
-    if (sandi !== konfirmasi) galatBaru.konfirmasi = SETUP_ADMIN_KONFIRMASI_BEDA;
+    if (sandi !== konfirmasi) galatBaru.konfirmasi = AUTH_KONFIRMASI_BEDA;
     setGalat(galatBaru);
     if (Object.keys(galatBaru).length > 0) return;
     setMemuat(true);

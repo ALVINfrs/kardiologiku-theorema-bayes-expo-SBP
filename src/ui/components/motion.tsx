@@ -33,20 +33,40 @@ const JalurAnimasi = Animated.createAnimatedComponent(Path);
  */
 const PANJANG_JEJAK = 163;
 
-/** Jejak EKG tergambar dari kiri (tinta), 600–900 ms; statis bila reduceMotion. */
-export function TraceDraw({ testID = 'jejak-ekg' }: { testID?: string }) {
+/**
+ * Jejak EKG tergambar dari kiri (tinta), 600–900 ms; statis bila reduceMotion.
+ * Reaktif (DESIGN §18.2, dipakai Login/Daftar): `mode='datar'` menampilkan
+ * garis lurus penuh (saat galat); naikkan `ulangi` untuk menggambar ulang
+ * satu denyut (input valid / fokus); `durasiMs` mengatur kecepatan gambar
+ * ulang (fokus ⇒ lambat, mis. 1500 ms).
+ */
+export function TraceDraw({
+  testID = 'jejak-ekg',
+  mode = 'normal',
+  ulangi = 0,
+  durasiMs,
+}: {
+  testID?: string;
+  mode?: 'normal' | 'datar';
+  ulangi?: number;
+  durasiMs?: number;
+}) {
   const tema = useTema();
   const reduceMotion = useReduceMotion();
   const progres = useSharedValue(reduceMotion ? 0 : PANJANG_JEJAK);
 
   useEffect(() => {
-    if (!reduceMotion) {
-      progres.value = withTiming(0, {
-        duration: durasiEfektif('jejak', false),
-      });
+    if (reduceMotion || mode === 'datar') {
+      // Statis / mendatar: tampil penuh seketika.
+      progres.value = 0;
+      return;
     }
+    progres.value = PANJANG_JEJAK;
+    progres.value = withTiming(0, {
+      duration: durasiMs ?? durasiEfektif('jejak', false),
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduceMotion]);
+  }, [reduceMotion, mode, ulangi, durasiMs]);
 
   const propsAnimasi = useAnimatedProps(() => ({
     strokeDashoffset: progres.value,
@@ -55,7 +75,11 @@ export function TraceDraw({ testID = 'jejak-ekg' }: { testID?: string }) {
   return (
     <Svg testID={testID} width="100%" height={40} viewBox="0 0 120 40">
       <JalurAnimasi
-        d="M0 20 L20 20 L26 20 L30 8 L36 32 L42 14 L48 20 L120 20"
+        d={
+          mode === 'datar'
+            ? 'M0 20 L120 20'
+            : 'M0 20 L20 20 L26 20 L30 8 L36 32 L42 14 L48 20 L120 20'
+        }
         fill="none"
         stroke={tema.trace}
         strokeWidth={2}

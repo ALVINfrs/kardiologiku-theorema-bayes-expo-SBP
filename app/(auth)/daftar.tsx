@@ -1,5 +1,6 @@
-import { LayarPlaceholder } from '../../src/ui/components/LayarPlaceholder';
+// Route Daftar (T-203): pembungkus tipis komponen Daftar.
+import { Daftar } from '../../src/ui/components/Daftar';
 
-export default function Layar() {
-  return <LayarPlaceholder judul="Daftar" />;
+export default function LayarDaftar() {
+  return <Daftar />;
 }
