@@ -60,3 +60,11 @@ export const HASIL_LIHAT_SEDIKIT = 'Lihat lebih sedikit';
 export const BANNER_DATA_ESTIMASI_JUDUL = 'Data estimasi';
 export const DIALOG_MENGERTI = 'Mengerti';
 export const DIALOG_TUTUP = 'Tutup';
+
+// Layar Kenapa (T-110).
+export const KENAPA_RUMUS = 'P(H|E) ∝ P(H) × ∏ P(E|H)';
+export const KENAPA_JUDUL_RUMUS = 'Rumus';
+export const KENAPA_JUDUL_PRIOR = 'Peluang awal (prior)';
+export const KENAPA_JUDUL_BUKTI = 'Bukti → kecocokan';
+export const KENAPA_JUDUL_KALI = 'Kali, lalu normalisasi';
+export const KENAPA_JUDUL_PENDORONG = 'Pendorong utama';

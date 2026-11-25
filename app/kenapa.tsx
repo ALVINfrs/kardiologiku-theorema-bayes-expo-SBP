@@ -1,5 +1,5 @@
-import { LayarPlaceholder } from '../src/ui/components/LayarPlaceholder';
+import { LayarKenapa } from '../src/ui/components/LayarKenapa';
 
-export default function Layar() {
-  return <LayarPlaceholder judul="Kenapa hasilnya begini?" />;
+export default function LayarKenapaRoute() {
+  return <LayarKenapa />;
 }
