@@ -24,6 +24,7 @@ import {
 import { useTema } from '../useTema';
 import { Button } from './Button';
 import { LogoHero } from './Logo';
+import { TraceDraw } from './motion';
 
 type GalatField = {
   nama?: string;
@@ -103,9 +104,11 @@ export function SetupAdmin() {
         <Text className="mt-2 text-center font-sans text-[15px] leading-[22px] text-ink-muted">
           {SETUP_ADMIN_SUBJUDUL}
         </Text>
+        {/* DEC-48: jejak EKG dekoratif — samakan motif dengan Masuk/Daftar. */}
+        <TraceDraw />
       </View>
 
-      <View className="mt-8 gap-5">
+      <View className="mt-8 gap-5 rounded-card border border-line bg-surface p-5">
         <View>
           <Text className="mb-2 font-sans text-[15px] text-ink">{SETUP_ADMIN_NAMA}</Text>
           <TextInput

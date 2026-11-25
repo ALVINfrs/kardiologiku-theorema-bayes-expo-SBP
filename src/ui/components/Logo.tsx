@@ -89,7 +89,9 @@ interface LogoHeroProps {
 
 /**
  * Logo hero: satu gambar statis hasil AI — jantung realistis dengan irama
- * EKG menyatu di depannya (lihat ATTRIBUTION.md). Gambar berdenyut
+ * EKG menyatu di depannya (lihat ATTRIBUTION.md). DEC-48: latar krem
+ * dihapus (varian transparan) supaya jantung menyatu dengan latar
+ * layar di kedua mode — tanpa kotak/tile. Gambar berdenyut
  * 1,00 → 1,03 (≈ 1 denyut per 0,9 dtk); berhenti saat reduceMotion.
  */
 export function LogoHero({
@@ -141,9 +143,6 @@ export function LogoHero({
     <View
       testID="logo-hero"
       accessibilityLabel="Logo Kardiologiku"
-      // DEC-45: tile rounded-card supaya latar krem gambar tidak tampil
-      // sebagai kotak putih di dark mode; denyut 1,03 terpotong rapi.
-      className="overflow-hidden rounded-card"
       style={{ width: lebar, height: tinggi }}
     >
       <Animated.View
@@ -151,7 +150,7 @@ export function LogoHero({
       >
         <Image
           testID="logo-hero-gambar"
-          source={require('../../../assets/logo/jantung-hero.webp')}
+          source={require('../../../assets/logo/jantung-hero-transparan.png')}
           style={{ width: lebar, height: tinggi }}
           contentFit="contain"
           accessibilityLabel="Ilustrasi jantung"

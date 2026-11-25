@@ -132,7 +132,7 @@ export function Daftar() {
           </Text>
         </View>
 
-        <View className="mt-8 gap-5">
+        <View className="mt-8 gap-5 rounded-card border border-line bg-surface p-5">
           <FieldTeks
             label={AUTH_DAFTAR_NAMA}
             value={nama}

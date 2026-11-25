@@ -144,7 +144,7 @@ export function Login() {
           </Text>
         </View>
 
-        <View className="mt-8 gap-5">
+        <View className="mt-8 gap-5 rounded-card border border-line bg-surface p-5">
           <FieldTeks
             label={AUTH_MASUK_EMAIL}
             value={email}
