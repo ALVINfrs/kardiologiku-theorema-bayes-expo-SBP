@@ -1,11 +1,15 @@
 // Beranda (T-111): sapaan, strip EKG, aksi utama, hasil terakhir, darurat.
 // "Hasil terakhir" hanya tampil bila sudah ada jawaban deteksi; tampilannya
 // saja (tanpa tekan) — mengetuk hasil terakhir adalah Fase 3.
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useMemo } from 'react';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { Settings } from 'lucide-react-native';
 import { bukaDarurat } from '../../lib/tautan';
 import { formatPersen } from '../../lib/format';
+import { buatJadwal } from '../../sim/beatSchedule';
+import { iramaDariId } from '../../sim/rhythms';
 import { useDeteksi } from '../../store/deteksi';
 import {
   BERANDA_HALO,
@@ -16,18 +20,34 @@ import {
   BERANDA_TAP_NADI,
   DISCLAIMER_SHORT,
   EMERGENCY_BUTTON,
+  SIMULASI_NOTE,
 } from '../../content/strings';
 import { useTema } from '../useTema';
 import { Button } from './Button';
 import { Card } from './Card';
 import { TraceDraw } from './motion';
+import { EkgStrip } from '../sim/EkgStrip';
 
 export function Beranda() {
   const router = useRouter();
   const warna = useTema();
+  const { width } = useWindowDimensions();
   const { bukti, hasil } = useDeteksi();
   const adaBukti = Object.keys(bukti).length > 0;
   const teratas = hasil.hasil.daftar[0];
+
+  // Strip hero (T-402): irama normal 10 detik, jam berjalan lokal halaman
+  // (putar terus, bukan dari store simulasi). Jam berupa shared value agar
+  // tidak me-render ulang Beranda; EkgStrip membaca getTime tiap tick.
+  const jadwalHero = useMemo(() => buatJadwal(iramaDariId('normal'), 10000, 1), []);
+  const waktuHero = useSharedValue(0);
+  useEffect(() => {
+    const id = setInterval(() => {
+      waktuHero.value += 32;
+    }, 32);
+    return () => clearInterval(id);
+  }, [waktuHero]);
+  const getTimeHero = (): number => (waktuHero.value % 10000) / 1000;
 
   return (
     <ScrollView className="flex-1 bg-paper px-6 pb-8 pt-14">
@@ -67,6 +87,18 @@ export function Beranda() {
           varian="secondary"
           onPress={() => router.push('/tap-nadi')}
         />
+      </View>
+
+      <View className="mt-6">
+        <EkgStrip
+          schedule={jadwalHero}
+          getTime={getTimeHero}
+          lebar={Math.min(320, width - 48)}
+          testID="beranda-strip-ekg"
+        />
+        <Text className="mt-2 text-center font-sans text-[13px] leading-[18px] text-ink-muted">
+          {SIMULASI_NOTE}
+        </Text>
       </View>
 
       {adaBukti && teratas && (

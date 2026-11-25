@@ -108,31 +108,31 @@ export function buatJadwal(spec: IramaSpec, durasiMs: number, seed: number): Bea
       break;
     }
     case 'pvc': {
-      // Detak prematur pada 60% RR setelah VENT_START sebelumnya, tanpa
-      // ATRIA_START; detak sinus berikutnya dilewati (tidak dikonduksi —
-      // jeda kompensasi ≈ 1,4×RR); tidak dua PVC berturut.
+      // Detak prematur pada 60% RR setelah ATRIA_START detak sebelumnya
+      // (acuan detak §12.1 — BUKAN VENT_START), tanpa ATRIA_START; detak
+      // sinus berikutnya dilewati (tidak dikonduksi — jeda kompensasi
+      // ≈ 1,4×RR); tidak dua PVC berturut.
       let tAtria = 0;
-      let ventTerakhir: number | null = null;
+      let atriaTerakhir: number | null = null;
       let pvcSebelumnya = false;
       while (tAtria < durasiMs) {
         const rr = rrAcak(spec.bpm, spec.jitter);
         if (
-          ventTerakhir !== null &&
+          atriaTerakhir !== null &&
           !pvcSebelumnya &&
           rng() < (spec.peluangPvc ?? 0)
         ) {
-          const tPvc: number = ventTerakhir + 0.6 * rr;
+          const tPvc: number = atriaTerakhir + 0.6 * rr;
           dorong('ECTOPIC_FIRE', tPvc);
           dorong('VENT_START', tPvc + 10);
           dorong('VENT_END', tPvc + 10 + (spec.qrsEktopik ?? spec.qrs));
           dorong('REPOL_PEAK', tPvc + 10 + 0.65 * qtc * Math.sqrt(rr / 1000));
-          ventTerakhir = tPvc + 10;
           pvcSebelumnya = true;
           tAtria += rr; // detak sinus ini dilewati (jeda kompensasi)
           continue;
         }
         detakSinus(tAtria, rr);
-        ventTerakhir = tAtria + pr;
+        atriaTerakhir = tAtria;
         pvcSebelumnya = false;
         tAtria += rr;
       }
