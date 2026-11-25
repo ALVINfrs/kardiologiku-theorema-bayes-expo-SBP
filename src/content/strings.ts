@@ -25,6 +25,20 @@ export const SIMULASI_KONDUKSI = 'Konduksi';
 export const SIMULASI_ZOOM_MASUK = 'Perbesar';
 export const SIMULASI_ZOOM_KELUAR = 'Perkecil';
 export const SIMULASI_MEMUAT = 'Memuat jantung 3D…';
+export const SIMULASI_PUTAR = 'Putar';
+export const SIMULASI_JEDA = 'Jeda';
+export const SIMULASI_DETAK_BERIKUT = 'Detak berikut';
+export const SIMULASI_KECEPATAN = 'Kecepatan';
+export const SIMULASI_KALIPER = 'Kaliper';
+export const SIMULASI_KALIPER_NILAI = '200 ms';
+export const SIMULASI_HAPTIC = 'Haptic';
+export const SIMULASI_APA_TERJADI = 'Apa yang terjadi?';
+export const SIMULASI_DAFTAR_JUDUL = 'Pilih irama jantung';
+export const SIMULASI_LABEL_P = 'P';
+export const SIMULASI_LABEL_QRS = 'QRS';
+export const SIMULASI_LABEL_T = 'T';
+export const SIMULASI_LABEL_PR = 'PR';
+export const SIMULASI_LABEL_QT = 'QT';
 
 export const NAMA_BAGIAN_JANTUNG: Record<string, string> = {
   ventricle_l: 'Ventrikel kiri',

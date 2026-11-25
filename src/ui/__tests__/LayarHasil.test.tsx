@@ -1,5 +1,5 @@
 // T-109: layar Hasil — hero, top 3/12, banner estimasi + disclaimer,
-// Darurat tel:119, dialog darurat, tombol segera, redirect bila tanpa bukti.
+// Darurat tel:119, dialog darurat, tombol Simulasi, redirect bila tanpa bukti.
 // Jest + RNTL; render async. Lihat catatan T-107/T-108: query UI async
 // (findBy*), set store langsung TANPA act(), re-query setelah render ulang.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -109,15 +109,11 @@ describe('LayarHasil (T-109)', () => {
     await expect(screen.findByText('Mengerti')).resolves.toBeTruthy();
   });
 
-  it('tombol fase berikut nonaktif berlabel "segera"', async () => {
+  it('tombol Simulasi aktif (bukan "segera"): ketuk → /simulasi/fibrilasi_atrium', async () => {
     await render(<LayarHasil />);
-    // T-305: HASIL_EKSPOR_PDF sudah jadi tombol nyata (User+), tersisa Simulasi.
-    for (const label of [HASIL_SIMULASI]) {
-      await expect(screen.findByText(label)).resolves.toBeTruthy();
-      const tombol = screen.getByLabelText(label);
-      expect(tombol.props.accessibilityState?.disabled).toBe(true);
-    }
-    expect(screen.getAllByText('segera')).toHaveLength(1);
+    expect(screen.queryByText('segera')).toBeNull();
+    fireEvent.press(await screen.findByText(HASIL_SIMULASI));
+    expect(mockDorong).toHaveBeenCalledWith('/simulasi/fibrilasi_atrium');
   });
 
   it('tekan "Bagaimana kalau?" menuju /whatif', async () => {

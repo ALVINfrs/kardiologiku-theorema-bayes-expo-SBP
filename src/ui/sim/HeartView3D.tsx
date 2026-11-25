@@ -105,6 +105,8 @@ export interface HeartView3DProps {
   tampilkanJalur?: boolean;
   sorotan?: BeatKind;
   berjalan?: boolean;
+  /** T-406: naik tiap kali pemutar meminta reset kamera (luar). */
+  resetSignal?: number;
 }
 
 interface Putaran {
@@ -446,9 +448,16 @@ export function HeartView3D({
   tampilkanJalur = true,
   sorotan,
   berjalan = true,
+  resetSignal,
 }: HeartView3DProps) {
   const { data, gagal } = useMuatGlb();
   const putaran = useRef<Putaran>({ y: PUTAR_Y_AWAL, x: 0, z: KAMERA_RUMAH[2] });
+
+  // T-406: sinyal reset kamera dari pemutar (luar) — kembali ke posisi awal.
+  useEffect(() => {
+    if (resetSignal === undefined) return;
+    putaran.current = { y: PUTAR_Y_AWAL, x: 0, z: KAMERA_RUMAH[2] };
+  }, [resetSignal]);
 
   // PanResponder dibuat sekali via lazy-init useState (bukan useMemo/ref):
   // handler-nya harus terpasang saat render, dan callback gestur hanya

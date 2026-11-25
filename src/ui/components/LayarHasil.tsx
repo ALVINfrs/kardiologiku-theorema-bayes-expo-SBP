@@ -19,7 +19,6 @@ import {
   HASIL_KENAPA,
   HASIL_LIHAT_SEDIKIT,
   HASIL_LIHAT_SEMUA_12,
-  HASIL_SEGERA,
   HASIL_SIMULASI,
   HASIL_ULANGI,
   LABEL_HASIL_UTAMA,
@@ -56,9 +55,6 @@ const VARIAN_FLAG: Record<RedFlag['tingkat'], VarianBanner> = {
   segera: 'warning',
   waspada: 'warning',
 };
-
-/** Tombol fitur fase berikut — tampil nonaktif berlabel "segera". */
-const FITUR_SEGERA = [HASIL_SIMULASI];
 
 export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
   const { bukti, hasil, mode, reset } = useDeteksi();
@@ -271,14 +267,11 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
                 }}
               />
             ) : null}
-            {FITUR_SEGERA.map((label) => (
-              <View key={label}>
-                <Button label={label} disabled onPress={() => {}} />
-                <Text className="mt-1 text-center font-sans text-[12px] leading-[16px] text-ink-muted">
-                  {HASIL_SEGERA}
-                </Text>
-              </View>
-            ))}
+            <Button
+              label={HASIL_SIMULASI}
+              varian="secondary"
+              onPress={() => push(`/simulasi/${teratas.id}`)}
+            />
             <Button
               label={EMERGENCY_BUTTON}
               varian="danger"

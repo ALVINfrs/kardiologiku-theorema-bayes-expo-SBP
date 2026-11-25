@@ -39,4 +39,46 @@ describe('EkgStrip (T-402)', () => {
     expect(pathB).toBe(pathA);
     usePengaturanGerak.getState().setManual(null);
   });
+
+  it('label qrs → garis penanda QRS tampil (5 garis)', async () => {
+    await render(
+      <EkgStrip
+        schedule={jadwalNormal}
+        getTime={() => 0.1}
+        label={{ p: false, qrs: true, t: false, pr: false, qt: false }}
+      />,
+    );
+    const garis = await screen.findAllByTestId('skia-line');
+    expect(garis.length).toBe(5);
+  });
+
+  it('label p+qrs+t pada getTime 1,0 → 3 penanda (7 garis)', async () => {
+    await render(
+      <EkgStrip
+        schedule={jadwalNormal}
+        getTime={() => 1.0}
+        label={{ p: true, qrs: true, t: true, pr: false, qt: false }}
+      />,
+    );
+    const garis = await screen.findAllByTestId('skia-line');
+    expect(garis.length).toBe(7);
+  });
+
+  it('label pr → garis P+QRS (6 garis pada getTime 1,0)', async () => {
+    await render(
+      <EkgStrip
+        schedule={jadwalNormal}
+        getTime={() => 1.0}
+        label={{ p: false, qrs: false, t: false, pr: true, qt: false }}
+      />,
+    );
+    const garis = await screen.findAllByTestId('skia-line');
+    expect(garis.length).toBe(6);
+  });
+
+  it('kaliper → 2 garis ukur (6 garis)', async () => {
+    await render(<EkgStrip schedule={jadwalNormal} getTime={() => 0.1} caliper />);
+    const garis = await screen.findAllByTestId('skia-line');
+    expect(garis.length).toBe(6);
+  });
 });

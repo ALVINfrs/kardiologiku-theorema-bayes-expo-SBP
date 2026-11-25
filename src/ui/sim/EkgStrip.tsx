@@ -13,6 +13,48 @@ const DP_PER_MV = 35;
 const DP_PER_DETIK = 87.5;
 const FREKUENSI_CUPLIK_HZ = 250;
 const INTERVAL_TICK_MS = 32;
+/** Jarak garis kaliper dari playhead (200 ms × 87,5 dp/detik). */
+const JARAK_KALIPER_DP = 17.5;
+/** Puncak P berada 200 ms sebelum QRS (VENT_START) — sama seperti sintesisEkg. */
+const JARAK_P_QRS_MS = 200;
+
+/** Toggle penanda gelombang pada strip (T-406): pr = garis P+QRS, qt = garis QRS+T. */
+export interface LabelStrip {
+  p: boolean;
+  qrs: boolean;
+  t: boolean;
+  pr: boolean;
+  qt: boolean;
+}
+
+export const LABEL_MATI: LabelStrip = { p: false, qrs: false, t: false, pr: false, qt: false };
+
+/**
+ * Waktu penanda detak saat ini (ms): QRS = VENT_START terbesar ≤ tMs
+ * (atau pertama bila belum ada detak); P = QRS − 200 ms; T = REPOL_PEAK
+ * pertama setelah QRS itu. null bila jadwal tanpa VENT_START.
+ */
+export function penandaDetak(
+  schedule: BeatSchedule,
+  tMs: number,
+): { p: number; qrs: number; t: number | null } | null {
+  let vent: number | undefined;
+  let ventBerikut: number | undefined;
+  for (const e of schedule.events) {
+    if (e.kind !== 'VENT_START') continue;
+    if (e.tMs <= tMs) vent = e.tMs;
+    else if (ventBerikut === undefined) ventBerikut = e.tMs;
+  }
+  const acuan = vent ?? ventBerikut;
+  if (acuan === undefined) return null;
+  let repol: number | undefined;
+  for (const e of schedule.events) {
+    if (e.kind === 'REPOL_PEAK' && e.tMs > acuan && (repol === undefined || e.tMs < repol)) {
+      repol = e.tMs;
+    }
+  }
+  return { p: acuan - JARAK_P_QRS_MS, qrs: acuan, t: repol ?? null };
+}
 
 function bulatkan1(n: number): number {
   return Math.round(n * 10) / 10;
@@ -45,12 +87,16 @@ export function EkgStrip({
   lebar = 320,
   tinggi = 140,
   testID,
+  label = LABEL_MATI,
+  caliper = false,
 }: {
   schedule: BeatSchedule;
   getTime: () => number;
   lebar?: number;
   tinggi?: number;
   testID?: string;
+  label?: LabelStrip;
+  caliper?: boolean;
 }) {
   const warna = useTema();
   const reduceMotion = useReduceMotion();
@@ -90,6 +136,40 @@ export function EkgStrip({
     buatSvgPath(schedule, awal, jendelaDetik, lebar, tinggi),
   );
   if (!path) return null;
+
+  // Penanda gelombang (T-406): garis vertikal di P/QRS/T detak saat ini.
+  // x hanya bila di dalam jendela (0..lebar); di luar ⇒ tidak digambar.
+  const penanda = penandaDetak(schedule, tKini * 1000);
+  const xDari = (tMs: number): number | null => {
+    const x = (tMs / 1000 - awal) * DP_PER_DETIK;
+    return x >= 0 && x <= lebar ? x : null;
+  };
+  const garisPenanda: { x: number; kunci: string }[] = [];
+  if (penanda) {
+    const mauP = label.p || label.pr;
+    const mauQrs = label.qrs || label.pr || label.qt;
+    const mauT = label.t || label.qt;
+    if (mauP) {
+      const x = xDari(penanda.p);
+      if (x !== null) garisPenanda.push({ x, kunci: 'penanda-p' });
+    }
+    if (mauQrs) {
+      const x = xDari(penanda.qrs);
+      if (x !== null) garisPenanda.push({ x, kunci: 'penanda-qrs' });
+    }
+    if (mauT && penanda.t !== null) {
+      const x = xDari(penanda.t);
+      if (x !== null) garisPenanda.push({ x, kunci: 'penanda-t' });
+    }
+  }
+  // Kaliper (T-406): garis di playhead + 200 ms setelahnya.
+  const garisKaliper: number[] = [];
+  if (caliper) {
+    const x0 = posisiPlayhead(tKini);
+    garisKaliper.push(x0);
+    if (x0 + JARAK_KALIPER_DP <= lebar) garisKaliper.push(x0 + JARAK_KALIPER_DP);
+  }
+
   return (
     <Canvas style={{ width: lebar, height: tinggi }} testID={testID ?? 'ekg-strip'}>
       <Line
@@ -113,8 +193,27 @@ export function EkgStrip({
       <Path path={path} color={warna.trace} strokeWidth={2} style="stroke" />
       {/* Playhead: Line Skia tidak menerima testID (tipenya), jadi di Jest
           ia ikut terhitung sebagai 'skia-line' — total 4 garis (3 kisi +
-          1 playhead). Posisinya dari shared value (lihat p1/p2). */}
+          1 playhead), ditambah penanda/kaliper bila aktif. Posisinya dari
+          shared value (lihat p1/p2). */}
       <Line p1={p1} p2={p2} color={warna.trace} strokeWidth={1} />
+      {garisPenanda.map((g) => (
+        <Line
+          key={g.kunci}
+          p1={{ x: g.x, y: 0 }}
+          p2={{ x: g.x, y: tinggi }}
+          color={warna.trace}
+          strokeWidth={1}
+        />
+      ))}
+      {garisKaliper.map((x, i) => (
+        <Line
+          key={`kaliper-${i}`}
+          p1={{ x, y: 0 }}
+          p2={{ x, y: tinggi }}
+          color={warna.trace}
+          strokeWidth={1}
+        />
+      ))}
     </Canvas>
   );
 }
