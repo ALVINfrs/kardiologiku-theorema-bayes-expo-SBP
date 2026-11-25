@@ -20,6 +20,7 @@ import {
   RIWAYAT_MASUK_DULU,
   RIWAYAT_TAMU,
   RIWAYAT_VERSI_KB,
+  TREN_JUDUL,
 } from '../../content/strings';
 
 const mockReplace = jest.fn();
@@ -131,11 +132,30 @@ describe('Riwayat (T-205)', () => {
     // Nama top + persen muncul di tiap baris (2 baris ⇒ 2 kemunculan).
     expect(await screen.findAllByText('Fibrilasi Atrium')).toHaveLength(2);
     expect(await screen.findAllByText(formatPersen(81.9))).toHaveLength(2);
+    // Tanggal 25 Nov muncul 2×: di label sumbu-x tren (T-304) dan di baris.
     expect(
-      await screen.findByText(formatTanggal(new Date('2026-11-25T10:00:00.000Z'))),
-    ).toBeTruthy();
+      await screen.findAllByText(formatTanggal(new Date('2026-11-25T10:00:00.000Z'))),
+    ).toHaveLength(2);
     fireEvent.press((await screen.findAllByText('Fibrilasi Atrium'))[0]);
     expect(mockDorong).toHaveBeenCalledWith('/riwayat/r1');
+  });
+
+  it('daftar menampilkan tren di atas daftar (T-304)', async () => {
+    useSesi.setState({ pengguna: penggunaU1(), tamu: false });
+    const baris = [
+      barisRiwayat('r1', '2026-11-25T10:00:00.000Z'),
+      barisRiwayat('r2', '2026-11-24T10:00:00.000Z'),
+    ];
+    jest.spyOn(layananRiwayat, 'buatRiwayatRepository').mockResolvedValue({
+      daftar: async () => baris,
+      detail: async () => null,
+      simpan: async () => undefined,
+      hapus: async () => undefined,
+    } as never);
+    await render(<LayarDaftar />);
+    expect(await screen.findByText(TREN_JUDUL)).toBeTruthy();
+    expect(await screen.findByText('Fibrilasi Atrium: 2×')).toBeTruthy();
+    expect(screen.getByTestId('tren-garis')).toBeTruthy();
   });
 
   it('daftar kosong menampilkan pesan kosong; tamu melihat ajakan masuk', async () => {
@@ -148,6 +168,8 @@ describe('Riwayat (T-205)', () => {
     } as never);
     await render(<LayarDaftar />);
     expect(await screen.findByText(RIWAYAT_KOSONG)).toBeTruthy();
+    // Tren tidak tampil saat daftar kosong (tidak menduplikasi state kosong).
+    expect(screen.queryByText(TREN_JUDUL)).toBeNull();
 
     useSesi.setState({ pengguna: null, tamu: true });
     await render(<LayarDaftar />);

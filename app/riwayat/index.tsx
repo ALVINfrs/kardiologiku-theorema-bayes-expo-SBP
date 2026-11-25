@@ -17,6 +17,7 @@ import { useSesi } from '../../src/store/sesi';
 import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
 import { EmptyState } from '../../src/ui/components/EmptyState';
+import { GrafikTren } from '../../src/ui/components/GrafikTren';
 
 export default function LayarDaftarRiwayat() {
   const router = useRouter();
@@ -58,7 +59,11 @@ export default function LayarDaftarRiwayat() {
         {daftar === null ? null : daftar.length === 0 ? (
           <EmptyState judul={RIWAYAT_JUDUL} isi={RIWAYAT_KOSONG} />
         ) : (
-          <View className="gap-3 pb-4">
+          <>
+            <View className="mb-3">
+              <GrafikTren baris={daftar} />
+            </View>
+            <View className="gap-3 pb-4">
             {daftar.map((baris) => {
               const nama =
                 KB.hipotesis.find((h) => h.id === baris.topHipotesisId)?.nama ??
@@ -83,7 +88,8 @@ export default function LayarDaftarRiwayat() {
                 </Pressable>
               );
             })}
-          </View>
+            </View>
+          </>
         )}
       </ScrollView>
     </View>

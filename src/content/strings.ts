@@ -215,6 +215,11 @@ export const RIWAYAT_KOSONG = 'Belum ada riwayat deteksi.';
 export const RIWAYAT_HAPUS = 'Hapus';
 export const RIWAYAT_VERSI_KB = 'Versi KB';
 
+// Tren riwayat (T-304).
+export const TREN_JUDUL = 'Tren deteksi';
+export const TREN_KOSONG = 'Belum ada data tren — simpan hasil deteksi dulu.';
+export const TREN_HITUNGAN = '{nama}: {n}×';
+
 // Setup Admin (T-201).
 export const SETUP_ADMIN_JUDUL = 'Buat Admin Pertama';
 export const SETUP_ADMIN_SUBJUDUL = 'Akun admin pertama untuk mengelola aplikasi ini.';
