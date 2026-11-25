@@ -23,8 +23,10 @@ import {
 } from '../../content/strings';
 import { useTema } from '../useTema';
 import { Button } from './Button';
+import { BarisChipAuth } from './BarisChipAuth';
+import { LatarKertas } from './LatarKertas';
 import { LogoHero } from './Logo';
-import { TraceDraw } from './motion';
+import { Stagger, TraceDraw } from './motion';
 
 type GalatField = {
   nama?: string;
@@ -96,19 +98,24 @@ export function SetupAdmin() {
 
   return (
     <View className="flex-1 bg-paper px-6 pb-8 pt-16">
-      <View className="items-center">
-        <LogoHero tinggi={140} />
-        <Text className="mt-6 text-center font-display text-[28px] leading-[34px] text-ink">
-          {SETUP_ADMIN_JUDUL}
-        </Text>
-        <Text className="mt-2 text-center font-sans text-[15px] leading-[22px] text-ink-muted">
-          {SETUP_ADMIN_SUBJUDUL}
-        </Text>
-        {/* DEC-48: jejak EKG dekoratif — samakan motif dengan Masuk/Daftar. */}
-        <TraceDraw />
-      </View>
+      <LatarKertas />
+      <Stagger>
+        <View className="items-center">
+          <LogoHero tinggi={140} />
+          <TraceDraw />
+          <Text className="mt-6 text-center font-display text-[28px] leading-[34px] text-ink">
+            {SETUP_ADMIN_JUDUL}
+          </Text>
+          <Text className="mt-2 text-center font-sans text-[15px] leading-[22px] text-ink-muted">
+            {SETUP_ADMIN_SUBJUDUL}
+          </Text>
+        </View>
 
-      <View className="mt-8 gap-5 rounded-card border border-line bg-surface p-5">
+        <View className="mt-6 items-center">
+          <BarisChipAuth />
+        </View>
+
+        <View className="mt-8 gap-5 rounded-card border border-line bg-surface p-5">
         <View>
           <Text className="mb-2 font-sans text-[15px] text-ink">{SETUP_ADMIN_NAMA}</Text>
           <TextInput
@@ -187,6 +194,7 @@ export function SetupAdmin() {
           </Text>
         ) : null}
       </View>
+      </Stagger>
     </View>
   );
 }

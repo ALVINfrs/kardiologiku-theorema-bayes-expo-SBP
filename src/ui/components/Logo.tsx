@@ -19,6 +19,7 @@ import { namaFont } from '../fonts';
 import { WARNA_TANDA_GELAP } from '../theme';
 import { useTema } from '../useTema';
 import { useReduceMotion } from '../useReduceMotion';
+import { TraceDraw } from './motion';
 
 const JANTUNG_D =
   'M40 62C14 44 10 24 24 16C32 12 38 17 40 23C42 17 48 12 56 16C70 24 66 44 40 62Z';
@@ -240,6 +241,8 @@ export function Splash({ onSelesai }: SplashProps) {
       }}
     >
       <LogoHero tampilJantung={tahap >= 1 || reduceMotion} />
+      {/* DEC-49: jejak EKG tergambar bersama jantung (tahap 1). */}
+      {(tahap >= 1 || reduceMotion) && <TraceDraw />}
       {(tahap >= 2 || reduceMotion) && (
         <Text
           style={{

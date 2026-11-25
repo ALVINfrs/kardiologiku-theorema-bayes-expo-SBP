@@ -29,9 +29,11 @@ import {
 } from '../../content/strings';
 import { useReduceMotion } from '../useReduceMotion';
 import { Button } from './Button';
+import { BarisChipAuth } from './BarisChipAuth';
 import { FieldSandi, FieldTeks } from './FieldAuth';
+import { LatarKertas } from './LatarKertas';
 import { LogoHero } from './Logo';
-import { TraceDraw } from './motion';
+import { Stagger, TraceDraw } from './motion';
 
 type Galat = {
   nama?: string;
@@ -119,20 +121,26 @@ export function Daftar() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       className="flex-1 bg-paper"
     >
+      <LatarKertas />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ flexGrow: 1 }}
         className="px-6 pb-8 pt-16"
       >
-        <View className="items-center">
-          <LogoHero tinggi={120} />
-          <TraceDraw mode={jejakDatar ? 'datar' : 'normal'} ulangi={ulangiJejak} durasiMs={durasiJejak} />
-          <Text className="mt-4 text-center font-display text-[28px] leading-[34px] text-ink">
-            {AUTH_DAFTAR_JUDUL}
-          </Text>
-        </View>
+        <Stagger>
+          <View className="items-center">
+            <LogoHero tinggi={120} />
+            <TraceDraw mode={jejakDatar ? 'datar' : 'normal'} ulangi={ulangiJejak} durasiMs={durasiJejak} />
+            <Text className="mt-4 text-center font-display text-[28px] leading-[34px] text-ink">
+              {AUTH_DAFTAR_JUDUL}
+            </Text>
+          </View>
 
-        <View className="mt-8 gap-5 rounded-card border border-line bg-surface p-5">
+          <View className="mt-6 items-center">
+            <BarisChipAuth />
+          </View>
+
+          <View className="mt-8 gap-5 rounded-card border border-line bg-surface p-5">
           <FieldTeks
             label={AUTH_DAFTAR_NAMA}
             value={nama}
@@ -187,6 +195,7 @@ export function Daftar() {
             <Text className="font-sans text-[15px] text-trace">{AUTH_DAFTAR_SUDAH_PUNYA}</Text>
           </Pressable>
         </View>
+        </Stagger>
       </ScrollView>
     </KeyboardAvoidingView>
   );

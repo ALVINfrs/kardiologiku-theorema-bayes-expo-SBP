@@ -143,6 +143,11 @@ export const AUTH_SANDI_KUAT = 'Kuat';
 export const AUTH_TAMPIL_SANDI = 'Tampilkan kata sandi';
 export const AUTH_SEMBUNYI_SANDI = 'Sembunyikan kata sandi';
 
+// Strip chip layar auth (DEC-49).
+export const AUTH_CHIP_IRAMA = '12 irama jantung';
+export const AUTH_CHIP_BAYES = 'Teorema Bayes';
+export const AUTH_CHIP_OFFLINE = '100% offline';
+
 // Kelola pengguna (T-207).
 export const ADMIN_JUDUL = 'Kelola Pengguna';
 export const ADMIN_TERAKHIR = 'Tidak dapat dilakukan: ini satu-satunya admin.';
