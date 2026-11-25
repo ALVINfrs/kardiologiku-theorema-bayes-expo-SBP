@@ -64,6 +64,13 @@ export const HASIL_ULANGI = 'Ulangi';
 export const HASIL_SEGERA = 'segera';
 export const HASIL_LIHAT_SEMUA_12 = 'Lihat semua 12';
 export const HASIL_LIHAT_SEDIKIT = 'Lihat lebih sedikit';
+
+// What-if (T-302, PRD §11.4).
+export const WHATIF_JUDUL = 'Bagaimana kalau?';
+export const WHATIF_KOSONG = 'Jawab dulu di Deteksi, lalu coba ubah jawabanmu di sini.';
+export const WHATIF_PILIH = 'Pilih jawaban yang mau diubah';
+export const WHATIF_PERINGKAT_BERUBAH = 'Peringkat 1 berubah';
+export const WHATIF_SAAT_INI = 'Saat ini';
 export const BANNER_DATA_ESTIMASI_JUDUL = 'Data estimasi';
 export const DIALOG_MENGERTI = 'Mengerti';
 export const DIALOG_TUTUP = 'Tutup';

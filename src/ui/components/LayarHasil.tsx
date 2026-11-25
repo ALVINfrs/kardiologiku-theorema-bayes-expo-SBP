@@ -46,7 +46,7 @@ const VARIAN_FLAG: Record<RedFlag['tingkat'], VarianBanner> = {
 };
 
 /** Tombol fitur fase berikut — tampil nonaktif berlabel "segera". */
-const FITUR_SEGERA = [HASIL_BAGAIMANA_KALAU, HASIL_SIMULASI, HASIL_EKSPOR_PDF];
+const FITUR_SEGERA = [HASIL_SIMULASI, HASIL_EKSPOR_PDF];
 
 export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
   const { bukti, hasil, mode, reset } = useDeteksi();
@@ -152,6 +152,11 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
 
           <View className="gap-3">
             <Button label={HASIL_KENAPA} onPress={() => push('/kenapa')} />
+            <Button
+              label={HASIL_BAGAIMANA_KALAU}
+              varian="secondary"
+              onPress={() => push('/whatif')}
+            />
             {FITUR_SEGERA.map((label) => (
               <View key={label}>
                 <Button label={label} disabled onPress={() => {}} />

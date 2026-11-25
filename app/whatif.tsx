@@ -1,5 +1,60 @@
-import { LayarPlaceholder } from '../src/ui/components/LayarPlaceholder';
+// Layar Bagaimana kalau? (T-302, PRD §11.4): pilih satu jawaban yang sudah
+// diisi, lalu lihat bagaimana top 3 berubah bila jawabannya diganti.
+// Murni menghitung ulang infer — tidak menulis riwayat.
+import { useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import { hitungWhatIf } from '../src/engine/whatif';
+import { KB } from '../src/knowledge/seed';
+import { useDeteksi } from '../src/store/deteksi';
+import {
+  WHATIF_JUDUL,
+  WHATIF_KOSONG,
+  WHATIF_PILIH,
+} from '../src/content/strings';
+import { Chip } from '../src/ui/components/Chip';
+import { SectionTitle } from '../src/ui/components/SectionTitle';
+import { TabelWhatIf } from '../src/ui/components/TabelWhatIf';
 
-export default function Layar() {
-  return <LayarPlaceholder judul="Bagaimana kalau?" />;
+export default function LayarWhatIf() {
+  const { bukti } = useDeteksi();
+  const terjawab = KB.variabel.filter((v) => bukti[v.id] !== undefined);
+  const [dipilih, setDipilih] = useState<string | null>(null);
+  const variabel = terjawab.find((v) => v.id === dipilih) ?? terjawab[0];
+
+  if (!variabel) {
+    return (
+      <ScrollView className="flex-1 bg-paper px-4 pt-12">
+        <SectionTitle judul={WHATIF_JUDUL} />
+        <View className="mt-4">
+          <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
+            {WHATIF_KOSONG}
+          </Text>
+        </View>
+      </ScrollView>
+    );
+  }
+
+  const baris = hitungWhatIf(KB, bukti, variabel.id);
+  return (
+    <ScrollView className="flex-1 bg-paper px-4 pt-4">
+      <View className="gap-4 pb-6">
+        <SectionTitle judul={WHATIF_JUDUL} />
+        <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
+          {WHATIF_PILIH}
+        </Text>
+        <View className="flex-row flex-wrap gap-2">
+          {terjawab.map((v) => (
+            <Chip
+              key={v.id}
+              label={v.pertanyaan}
+              aktif={v.id === variabel.id}
+              onPress={() => setDipilih(v.id)}
+              accessibilityLabel={`whatif:${v.id}`}
+            />
+          ))}
+        </View>
+        <TabelWhatIf baris={baris} nilaiSaatIni={bukti[variabel.id] ?? null} />
+      </View>
+    </ScrollView>
+  );
 }

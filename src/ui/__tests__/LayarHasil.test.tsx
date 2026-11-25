@@ -104,12 +104,18 @@ describe('LayarHasil (T-109)', () => {
 
   it('tombol fase berikut nonaktif berlabel "segera"', async () => {
     await render(<LayarHasil />);
-    for (const label of [HASIL_BAGAIMANA_KALAU, HASIL_SIMULASI, HASIL_EKSPOR_PDF]) {
+    for (const label of [HASIL_SIMULASI, HASIL_EKSPOR_PDF]) {
       await expect(screen.findByText(label)).resolves.toBeTruthy();
       const tombol = screen.getByLabelText(label);
       expect(tombol.props.accessibilityState?.disabled).toBe(true);
     }
-    expect(screen.getAllByText('segera')).toHaveLength(3);
+    expect(screen.getAllByText('segera')).toHaveLength(2);
+  });
+
+  it('tekan "Bagaimana kalau?" menuju /whatif', async () => {
+    await render(<LayarHasil />);
+    fireEvent.press(await screen.findByText(HASIL_BAGAIMANA_KALAU));
+    expect(mockDorong).toHaveBeenCalledWith('/whatif');
   });
 
   it('tanpa bukti kembali ke wizard (replace sekali)', async () => {
