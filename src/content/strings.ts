@@ -74,6 +74,22 @@ export const HASIL_SIMULASI = 'Simulasi';
 export const HASIL_EKSPOR_PDF = 'Ekspor PDF';
 export const HASIL_ULANGI = 'Ulangi';
 export const HASIL_SEGERA = 'segera';
+
+// Ekspor PDF (T-305, PRD §11.7).
+export const PDF_JUDUL = 'Hasil Deteksi Kardiologiku';
+export const PDF_JAWABAN = 'Jawaban';
+export const PDF_HASIL = 'Kemungkinan teratas';
+export const PDF_FLAG = 'Tanda bahaya';
+export const PDF_SARAN = 'Saran';
+export const PDF_REFERENSI = 'Referensi';
+export const PDF_TANGGAL = 'Tanggal';
+export const PDF_NAMA = 'Nama';
+export const PDF_MODE = 'Mode';
+export const PDF_STATUS = 'Status data';
+export const PDF_VERSI = 'Versi KB';
+export const PDF_TAMU = 'Tamu';
+export const PDF_TANPA_FLAG = 'Tidak ada tanda bahaya dari jawaban ini.';
+export const PDF_SARAN_UMUM = 'Bawa hasil ini saat konsultasi ke dokter.';
 export const HASIL_LIHAT_SEMUA_12 = 'Lihat semua 12';
 export const HASIL_LIHAT_SEDIKIT = 'Lihat lebih sedikit';
 

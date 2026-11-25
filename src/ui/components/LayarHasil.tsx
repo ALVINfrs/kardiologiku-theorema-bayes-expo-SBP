@@ -27,6 +27,8 @@ import {
 import type { RedFlag } from '../../engine/types';
 import { KB } from '../../knowledge/seed';
 import { formatPersen } from '../../lib/format';
+import { can } from '../../lib/rbac';
+import * as layananEkspor from '../../services/export';
 import * as layananRiwayat from '../../services/riwayat';
 import type { HasilDeteksi } from '../../services/deteksi';
 import { bukaDarurat } from '../../lib/tautan';
@@ -46,11 +48,12 @@ const VARIAN_FLAG: Record<RedFlag['tingkat'], VarianBanner> = {
 };
 
 /** Tombol fitur fase berikut — tampil nonaktif berlabel "segera". */
-const FITUR_SEGERA = [HASIL_SIMULASI, HASIL_EKSPOR_PDF];
+const FITUR_SEGERA = [HASIL_SIMULASI];
 
 export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
   const { bukti, hasil, mode, reset } = useDeteksi();
   const pengguna = useSesi((s) => s.pengguna);
+  const peran = pengguna?.role ?? 'tamu';
   const { push, replace } = useRouter();
   const [tampilkanSemua, setTampilkanSemua] = useState(false);
   const [dialogTutup, setDialogTutup] = useState(false);
@@ -157,6 +160,20 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
               varian="secondary"
               onPress={() => push('/whatif')}
             />
+            {!hasilAwal && can(peran, 'eksporPdf') ? (
+              <Button
+                label={HASIL_EKSPOR_PDF}
+                varian="secondary"
+                onPress={() => {
+                  void layananEkspor.eksporPdf({
+                    hasil: hasilTampil,
+                    bukti,
+                    mode,
+                    namaPengguna: pengguna?.nama,
+                  });
+                }}
+              />
+            ) : null}
             {FITUR_SEGERA.map((label) => (
               <View key={label}>
                 <Button label={label} disabled onPress={() => {}} />

@@ -1,0 +1,115 @@
+// T-305: Ekspor PDF (PRD §11.7) — builder HTML murni + nama file +
+// eksporPdf (print + share).
+// Vitest: modul Expo di-mock dengan vi.mock (pola T-202 — impor statis +
+// mock di tes) agar impor `export.ts` tidak memuat modul Expo asli di Node.
+import { describe, expect, it, vi } from 'vitest';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+import { DeteksiService } from '../../services/deteksi';
+import { buatHtmlPdf, eksporPdf, namaFilePdf } from '../export';
+import {
+  DISCLAIMER_LONG,
+  MODE_AWAM_LABEL,
+  PDF_JUDUL,
+  PDF_TAMU,
+} from '../../content/strings';
+import { formatTanggal } from '../../lib/format';
+
+const G01 = { bpm: 'lebih_100', ritme: 'tidak_teratur', berdebar: true } as const;
+const TANGGAL = new Date(2026, 10, 25, 14, 30);
+
+vi.mock('expo-print', () => ({
+  printToFileAsync: vi.fn(async () => ({ uri: 'file:///tmp/kardiologiku.pdf' })),
+}));
+
+vi.mock('expo-sharing', () => ({
+  shareAsync: vi.fn(async () => undefined),
+}));
+
+describe('ekspor PDF (T-305)', () => {
+  it('HTML memuat SEMUA bagian §11.7', () => {
+    const deteksi = DeteksiService.hitung({ ...G01 });
+    const html = buatHtmlPdf({
+      hasil: deteksi,
+      bukti: { ...G01 },
+      mode: 'awam',
+      namaPengguna: 'Alvin',
+      tanggal: TANGGAL,
+    });
+    // Judul, tanggal, nama, mode.
+    expect(html).toContain(PDF_JUDUL);
+    expect(html).toContain(formatTanggal(TANGGAL));
+    expect(html).toContain('14:30');
+    expect(html).toContain('Alvin');
+    expect(html).toContain(MODE_AWAM_LABEL);
+    // Tabel jawaban: pertanyaan → jawaban.
+    expect(html).toContain('Berapa kira-kira denyut jantung (nadi) per menit?');
+    expect(html).toContain('Lebih dari 100');
+    expect(html).toContain('Tidak beraturan');
+    // Top 3 + persentase.
+    expect(html).toContain('Fibrilasi Atrium');
+    expect(html).toContain('81,9%');
+    // Tanda bahaya + saran.
+    expect(html).toContain(deteksi.flags[0].judul);
+    expect(html).toContain('Segera periksakan ke dokter untuk EKG dan penilaian risiko stroke.');
+    // Status data + versi KB.
+    expect(html).toContain('estimasi');
+    expect(html).toContain('0.1.0');
+    // Disclaimer panjang + referensi (acuan hipotesis teratas).
+    expect(html).toContain(DISCLAIMER_LONG);
+    expect(html).toContain('Hindricks G, et al. 2020 ESC Guidelines');
+  });
+
+  it('namaFilePdf berformat kardiologiku-YYYYMMDD-HHmm.pdf', () => {
+    expect(namaFilePdf(new Date(2026, 10, 25, 14, 30))).toBe(
+      'kardiologiku-20261125-1430.pdf',
+    );
+    expect(namaFilePdf(new Date(2026, 0, 5, 9, 5))).toBe('kardiologiku-20260105-0905.pdf');
+  });
+
+  it('pengguna tanpa nama ⇒ fallback Tamu, bukan crash', () => {
+    const deteksi = DeteksiService.hitung({ ...G01 });
+    const html = buatHtmlPdf({
+      hasil: deteksi,
+      bukti: { ...G01 },
+      mode: 'awam',
+      namaPengguna: undefined,
+      tanggal: TANGGAL,
+    });
+    expect(html).toContain(PDF_TAMU);
+  });
+
+  it('teks pengguna diloloskan (escape) — bukan HTML mentah', () => {
+    const deteksi = DeteksiService.hitung({ ...G01 });
+    const html = buatHtmlPdf({
+      hasil: deteksi,
+      bukti: { ...G01 },
+      mode: 'awam',
+      namaPengguna: '<b>Alvin</b>',
+      tanggal: TANGGAL,
+    });
+    expect(html).toContain('&lt;b&gt;Alvin&lt;/b&gt;');
+    expect(html).not.toContain('<b>Alvin</b>');
+  });
+
+  it('eksporPdf: print lalu share dengan nama file PRD', async () => {
+    const deteksi = DeteksiService.hitung({ ...G01 });
+    await eksporPdf({
+      hasil: deteksi,
+      bukti: { ...G01 },
+      mode: 'awam',
+      namaPengguna: 'Alvin',
+      tanggal: TANGGAL,
+    });
+    expect(vi.mocked(Print.printToFileAsync)).toHaveBeenCalledWith(
+      expect.objectContaining({ html: expect.stringContaining('Fibrilasi Atrium') }),
+    );
+    expect(vi.mocked(Sharing.shareAsync)).toHaveBeenCalledWith(
+      'file:///tmp/kardiologiku.pdf',
+      expect.objectContaining({
+        mimeType: 'application/pdf',
+        dialogTitle: 'kardiologiku-20261125-1430.pdf',
+      }),
+    );
+  });
+});

@@ -8,7 +8,6 @@ import {
   DISCLAIMER_SHORT,
   EMERGENCY_BUTTON,
   HASIL_BAGAIMANA_KALAU,
-  HASIL_EKSPOR_PDF,
   HASIL_KENAPA,
   HASIL_LIHAT_SEMUA_12,
   HASIL_SIMULASI,
@@ -104,12 +103,13 @@ describe('LayarHasil (T-109)', () => {
 
   it('tombol fase berikut nonaktif berlabel "segera"', async () => {
     await render(<LayarHasil />);
-    for (const label of [HASIL_SIMULASI, HASIL_EKSPOR_PDF]) {
+    // T-305: HASIL_EKSPOR_PDF sudah jadi tombol nyata (User+), tersisa Simulasi.
+    for (const label of [HASIL_SIMULASI]) {
       await expect(screen.findByText(label)).resolves.toBeTruthy();
       const tombol = screen.getByLabelText(label);
       expect(tombol.props.accessibilityState?.disabled).toBe(true);
     }
-    expect(screen.getAllByText('segera')).toHaveLength(2);
+    expect(screen.getAllByText('segera')).toHaveLength(1);
   });
 
   it('tekan "Bagaimana kalau?" menuju /whatif', async () => {

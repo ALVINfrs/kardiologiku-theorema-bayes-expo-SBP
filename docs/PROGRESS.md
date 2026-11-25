@@ -47,7 +47,7 @@ Centang saat task **selesai dan DoD terpenuhi**. Format catatan: `YYYY-MM-DD, 1-
 - [x] **T-302** Bagaimana kalau? — SELESAI 25 Nov 2026 (commit T-302; `src/engine/whatif.ts` + tes 6/6, `hitungWhatIf` — selisihPp melacak top-1 awal; `TabelWhatIf` + `app/whatif.tsx` + tombol di LayarHasil; 251 tes hijau)
 - [x] **T-303** Tap Nadi — SELESAI 25 Nov 2026 (commit T-303; `src/engine/tapNadi.ts` + tes 6/6, `analisisKetukan` per §11.5; `TapNadi.tsx` + `app/tap-nadi.tsx`, jam diinjeksikan via prop; 262 tes hijau)
 - [x] **T-304** Tren riwayat — SELESAI 25 Nov 2026 (commit T-304; `GrafikTren.tsx` react-native-svg, polyline + hitungan + ringkasan aksesibel; 266 tes hijau)
-- [ ] **T-305** Ekspor PDF
+- [x] **T-305** Ekspor PDF — SELESAI 25 Nov 2026 (commit T-305; `src/services/export.ts` builder HTML + `namaFilePdf` + `eksporPdf` (expo-print + expo-sharing diinstal); tombol di LayarHasil alur segar saja, gating `can(peran,'eksporPdf')` — tamu tidak melihat, detail riwayat belum ada tombol; 273 tes hijau)
 - [ ] **T-306** Wizard Deteksi Visual (gambar generate + strip EKG animasi + ketuk-jawab ritme/gelombang_p; design doc disetujui 25 Nov ~16:27 WIB, DEC-51)
 - [ ] **T-307** Saran tindakan di Hasil (ringkas kenapa + saran deterministik + peringatan; tanpa nama obat spesifik, DEC-52)
 
