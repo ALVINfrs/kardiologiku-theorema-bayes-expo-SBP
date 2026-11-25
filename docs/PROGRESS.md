@@ -20,7 +20,7 @@ Centang saat task **selesai dan DoD terpenuhi**. Format catatan: `YYYY-MM-DD, 1-
 - [x] **T-103** Repository — 2026-11-25, `KbRepository.muat()` deep-equal seed (round-trip SQLite eksak) + `SetelanRepository` baca/tulis + antarmuka `RiwayatRepository`/`UserRepository` (implementasi T-205/T-202); 51 tes hijau total (vitest 24 + jest 27). File: src/data/repositories/{kb,setelan,riwayat,user}.ts, src/data/__tests__/repositories.test.ts.
 - [x] **T-104** Mesin inferensi Bayes — 2026-11-25, `infer`/`kemungkinanBukti`/`normalisasi`/`pendorong` (port acuan; validator tetap di T-101); **12 kasus emas hijau** (±0,1 pp), Σ posterior = 1, tanpa bukti = prior, benchmark < 20 ms; 71 tes hijau total (vitest 44 + jest 27). File: src/engine/bayes.ts, src/engine/__tests__/bayes.test.ts.
 - [x] **T-105** Evaluator red flag — 2026-11-25, `evaluasiRedFlag` R1–R7 (port acuan, verbatim §11.2; R5 mengecualikan R6; urut darurat > segera > waspada); 80 tes hijau total (vitest 53 + jest 27). File: src/engine/redflag.ts, src/engine/__tests__/redflag.test.ts.
-- [ ] **T-106** Store deteksi + DeteksiService
+- [x] **T-106** Store deteksi + DeteksiService — 2026-11-25, `useDeteksi` (zustand murni; setMode awam menghapus bukti ekg, hasil dihitung ulang otomatis, reset ke state awal) + `DeteksiService.hitung` (infer + red flag, memoized kunci JSON.stringify(bukti)); 86 tes hijau total (vitest 59 + jest 27). File: src/store/deteksi.ts, src/services/deteksi.ts + tes.
 - [ ] **T-107** Wizard Deteksi
 - [ ] **T-108** Panel probabilitas live
 - [ ] **T-109** Layar Hasil
