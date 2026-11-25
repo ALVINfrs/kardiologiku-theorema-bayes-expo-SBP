@@ -19,7 +19,7 @@ Centang saat task **selesai dan DoD terpenuhi**. Format catatan: `YYYY-MM-DD, 1-
 - [x] **T-102** SQLite, migrasi, seeding — 2026-11-25, `SqlExecutor` + `dapatkanDb` (dynamic import expo-sqlite 58.0.18) + migrasi #1 (DDL §10.2 verbatim, `user_version` = 1) + `seedKbIfNeeded` (upsert, hormat `diubah_pakar`, `kb_versi` tercatat); tes via adapter `node:sqlite` in-memory; 49 tes hijau total (vitest 22 + jest 27). File: src/data/{db,migrations,seed}.ts, src/data/__tests__/{bantuanNode,migrasi.test}.ts.
 - [x] **T-103** Repository — 2026-11-25, `KbRepository.muat()` deep-equal seed (round-trip SQLite eksak) + `SetelanRepository` baca/tulis + antarmuka `RiwayatRepository`/`UserRepository` (implementasi T-205/T-202); 51 tes hijau total (vitest 24 + jest 27). File: src/data/repositories/{kb,setelan,riwayat,user}.ts, src/data/__tests__/repositories.test.ts.
 - [x] **T-104** Mesin inferensi Bayes — 2026-11-25, `infer`/`kemungkinanBukti`/`normalisasi`/`pendorong` (port acuan; validator tetap di T-101); **12 kasus emas hijau** (±0,1 pp), Σ posterior = 1, tanpa bukti = prior, benchmark < 20 ms; 71 tes hijau total (vitest 44 + jest 27). File: src/engine/bayes.ts, src/engine/__tests__/bayes.test.ts.
-- [ ] **T-105** Evaluator red flag
+- [x] **T-105** Evaluator red flag — 2026-11-25, `evaluasiRedFlag` R1–R7 (port acuan, verbatim §11.2; R5 mengecualikan R6; urut darurat > segera > waspada); 80 tes hijau total (vitest 53 + jest 27). File: src/engine/redflag.ts, src/engine/__tests__/redflag.test.ts.
 - [ ] **T-106** Store deteksi + DeteksiService
 - [ ] **T-107** Wizard Deteksi
 - [ ] **T-108** Panel probabilitas live
