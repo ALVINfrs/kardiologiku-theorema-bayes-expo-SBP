@@ -24,6 +24,7 @@ import {
   AUTH_MASUK_SANDI,
   AUTH_MASUK_TAMU,
   AUTH_MASUK_TOMBOL,
+  AUTH_MEMPROSES_HASH,
   AUTH_SANDI_PENDEK,
   AUTH_TERKUNCI,
 } from '../../content/strings';
@@ -179,6 +180,11 @@ export function Login() {
           ) : null}
 
           <Button label={AUTH_MASUK_TOMBOL} onPress={masuk} loading={memuat} />
+          {memuat ? (
+            <Text className="text-center font-sans text-[13px] text-ink-muted">
+              {AUTH_MEMPROSES_HASH}
+            </Text>
+          ) : null}
           <Button label={AUTH_MASUK_TAMU} varian="ghost" onPress={masukTamu} />
 
           <Pressable

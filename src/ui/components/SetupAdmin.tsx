@@ -10,13 +10,13 @@ import { buatAuthService, skemaDaftar } from '../../services/auth';
 import {
   AUTH_EMAIL_TIDAK_VALID,
   AUTH_KONFIRMASI_BEDA,
+  AUTH_MEMPROSES_HASH,
   AUTH_NAMA_KOSONG,
   AUTH_SANDI_PENDEK,
   SETUP_ADMIN_BUAT,
   SETUP_ADMIN_EMAIL,
   SETUP_ADMIN_JUDUL,
   SETUP_ADMIN_KONFIRMASI,
-  SETUP_ADMIN_MEMPROSES,
   SETUP_ADMIN_NAMA,
   SETUP_ADMIN_SANDI,
   SETUP_ADMIN_SUBJUDUL,
@@ -190,7 +190,7 @@ export function SetupAdmin() {
         <Button label={SETUP_ADMIN_BUAT} onPress={buat} loading={memuat} />
         {memuat ? (
           <Text className="text-center font-sans text-[13px] text-ink-muted">
-            {SETUP_ADMIN_MEMPROSES}
+            {AUTH_MEMPROSES_HASH}
           </Text>
         ) : null}
       </View>

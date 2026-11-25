@@ -48,6 +48,10 @@ Centang saat task **selesai dan DoD terpenuhi**. Format catatan: `YYYY-MM-DD, 1-
 - [ ] **T-303** Tap Nadi
 - [ ] **T-304** Tren riwayat
 - [ ] **T-305** Ekspor PDF
+- [ ] **T-306** Wizard Deteksi Visual (gambar generate + strip EKG animasi + ketuk-jawab ritme/gelombang_p; design doc disetujui 25 Nov ~16:27 WIB, DEC-51)
+- [ ] **T-307** Saran tindakan di Hasil (ringkas kenapa + saran deterministik + peringatan; tanpa nama obat spesifik, DEC-52)
+
+Follow-up awal fase (sebelum T-301): teks loading jujur saat hash di Setup Admin/Login (T-201, DEC-53) — SELESAI 25 Nov 2026 (commit T-201, string `AUTH_MEMPROSES_HASH`, status tampil di kedua layar; log diagnosis DEC-46/DEC-50 dipertahankan).
 
 ## FASE 4: Simulasi jantung 3D + EKG
 

@@ -108,6 +108,7 @@ export const TENTANG_ACUAN = 'Acuan';
 // Auth (T-202). AUTH_TERKUNCI memakai placeholder {detik} yang diisi UI.
 export const AUTH_GAGAL = 'Email atau kata sandi salah.';
 export const AUTH_TERKUNCI = 'Terlalu banyak percobaan. Coba lagi dalam {detik} detik.';
+export const AUTH_MEMPROSES_HASH = 'Menghitung kunci keamanan… (10–15 detik di perangkat ini)';
 export const AUTH_EMAIL_SUDAH_ADA = 'Email sudah terdaftar.';
 export const AUTH_ADMIN_SUDAH_ADA = 'Admin sudah dibuat.';
 
@@ -196,4 +197,3 @@ export const SETUP_ADMIN_EMAIL = 'Email';
 export const SETUP_ADMIN_SANDI = 'Kata sandi';
 export const SETUP_ADMIN_KONFIRMASI = 'Ulangi kata sandi';
 export const SETUP_ADMIN_BUAT = 'Buat Admin';
-export const SETUP_ADMIN_MEMPROSES = 'Membuat akun admin…';

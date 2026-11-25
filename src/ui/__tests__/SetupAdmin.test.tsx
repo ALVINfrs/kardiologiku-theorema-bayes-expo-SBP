@@ -15,7 +15,6 @@ import {
   AUTH_SANDI_PENDEK,
   SETUP_ADMIN_BUAT,
   SETUP_ADMIN_JUDUL,
-  SETUP_ADMIN_MEMPROSES,
 } from '../../content/strings';
 
 const mockReplace = jest.fn();
@@ -93,7 +92,7 @@ describe('SetupAdmin (T-201)', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(onboarding)'));
   });
 
-  it('saat memproses menampilkan status Membuat akun admin', async () => {
+  it('saat memproses menampilkan status hash yang jujur', async () => {
     const palsu = pasangAuthPalsu({});
     // Janji yang tak kunjung selesai: tombol tetap loading, status tampil.
     const setupAdmin = jest.fn(() => new Promise(() => {}));
@@ -104,7 +103,7 @@ describe('SetupAdmin (T-201)', () => {
     fireEvent.changeText(await screen.findByLabelText('setup-sandi'), 'Rahasia123');
     fireEvent.changeText(await screen.findByLabelText('setup-konfirmasi'), 'Rahasia123');
     fireEvent.press(await screen.findByText(SETUP_ADMIN_BUAT));
-    expect(await screen.findByText(SETUP_ADMIN_MEMPROSES)).toBeTruthy();
+    expect(await screen.findByText(/Menghitung kunci keamanan/)).toBeTruthy();
   });
 
   it('email tak valid menampilkan galat inline, setupAdmin tidak dipanggil', async () => {

@@ -96,6 +96,16 @@ describe('Login (T-203)', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)'));
   });
 
+  it('saat memproses menampilkan status hash yang jujur', async () => {
+    const palsu = pasangAuthPalsu({});
+    // Janji yang tak kunjung selesai: tombol tetap loading, status tampil.
+    const login = jest.fn(() => new Promise(() => {}));
+    palsu.login = login as never;
+    await render(<Login />);
+    await isiMasuk('a@contoh.id', 'Rahasia123');
+    expect(await screen.findByText(/Menghitung kunci keamanan/)).toBeTruthy();
+  });
+
   it('sandi salah dan email tak dikenal memberi pesan generik yang SAMA', async () => {
     const palsu = pasangAuthPalsu({});
     const login = jest.fn(async (_email: string, _sandi: string) => {
