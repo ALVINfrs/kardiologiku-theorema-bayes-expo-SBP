@@ -123,6 +123,22 @@ export const SARAN_PENGINGAT_OBAT =
 export const SARAN_TELEPON = 'Hubungi 119 sekarang';
 export const SARAN_KENAPA_LABEL = 'Yang paling memengaruhi hasil';
 
+// Cerita hasil di Kenapa (T-311) — penjelasan bahasa awam dari angka Bayes;
+// semua kalimat dibangun dari pendorong(), saran seed, dan acuan seed.
+export const CERITA_JUDUL = 'Cerita hasilnya';
+export const CERITA_JUDUL_UTAMA = '{nama} ({persen})';
+export const CERITA_PENDORONG_KUAT =
+  '{pertanyaan}: {nilai} — jawaban ini sangat menaikkan {nama}.';
+export const CERITA_PENDORONG = '{pertanyaan}: {nilai} — jawaban ini menaikkan {nama}.';
+export const CERITA_PELEMAH_KUAT =
+  '{pertanyaan}: {nilai} — jawaban ini sangat menurunkan {nama}.';
+export const CERITA_PELEMAH = '{pertanyaan}: {nilai} — jawaban ini menurunkan {nama}.';
+export const CERITA_PENDORONG_JUDUL = 'Yang mendukung hasil ini';
+export const CERITA_PELEMAH_JUDUL = 'Yang melemahkan hasil ini';
+export const CERITA_ARTI_JUDUL = 'Apa artinya buat kamu';
+export const CERITA_HIDUP_SEHAT_JUDUL = 'Hidup sehat';
+export const CERITA_ACUAN_JUDUL = 'Sumber';
+
 // Ekspor PDF (T-305, PRD §11.7).
 export const PDF_JUDUL = 'Hasil Deteksi Kardiologiku';
 export const PDF_JAWABAN = 'Jawaban';

@@ -3,6 +3,7 @@
 // (findBy*), set store langsung TANPA act(), re-query setelah render ulang.
 import { render, screen, waitFor } from '@testing-library/react-native';
 import {
+  CERITA_JUDUL,
   KENAPA_JUDUL_BUKTI,
   KENAPA_JUDUL_KALI,
   KENAPA_JUDUL_PENDORONG,
@@ -11,6 +12,7 @@ import {
   KENAPA_RUMUS,
 } from '../../content/strings';
 import { pendorong } from '../../engine/bayes';
+import { ceritaHasil } from '../../engine/cerita';
 import type { Bukti } from '../../engine/types';
 import { KB } from '../../knowledge/seed';
 import { formatPersen, formatSkor } from '../../lib/format';
@@ -19,6 +21,7 @@ import { useDeteksi } from '../../store/deteksi';
 import { LayarKenapa } from '../components/LayarKenapa';
 
 const BUKTI_G01: Bukti = { bpm: 'lebih_100', ritme: 'tidak_teratur', berdebar: true };
+const BUKTI_G07: Bukti = { bpm: 'lebih_100', qrs: 'lebar', pingsan: true };
 const BUKTI_G10: Bukti = {
   st_coved: true,
   pemicu_demam_tidur: true,
@@ -111,5 +114,63 @@ describe('LayarKenapa (T-110)', () => {
     await render(<LayarKenapa />);
     await expect(screen.findByText('4,5e-6')).resolves.toBeTruthy();
     await expect(screen.findByText('2,5e-6')).resolves.toBeTruthy();
+  });
+});
+
+/** Daftar isi teks dalam urutan DOM dari hasil render. */
+function urutanTeks(json: unknown): string[] {
+  const hasil: string[] = [];
+  const jalan = (node: unknown): void => {
+    if (typeof node === 'string') {
+      hasil.push(node);
+      return;
+    }
+    if (Array.isArray(node)) {
+      node.forEach(jalan);
+      return;
+    }
+    if (node && typeof node === 'object') {
+      const children = (node as { children?: unknown }).children;
+      if (children !== undefined && children !== null) jalan(children);
+    }
+  };
+  jalan(json);
+  return hasil;
+}
+
+describe('Kenapa cerita (T-311)', () => {
+  beforeEach(() => {
+    aturBukti(BUKTI_G01);
+  });
+
+  it('seksi "Cerita hasilnya" tampil DI ATAS seksi rumus + memuat isi cerita', async () => {
+    const { toJSON } = await render(<LayarKenapa />);
+    const cerita = ceritaHasil(KB, DeteksiService.hitung(BUKTI_G01));
+    // Urutan DOM: judul cerita muncul sebelum judul rumus.
+    const teks = urutanTeks(toJSON());
+    expect(teks.indexOf(CERITA_JUDUL)).toBeGreaterThanOrEqual(0);
+    expect(teks.indexOf(CERITA_JUDUL)).toBeLessThan(teks.indexOf(KENAPA_JUDUL_RUMUS));
+    // Isi cerita: judul utama + pendorong + tentang + hidup sehat.
+    await expect(screen.findByText(cerita.judulUtama)).resolves.toBeTruthy();
+    await expect(
+      screen.findByText(cerita.kalimatPendorong[0].kalimat),
+    ).resolves.toBeTruthy();
+    await expect(
+      screen.findByTestId(
+        `cerita-pendorong-${cerita.kalimatPendorong[0].variabelId}`,
+      ),
+    ).resolves.toBeTruthy();
+    await expect(screen.findByText(cerita.tentang.isi)).resolves.toBeTruthy();
+    await expect(screen.findByText('Jaga pola hidup sehat.')).resolves.toBeTruthy();
+    // 5 seksi hitungan lama tetap tampil.
+    await expect(screen.findByText(KENAPA_JUDUL_PRIOR)).resolves.toBeTruthy();
+    await expect(screen.findByText(KENAPA_JUDUL_PENDORONG)).resolves.toBeTruthy();
+  });
+
+  it('hasil G07 ⇒ bagian arti menyebut IGD/119', async () => {
+    aturBukti(BUKTI_G07);
+    await render(<LayarKenapa />);
+    const artiIsi = await screen.findByTestId('cerita-arti-isi');
+    expect(String(artiIsi.props.children)).toContain('119');
   });
 });

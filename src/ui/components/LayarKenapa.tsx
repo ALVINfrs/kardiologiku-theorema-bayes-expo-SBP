@@ -3,6 +3,12 @@
 // pendorong utama. Semua angka diambil dari HasilInferensi di store.
 import { ScrollView, Text, View } from 'react-native';
 import {
+  CERITA_ACUAN_JUDUL,
+  CERITA_ARTI_JUDUL,
+  CERITA_HIDUP_SEHAT_JUDUL,
+  CERITA_JUDUL,
+  CERITA_PELEMAH_JUDUL,
+  CERITA_PENDORONG_JUDUL,
   KENAPA_JUDUL_BUKTI,
   KENAPA_JUDUL_KALI,
   KENAPA_JUDUL_PENDORONG,
@@ -11,6 +17,7 @@ import {
   KENAPA_RUMUS,
 } from '../../content/strings';
 import { pendorong } from '../../engine/bayes';
+import { ceritaHasil } from '../../engine/cerita';
 import { KB } from '../../knowledge/seed';
 import { formatPersen, formatSkor } from '../../lib/format';
 import { useDeteksi } from '../../store/deteksi';
@@ -31,11 +38,118 @@ export function LayarKenapa() {
   const tampilPendorong = [...semuaPendorong.slice(0, 3), ...semuaPendorong.slice(-2)].filter(
     (p, i, arr) => arr.findIndex((x) => x.variabelId === p.variabelId) === i,
   );
+  // Cerita bahasa awam (T-311) — dibangun dari pendorong + saran seed +
+  // acuan seed; 5 seksi hitungan di bawah TIDAK diubah.
+  const cerita = ceritaHasil(KB, hasil);
 
   return (
     <View className="flex-1 bg-paper">
       <ScrollView className="flex-1 px-4 pt-4">
         <View className="gap-4 pb-4">
+          <View>
+            <SectionTitle judul={CERITA_JUDUL} />
+            <Card>
+              <View className="gap-3">
+                <Text
+                  testID="cerita-judul-utama"
+                  className="font-sans-bold text-[18px] leading-[26px] text-ink"
+                >
+                  {cerita.judulUtama}
+                </Text>
+                <View className="gap-2">
+                  <Text className="font-sans-medium text-[15px] leading-[22px] text-ink">
+                    {CERITA_PENDORONG_JUDUL}
+                  </Text>
+                  {cerita.kalimatPendorong.map((k) => (
+                    <Text
+                      key={k.variabelId}
+                      testID={`cerita-pendorong-${k.variabelId}`}
+                      className="font-sans text-[14px] leading-[20px] text-ink-muted"
+                    >
+                      {k.kalimat}
+                    </Text>
+                  ))}
+                </View>
+                {cerita.kalimatPelemah.length > 0 ? (
+                  <View className="gap-2">
+                    <Text className="font-sans-medium text-[15px] leading-[22px] text-ink">
+                      {CERITA_PELEMAH_JUDUL}
+                    </Text>
+                    {cerita.kalimatPelemah.map((k) => (
+                      <Text
+                        key={k.variabelId}
+                        testID={`cerita-pelemah-${k.variabelId}`}
+                        className="font-sans text-[14px] leading-[20px] text-ink-muted"
+                      >
+                        {k.kalimat}
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
+                <View className="gap-1">
+                  <Text className="font-sans-medium text-[15px] leading-[22px] text-ink">
+                    {CERITA_ARTI_JUDUL}
+                  </Text>
+                  <Text
+                    testID="cerita-arti-judul"
+                    className="font-sans-bold text-[15px] leading-[22px] text-ink"
+                  >
+                    {cerita.artiJudul}
+                  </Text>
+                  <Text
+                    testID="cerita-arti-isi"
+                    className="font-sans text-[15px] leading-[22px] text-ink"
+                  >
+                    {cerita.artiIsi}
+                  </Text>
+                </View>
+                <View className="gap-2">
+                  <Text
+                    testID="cerita-tentang-judul"
+                    className="font-sans-bold text-[15px] leading-[22px] text-ink"
+                  >
+                    {cerita.tentang.judul}
+                  </Text>
+                  <Text
+                    testID="cerita-tentang-isi"
+                    className="font-sans text-[15px] leading-[22px] text-ink"
+                  >
+                    {cerita.tentang.isi}
+                  </Text>
+                  {cerita.tentang.acuan.length > 0 ? (
+                    <>
+                      <Text className="font-sans-medium text-[13px] leading-[18px] text-ink">
+                        {CERITA_ACUAN_JUDUL}
+                      </Text>
+                      {cerita.tentang.acuan.map((id) => (
+                        <Text
+                          key={id}
+                          testID={`cerita-acuan-${id}`}
+                          className="font-sans text-[13px] leading-[18px] text-ink-muted"
+                        >
+                          {KB.acuan[id] ?? id}
+                        </Text>
+                      ))}
+                    </>
+                  ) : null}
+                </View>
+                <View className="gap-2">
+                  <Text className="font-sans-medium text-[15px] leading-[22px] text-ink">
+                    {CERITA_HIDUP_SEHAT_JUDUL}
+                  </Text>
+                  {cerita.hidupSehat.map((h) => (
+                    <Text
+                      key={`${h.sumberId}:${h.teks}`}
+                      className="font-sans text-[14px] leading-[20px] text-ink-muted"
+                    >
+                      {h.teks}
+                    </Text>
+                  ))}
+                </View>
+              </View>
+            </Card>
+          </View>
+
           <View>
             <SectionTitle judul={KENAPA_JUDUL_RUMUS} />
             <Card>
