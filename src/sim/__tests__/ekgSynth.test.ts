@@ -17,8 +17,14 @@ describe('sintesisEkg — irama normal', () => {
     expect(sintesisEkg(jadwal, r)).toBeCloseTo(1, 1);
   });
 
-  it('gelombang P ≈ +0,15 mV pada R−200 ms', () => {
-    expect(sintesisEkg(jadwal, r - 200)).toBeCloseTo(0.15, 1);
+  it('gelombang P ≈ +0,15 mV pada R−120 ms', () => {
+    expect(sintesisEkg(jadwal, r - 120)).toBeCloseTo(0.15, 1);
+  });
+
+  it('puncak P setelah ATRIA_START (T-409: bukan R−200)', () => {
+    const atria = jadwal.events.filter((e) => e.kind === 'ATRIA_START')[2].tMs;
+    expect(sintesisEkg(jadwal, atria + 40)).toBeCloseTo(0.15, 1);
+    expect(Math.abs(sintesisEkg(jadwal, atria - 40))).toBeLessThan(0.05);
   });
 
   it('nilai di antara detak ≈ 0', () => {
@@ -43,6 +49,9 @@ describe('sintesisEkg — irama khusus', () => {
     expect(idx).toBeGreaterThanOrEqual(0);
     const r = jadwal.events.find((e, i) => i > idx && e.kind === 'VENT_START')?.tMs;
     expect(r).toBeDefined();
+    // Titik cek tetap R−200: posisi P baru (R−120) pada detak prematur
+    // berimpit dengan gelombang T sinus sebelumnya (nilai ≈ 0,26 dari
+    // ekor T saja), jadi bukan titik cek "tanpa P" yang bersih.
     expect(Math.abs(sintesisEkg(jadwal, (r ?? 0) - 200))).toBeLessThan(0.05);
     const repol = jadwal.events.find((e, i) => i > idx && e.kind === 'REPOL_PEAK')?.tMs;
     expect(repol).toBeDefined();
@@ -55,7 +64,7 @@ describe('sintesisEkg — irama khusus', () => {
     let diperiksa = 0;
     for (let i = 1; i < vent.length; i++) {
       if (vent[i] - vent[i - 1] > 550) {
-        expect(Math.abs(sintesisEkg(jadwal, vent[i] - 200))).toBeLessThan(0.05);
+        expect(Math.abs(sintesisEkg(jadwal, vent[i] - 120))).toBeLessThan(0.05);
         diperiksa += 1;
       }
     }

@@ -89,7 +89,15 @@ export function sintesisEkg(schedule: BeatSchedule, tMs: number): number {
           ? 0.018 // WPW QRS lebih lebar (130/90 × 0,012)
           : 0.012;
       if (!d.ektopik && spec.gelombangP === 'ada' && d.atriaMs !== null) {
-        nilai += gauss(t, rDetik - 0.2, 0.025, 0.15); // P
+        // T-409: puncak P = ATRIA_START + 40 ms. Rumus lama (R−200 ms,
+        // §12.4 "−0,20 s") menempatkan puncak SEBELUM onset atrium
+        // (ATRIA_START = VENT_START − PR, PR 100–220 ms) — gelombang
+        // tak bisa memuncak sebelum aktivasi yang menghasilkannya
+        // dimulai — dan strip mendahului impuls 3D sampai 100 ms.
+        // Sumber: PRD §12.1 (ATRIA_START = onset depolarisasi atrium)
+        // + durasi P ≤ 120 ms (BMJ), puncak ≈ tengah depolarisasi.
+        // Amplitudo (0,15) dan σ (0,025) tetap dari §12.4.
+        nilai += gauss(t, d.atriaMs / 1000 + 0.04, 0.025, 0.15); // P
       }
       if (spec.id === 'wpw') {
         nilai += gauss(t, rDetik - 0.05, 0.03, 0.15); // delta
@@ -114,9 +122,8 @@ export function sintesisEkg(schedule: BeatSchedule, tMs: number): number {
       nilai += gauss(t, muT, sigmaT, ampT);
     } else if (d.atriaMs !== null) {
       // Detak terblokir (blok AV): P tanpa QRS; puncak P =
-      // ATRIA_START + PR − 200 ms (konsisten dengan VENT_START − 200).
-      const pr = spec.pr ?? 160;
-      nilai += gauss(t, d.atriaMs / 1000 + (pr - 200) / 1000, 0.025, 0.15);
+      // ATRIA_START + 40 ms (sama seperti detak konduksi, T-409).
+      nilai += gauss(t, d.atriaMs / 1000 + 0.04, 0.025, 0.15);
     }
   }
   return nilai;

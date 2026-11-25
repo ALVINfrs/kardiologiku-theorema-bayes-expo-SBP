@@ -15,7 +15,9 @@ const FREKUENSI_CUPLIK_HZ = 250;
 const INTERVAL_TICK_MS = 32;
 /** Jarak garis kaliper dari playhead (200 ms × 87,5 dp/detik). */
 const JARAK_KALIPER_DP = 17.5;
-/** Puncak P berada 200 ms sebelum QRS (VENT_START) — sama seperti sintesisEkg. */
+/** Puncak P berada 40 ms setelah ATRIA_START (T-409, sama seperti sintesisEkg). */
+const PUNCAK_P_SETELAH_ATRIA_MS = 40;
+/** Jarak garis P dari QRS bila detak tanpa ATRIA_START (ektopik). */
 const JARAK_P_QRS_MS = 200;
 
 /** Toggle penanda gelombang pada strip (T-406): pr = garis P+QRS, qt = garis QRS+T. */
@@ -31,8 +33,10 @@ export const LABEL_MATI: LabelStrip = { p: false, qrs: false, t: false, pr: fals
 
 /**
  * Waktu penanda detak saat ini (ms): QRS = VENT_START terbesar ≤ tMs
- * (atau pertama bila belum ada detak); P = QRS − 200 ms; T = REPOL_PEAK
- * pertama setelah QRS itu. null bila jadwal tanpa VENT_START.
+ * (atau pertama bila belum ada detak); P = ATRIA_START terbesar ≤ QRS
+ * + 40 ms (T-409; bila detak tanpa ATRIA_START — ektopik — pakai
+ * QRS − 200 ms); T = REPOL_PEAK pertama setelah QRS itu.
+ * null bila jadwal tanpa VENT_START.
  */
 export function penandaDetak(
   schedule: BeatSchedule,
@@ -47,13 +51,18 @@ export function penandaDetak(
   }
   const acuan = vent ?? ventBerikut;
   if (acuan === undefined) return null;
+  let atria: number | undefined;
+  for (const e of schedule.events) {
+    if (e.kind === 'ATRIA_START' && e.tMs <= acuan) atria = e.tMs;
+  }
+  const p = atria !== undefined ? atria + PUNCAK_P_SETELAH_ATRIA_MS : acuan - JARAK_P_QRS_MS;
   let repol: number | undefined;
   for (const e of schedule.events) {
     if (e.kind === 'REPOL_PEAK' && e.tMs > acuan && (repol === undefined || e.tMs < repol)) {
       repol = e.tMs;
     }
   }
-  return { p: acuan - JARAK_P_QRS_MS, qrs: acuan, t: repol ?? null };
+  return { p, qrs: acuan, t: repol ?? null };
 }
 
 function bulatkan1(n: number): number {
