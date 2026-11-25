@@ -1,7 +1,7 @@
 // Hashing kata sandi (T-202, PRD §6.4).
 // Murni JS (@noble/hashes) — modul ini TIDAK meng-import `expo-*` supaya
 // bisa dites di Node (Vitest). Salt dibuat di AuthService via expo-crypto.
-import { pbkdf2Async } from '@noble/hashes/pbkdf2.js';
+import { pbkdf2 } from '@noble/hashes/pbkdf2.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 
 /** Iterasi PBKDF2 (PRD §6.4: ≥ 100.000). */
@@ -46,7 +46,12 @@ export function bandingkanWaktuKonstan(a: Uint8Array, b: Uint8Array): boolean {
 
 /** Turunkan hash hex dari sandi + salt (PBKDF2-HMAC-SHA256). */
 export async function hashSandi(sandi: string, salt: Uint8Array): Promise<string> {
-  const kunci = await pbkdf2Async(sha256, sandi, salt, {
+  // Sinkron (bukan varian async): varian async noble memakai
+  // `scheduler.yield()` yang tidak pernah resolve di Hermes/Expo Go,
+  // sehingga janji menggantung selamanya (DEC-47, log HP 25 Nov 15:28).
+  // Hitungan dan hasil identik (100 rb iterasi, PRD §6.4); fungsi tetap
+  // async supaya pemanggil tidak berubah.
+  const kunci = pbkdf2(sha256, sandi, salt, {
     c: ITERASI_PBKDF2,
     dkLen: PANJANG_KUNCI,
   });

@@ -110,12 +110,14 @@ export class AuthService {
     return sisa > 0 ? sisa : 0;
   }
 
-  private async buatSalt(): Promise<Uint8Array> {
-    return Crypto.getRandomBytesAsync(16);
+  private buatSalt(): Uint8Array {
+    // Sinkron (DEC-47): varian async expo-crypto berisiko menggantung di
+    // Expo Go; 16 byte acak sinkron cukup.
+    return Crypto.getRandomBytes(16);
   }
 
-  private async buatId(): Promise<string> {
-    return keHex(await Crypto.getRandomBytesAsync(12));
+  private buatId(): string {
+    return keHex(Crypto.getRandomBytes(12));
   }
 
   private async simpanSesi(pengguna: Pengguna): Promise<void> {
@@ -133,13 +135,13 @@ export class AuthService {
     sandi: string,
     role: Pengguna['role'],
   ): Promise<Pengguna> {
-    const salt = await this.buatSalt();
+    const salt = this.buatSalt();
     // DIAGNOSTIK HP (sementara — DEC-46).
     const mulaiHash = Date.now();
     const hash = await hashSandi(sandi, salt);
     console.log(`[setup-admin] hash ${Date.now() - mulaiHash}ms`);
     const pengguna: Pengguna = {
-      id: await this.buatId(),
+      id: this.buatId(),
       nama,
       email,
       passwordHash: hash,

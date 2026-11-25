@@ -32,7 +32,8 @@ export async function simpanRiwayatJikaLogin(
   const repo = await buatRiwayatRepository();
   const teratas = hasil.hasil.daftar[0];
   await repo.simpan({
-    id: keHex(await Crypto.getRandomBytesAsync(12)),
+    // Sinkron (DEC-47): varian async expo-crypto berisiko menggantung.
+    id: keHex(Crypto.getRandomBytes(12)),
     userId: pengguna.id,
     mode,
     bukti,

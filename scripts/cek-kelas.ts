@@ -24,6 +24,13 @@ const ATURAN: Array<{ nama: string; sumber: string }> = [
     sumber:
       '(bg|text|border|fill|stroke|ring|from|via|to)-(inkMuted|traceSoft|okBg|warnBg|highBg|dangerBg|infoBg|gridSmall|gridBold)',
   },
+  {
+    // DEC-47: varian async ini menggantung selamanya di Hermes/Expo Go
+    // (scheduler.yield tak pernah resolve / janji native tak kembali).
+    // Pakai varian sinkron (pbkdf2, getRandomBytes).
+    nama: 'async yang menggantung di Hermes (DEC-47)',
+    sumber: '\\b(pbkdf2Async|getRandomBytesAsync)\\b',
+  },
   { nama: 'gradient (bg-gradient-*)', sumber: 'bg-gradient-\\w+' },
   {
     nama: 'gradient (from-/via-/to-)',

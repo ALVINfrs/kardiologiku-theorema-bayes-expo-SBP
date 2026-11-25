@@ -45,6 +45,14 @@ describe('cek-kelas (DESIGN §15.4)', () => {
     expect(periksaKelas('text-ink-muted bg-ok-bg')).toEqual([]);
   });
 
+  it('menggagalkan async yang menggantung di Hermes (DEC-47)', () => {
+    for (const k of ['pbkdf2Async', 'getRandomBytesAsync']) {
+      expect(periksaKelas(`const x = ${k}(`).length).toBeGreaterThan(0);
+    }
+    expect(periksaKelas('pbkdf2(sha256, sandi, salt, {})')).toEqual([]);
+    expect(periksaKelas('Crypto.getRandomBytes(16)')).toEqual([]);
+  });
+
   it('melaporkan pola dan baris yang melanggar', () => {
     const hasil = periksaKelas('bg-surface\ntext-red-500 p-4');
     expect(hasil).toHaveLength(1);

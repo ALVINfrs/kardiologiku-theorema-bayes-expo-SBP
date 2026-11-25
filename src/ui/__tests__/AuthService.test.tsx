@@ -33,7 +33,7 @@ jest.mock('expo-crypto', () => {
   let hitung = 0;
   return {
     __esModule: true,
-    getRandomBytesAsync: jest.fn(async (n: number) => {
+    getRandomBytes: jest.fn((n: number) => {
       hitung += 1;
       return new Uint8Array(n).fill(hitung);
     }),

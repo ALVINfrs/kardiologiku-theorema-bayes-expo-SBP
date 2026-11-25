@@ -47,7 +47,7 @@ jest.spyOn(auth, 'buatAuthService').mockImplementation(
 // aman di Jest (pola DEC-40).
 jest.mock('expo-crypto', () => ({
   __esModule: true,
-  getRandomBytesAsync: jest.fn(async (n: number) => new Uint8Array(n).fill(9)),
+  getRandomBytes: jest.fn((n: number) => new Uint8Array(n).fill(9)),
 }));
 
 describe('Onboarding (T-111)', () => {

@@ -41,7 +41,7 @@ jest.mock('expo-secure-store', () => ({
 
 jest.mock('expo-crypto', () => ({
   __esModule: true,
-  getRandomBytesAsync: jest.fn(async (n: number) => new Uint8Array(n).fill(9)),
+  getRandomBytes: jest.fn((n: number) => new Uint8Array(n).fill(9)),
 }));
 
 type AuthPalsu = {

@@ -40,7 +40,7 @@ jest.mock('expo-secure-store', () => ({
 
 jest.mock('expo-crypto', () => ({
   __esModule: true,
-  getRandomBytesAsync: jest.fn(async (n: number) => new Uint8Array(n).fill(9)),
+  getRandomBytes: jest.fn((n: number) => new Uint8Array(n).fill(9)),
 }));
 
 const G01_BUKTI = { bpm: 'lebih_100', ritme: 'tidak_teratur', berdebar: true } as const;
