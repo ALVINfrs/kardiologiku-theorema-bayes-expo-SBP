@@ -142,6 +142,14 @@ export const AUTH_SANDI_KUAT = 'Kuat';
 export const AUTH_TAMPIL_SANDI = 'Tampilkan kata sandi';
 export const AUTH_SEMBUNYI_SANDI = 'Sembunyikan kata sandi';
 
+// Riwayat (T-205).
+export const RIWAYAT_JUDUL = 'Riwayat';
+export const RIWAYAT_TAMU = 'Masuk untuk menyimpan riwayat.';
+export const RIWAYAT_MASUK_DULU = 'Masuk untuk melihat riwayat.';
+export const RIWAYAT_KOSONG = 'Belum ada riwayat deteksi.';
+export const RIWAYAT_HAPUS = 'Hapus';
+export const RIWAYAT_VERSI_KB = 'Versi KB';
+
 // Setup Admin (T-201).
 export const SETUP_ADMIN_JUDUL = 'Buat Admin Pertama';
 export const SETUP_ADMIN_SUBJUDUL = 'Akun admin pertama untuk mengelola aplikasi ini.';

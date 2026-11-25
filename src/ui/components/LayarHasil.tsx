@@ -1,6 +1,9 @@
 // T-109: layar Hasil — hero top-1, top 3 / semua 12, banner red flag,
 // banner data estimasi, disclaimer, tombol aksi + dialog peringatan darurat.
-import { useEffect, useState } from 'react';
+// T-205: prop hasilAwal (detail riwayat — tampilkan hasil tersimpan tanpa
+// hitung ulang dan tanpa simpan lagi) + simpan otomatis sekali bila login
+// + catatan tamu.
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -19,12 +22,16 @@ import {
   HASIL_SIMULASI,
   HASIL_ULANGI,
   LABEL_HASIL_UTAMA,
+  RIWAYAT_TAMU,
 } from '../../content/strings';
 import type { RedFlag } from '../../engine/types';
 import { KB } from '../../knowledge/seed';
 import { formatPersen } from '../../lib/format';
+import * as layananRiwayat from '../../services/riwayat';
+import type { HasilDeteksi } from '../../services/deteksi';
 import { bukaDarurat } from '../../lib/tautan';
 import { useDeteksi } from '../../store/deteksi';
+import { useSesi } from '../../store/sesi';
 import { Banner, type VarianBanner } from './Banner';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -41,12 +48,14 @@ const VARIAN_FLAG: Record<RedFlag['tingkat'], VarianBanner> = {
 /** Tombol fitur fase berikut — tampil nonaktif berlabel "segera". */
 const FITUR_SEGERA = [HASIL_BAGAIMANA_KALAU, HASIL_SIMULASI, HASIL_EKSPOR_PDF];
 
-export function LayarHasil() {
-  const { bukti, hasil, reset } = useDeteksi();
+export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
+  const { bukti, hasil, mode, reset } = useDeteksi();
+  const pengguna = useSesi((s) => s.pengguna);
   const { push, replace } = useRouter();
   const [tampilkanSemua, setTampilkanSemua] = useState(false);
   const [dialogTutup, setDialogTutup] = useState(false);
-  const kosong = Object.keys(bukti).length === 0;
+  // Detail riwayat (hasilAwal) tidak memakai bukti store — jangan alihkan.
+  const kosong = !hasilAwal && Object.keys(bukti).length === 0;
 
   useEffect(() => {
     if (kosong) {
@@ -54,17 +63,29 @@ export function LayarHasil() {
     }
   }, [kosong, replace]);
 
-  const daftar = hasil.hasil.daftar;
+  // Simpan otomatis SEKALI bila login (T-205); tamu = tidak disimpan
+  // (service juga no-op bila tamu — pertahanan ganda); detail tidak simpan.
+  const sudahSimpan = useRef(false);
+  useEffect(() => {
+    if (hasilAwal || sudahSimpan.current) return;
+    sudahSimpan.current = true;
+    if (pengguna) {
+      void layananRiwayat.simpanRiwayatJikaLogin(hasil, bukti, mode);
+    }
+  }, [hasilAwal, hasil, bukti, mode, pengguna]);
+
+  const hasilTampil = hasilAwal ?? hasil;
+  const daftar = hasilTampil.hasil.daftar;
   const teratas = daftar[0];
   const hip = KB.hipotesis.find((h) => h.id === teratas.id);
-  const flagDarurat = hasil.flags.find((f) => f.tingkat === 'darurat');
+  const flagDarurat = hasilTampil.flags.find((f) => f.tingkat === 'darurat');
   const barisTampil = tampilkanSemua ? daftar : daftar.slice(0, 3);
 
   return (
     <View className="flex-1 bg-paper">
       <ScrollView className="flex-1 px-4 pt-4">
         <View className="gap-4 pb-4">
-          {hasil.flags.map((flag) => (
+          {hasilTampil.flags.map((flag) => (
             <Banner
               key={flag.judul}
               varian={VARIAN_FLAG[flag.tingkat]}
@@ -122,6 +143,12 @@ export function LayarHasil() {
           <Text className="font-sans text-[13px] leading-[18px] text-ink-muted">
             {DISCLAIMER_SHORT}
           </Text>
+
+          {!pengguna && !hasilAwal ? (
+            <Text className="font-sans text-[13px] leading-[18px] text-ink-muted">
+              {RIWAYAT_TAMU}
+            </Text>
+          ) : null}
 
           <View className="gap-3">
             <Button label={HASIL_KENAPA} onPress={() => push('/kenapa')} />
