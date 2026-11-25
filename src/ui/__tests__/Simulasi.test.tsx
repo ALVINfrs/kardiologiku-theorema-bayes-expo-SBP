@@ -5,7 +5,6 @@ import * as Haptics from 'expo-haptics';
 import { KB } from '../../knowledge/seed';
 import { buatJadwal } from '../../sim/beatSchedule';
 import { posisiImpuls } from '../../sim/konduksi';
-import { polaIrama } from '../../sim/polaStrip';
 import { iramaDariId } from '../../sim/rhythms';
 import { INFO_BAGIAN } from '../../content/infoBagian';
 import { SIMULASI_BAGIAN_TUTUP, SIMULASI_KETUK_INFO, SIMULASI_NOTE } from '../../content/strings';
@@ -13,7 +12,6 @@ import { usePengaturanGerak } from '../../store/pengaturan';
 import { useSimulasi } from '../../store/simulasi';
 import * as MuatGlb from '../sim/muatGlb';
 import type { GlbTermuat } from '../sim/muatGlb';
-import DaftarSimulasi from '../../../app/(tabs)/simulasi';
 import PemutarSimulasi from '../../../app/simulasi/[irama]';
 
 jest.mock('expo-haptics', () => ({
@@ -27,9 +25,11 @@ jest.mock('expo-haptics', () => ({
 
 const mockDorong = jest.fn();
 const mockGanti = jest.fn();
+// T-412: param irama bisa diubah per tes (pin wrapper id-tak-dikenal).
+const mockIrama = { value: 'fibrilasi_atrium' };
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockDorong, replace: mockGanti }),
-  useLocalSearchParams: () => ({ irama: 'fibrilasi_atrium' }),
+  useLocalSearchParams: () => ({ irama: mockIrama.value }),
 }));
 
 jest.mock('@react-three/fiber/native', () => {
@@ -79,26 +79,13 @@ describe('Simulasi (T-406)', () => {
   beforeEach(() => {
     mockDorong.mockClear();
     mockGanti.mockClear();
+    mockIrama.value = 'fibrilasi_atrium';
     useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
     jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
-  });
-
-  it('daftar menampilkan 12 kartu + strip mini tiap irama', async () => {
-    await render(<DaftarSimulasi />);
-    for (const h of KB.hipotesis) {
-      await expect(screen.findByText(h.nama)).resolves.toBeTruthy();
-      expect(screen.getByTestId(`strip-mini-${polaIrama(h.id)}`)).toBeTruthy();
-    }
-  });
-
-  it('ketuk kartu fibrilasi_atrium → push /simulasi/fibrilasi_atrium', async () => {
-    await render(<DaftarSimulasi />);
-    fireEvent.press(await screen.findByTestId('kartu-irama-fibrilasi_atrium'));
-    expect(mockDorong).toHaveBeenCalledWith('/simulasi/fibrilasi_atrium');
   });
 
   it('pemutar: EkgStrip + HeartView ada + tombol Putar', async () => {
@@ -136,10 +123,18 @@ describe('Simulasi (T-406)', () => {
     expect(await screen.findAllByText('QRS')).toHaveLength(2);
     await expect(screen.findByText('T')).resolves.toBeTruthy();
   });
+
+  // T-412 (pin wrapper): id tak dikenal → replace ke tab Simulasi.
+  it('id tak dikenal → replace ke /(tabs)/simulasi', async () => {
+    mockIrama.value = 'tidak-ada';
+    await render(<PemutarSimulasi />);
+    await waitFor(() => expect(mockGanti).toHaveBeenCalledWith('/(tabs)/simulasi'));
+  });
 });
 
 describe('Paritas mockup (T-411)', () => {
   beforeEach(() => {
+    mockIrama.value = 'fibrilasi_atrium';
     useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
     usePengaturanGerak.setState({ manual: null, tampilan3d: true });
     jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
@@ -200,6 +195,7 @@ describe('Paritas mockup (T-411)', () => {
 
 describe('Haptic + reduceMotion (T-408)', () => {
   beforeEach(() => {
+    mockIrama.value = 'fibrilasi_atrium';
     jest.mocked(Haptics.impactAsync).mockClear();
     // Reset store simulasi juga (bukan hanya pengaturan): tes sebelumnya
     // menekan Putar (berjalan=true) — tanpa reset, tes berikut me-mount

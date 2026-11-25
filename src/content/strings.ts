@@ -64,6 +64,7 @@ export const SIMULASI_TUR_LANJUT = 'Lanjut';
 export const SIMULASI_TUR_KEMBALI = 'Kembali';
 export const SIMULASI_TUR_KELUAR = 'Keluar';
 export const SIMULASI_TUR_SELESAI = 'Selesai';
+export const SIMULASI_PILIH_IRAMA = 'Pilih irama';
 
 export const NAMA_BAGIAN_JANTUNG: Record<string, string> = {
   ventricle_l: 'Ventrikel kiri',
