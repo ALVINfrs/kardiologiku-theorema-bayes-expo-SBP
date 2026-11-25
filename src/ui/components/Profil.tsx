@@ -123,10 +123,10 @@ export function Profil() {
           <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
             {pengguna.nama}
           </Text>
-          <Text className="mt-1 font-sans text-[15px] leading-[22px] text-inkMuted">
+          <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
             {pengguna.email}
           </Text>
-          <Text className="mt-1 font-sans text-[15px] leading-[22px] text-inkMuted">
+          <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
             {LABEL_PERAN[peran]}
           </Text>
         </Card>

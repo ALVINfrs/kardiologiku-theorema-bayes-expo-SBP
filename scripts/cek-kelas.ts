@@ -13,10 +13,16 @@ export interface PelanggaranKelas {
 }
 
 const ATURAN: Array<{ nama: string; sumber: string }> = [
-  {
-    nama: 'kelas warna bawaan Tailwind',
-    sumber:
+  { nama: 'kelas warna bawaan Tailwind', sumber:
       '(bg|text|border|fill|stroke|ring|from|via|to)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d+',
+  },
+  {
+    // DEC-44: token multi-kata WAJIB kebab-case (text-ink-muted). Bentuk
+    // camelCase (text-inkMuted) tidak ter-resolve NativeWind — teks jatuh
+    // ke warna default hitam, tak terlihat di dark mode.
+    nama: 'nama token camelCase (pakai kebab-case)',
+    sumber:
+      '(bg|text|border|fill|stroke|ring|from|via|to)-(inkMuted|traceSoft|okBg|warnBg|highBg|dangerBg|infoBg|gridSmall|gridBold)',
   },
   { nama: 'gradient (bg-gradient-*)', sumber: 'bg-gradient-\\w+' },
   {

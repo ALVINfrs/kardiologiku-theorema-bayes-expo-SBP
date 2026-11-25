@@ -80,7 +80,7 @@ export function KelolaPengguna() {
           <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
             {item.nama}
           </Text>
-          <Text className="mt-1 font-sans text-[15px] leading-[22px] text-inkMuted">
+          <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
             {item.email}
           </Text>
           <Text
@@ -125,7 +125,7 @@ export function KelolaPengguna() {
             })}
           </View>
           {terakhir ? (
-            <Text className="mt-2 font-sans text-[13px] leading-[18px] text-inkMuted">
+            <Text className="mt-2 font-sans text-[13px] leading-[18px] text-ink-muted">
               {ADMIN_TERAKHIR}
             </Text>
           ) : null}
@@ -171,7 +171,7 @@ export function KelolaPengguna() {
         }
         ListEmptyComponent={
           daftar === null ? undefined : (
-            <Text className="py-8 text-center font-sans text-[15px] leading-[22px] text-inkMuted">
+            <Text className="py-8 text-center font-sans text-[15px] leading-[22px] text-ink-muted">
               {ADMIN_KOSONG}
             </Text>
           )

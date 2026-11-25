@@ -141,6 +141,9 @@ export function LogoHero({
     <View
       testID="logo-hero"
       accessibilityLabel="Logo Kardiologiku"
+      // DEC-45: tile rounded-card supaya latar krem gambar tidak tampil
+      // sebagai kotak putih di dark mode; denyut 1,03 terpotong rapi.
+      className="overflow-hidden rounded-card"
       style={{ width: lebar, height: tinggi }}
     >
       <Animated.View

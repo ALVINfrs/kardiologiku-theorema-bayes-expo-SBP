@@ -34,6 +34,17 @@ describe('cek-kelas (DESIGN §15.4)', () => {
     expect(periksaKelas(dilarang('text-[#1D2A3A]'))).not.toEqual([]);
   });
 
+  it('menggagalkan nama token camelCase (pakai kebab-case)', () => {
+    // DEC-44: text-inkMuted tidak ter-resolve NativeWind → warna default
+    // hitam (tak terlihat di dark mode). Yang benar text-ink-muted.
+    // CATATAN: literal camelCase di bawah ini SENGAJA — jangan di-sed
+    // menjadi kebab-case (pemindai melewati __tests__, jadi aman).
+    for (const k of ['text-inkMuted', 'bg-traceSoft', 'bg-okBg']) {
+      expect(periksaKelas(dilarang(k)).length).toBeGreaterThan(0);
+    }
+    expect(periksaKelas('text-ink-muted bg-ok-bg')).toEqual([]);
+  });
+
   it('melaporkan pola dan baris yang melanggar', () => {
     const hasil = periksaKelas('bg-surface\ntext-red-500 p-4');
     expect(hasil).toHaveLength(1);

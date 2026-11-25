@@ -32,7 +32,7 @@ export default function Tentang() {
 
       <View className="mt-6 gap-2">
         <View className="flex-row justify-between">
-          <Text className="font-sans text-[15px] leading-[22px] text-inkMuted">
+          <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
             {TENTANG_VERSI_KB}
           </Text>
           <Text className="font-sans-bold text-[15px] leading-[22px] text-ink">
@@ -40,7 +40,7 @@ export default function Tentang() {
           </Text>
         </View>
         <View className="flex-row justify-between">
-          <Text className="font-sans text-[15px] leading-[22px] text-inkMuted">
+          <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
             {TENTANG_STATUS_DATA}
           </Text>
           <Text className="font-sans-bold text-[15px] leading-[22px] text-ink">
@@ -65,10 +65,10 @@ export default function Tentang() {
         ))}
       </View>
 
-      <Text className="mt-6 font-sans text-[13px] leading-[18px] text-inkMuted">
+      <Text className="mt-6 font-sans text-[13px] leading-[18px] text-ink-muted">
         {DISCLAIMER_LONG}
       </Text>
-      <Text className="mt-2 font-sans text-[13px] leading-[18px] text-inkMuted">
+      <Text className="mt-2 font-sans text-[13px] leading-[18px] text-ink-muted">
         {ATRIBUSI_JANTUNG}
       </Text>
     </ScrollView>

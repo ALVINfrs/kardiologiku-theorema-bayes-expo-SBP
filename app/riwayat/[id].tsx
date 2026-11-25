@@ -38,7 +38,7 @@ export default function LayarDetailRiwayat() {
   return (
     <View className="flex-1 bg-paper">
       <View className="flex-row items-center justify-between px-4 pb-2 pt-4">
-        <Text className="font-sans text-[13px] leading-[18px] text-inkMuted">
+        <Text className="font-sans text-[13px] leading-[18px] text-ink-muted">
           {RIWAYAT_VERSI_KB}
         </Text>
         <Text className="font-mono text-[13px] leading-[18px] text-ink">{baris.kbVersi}</Text>

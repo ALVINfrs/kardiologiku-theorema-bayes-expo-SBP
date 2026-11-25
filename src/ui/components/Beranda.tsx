@@ -94,7 +94,7 @@ export function Beranda() {
           onPress={bukaDarurat}
         />
       </View>
-      <Text className="mt-4 text-center font-sans text-[13px] leading-[18px] text-inkMuted">
+      <Text className="mt-4 text-center font-sans text-[13px] leading-[18px] text-ink-muted">
         {DISCLAIMER_SHORT}
       </Text>
     </ScrollView>

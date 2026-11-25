@@ -36,7 +36,7 @@ export function MeterKekuatan({ sandi }: { sandi: string }) {
   if (segmen === 0) return null;
   return (
     <View testID="meter-kekuatan" className="mt-2 flex-row items-center gap-2">
-      <Text className="font-sans text-[13px] text-inkMuted">{AUTH_SANDI_KEKUATAN}</Text>
+      <Text className="font-sans text-[13px] text-ink-muted">{AUTH_SANDI_KEKUATAN}</Text>
       {[1, 2, 3].map((i) => (
         <View
           key={i}
@@ -49,7 +49,7 @@ export function MeterKekuatan({ sandi }: { sandi: string }) {
           }}
         />
       ))}
-      <Text className="font-sans text-[13px] text-inkMuted">{label}</Text>
+      <Text className="font-sans text-[13px] text-ink-muted">{label}</Text>
     </View>
   );
 }

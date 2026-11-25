@@ -71,7 +71,7 @@ export function Onboarding() {
             <Text className="mt-6 text-center font-display text-[32px] leading-[38px] text-ink">
               {ONBOARDING_JUDUL_1}
             </Text>
-            <Text className="mt-2 text-center font-sans text-[15px] leading-[22px] text-inkMuted">
+            <Text className="mt-2 text-center font-sans text-[15px] leading-[22px] text-ink-muted">
               {ONBOARDING_SUBJUDUL_1}
             </Text>
           </>
@@ -84,7 +84,7 @@ export function Onboarding() {
             <Text className="mt-6 text-center font-display text-[28px] leading-[34px] text-ink">
               {ONBOARDING_JUDUL_2}
             </Text>
-            <Text className="mt-2 text-center font-sans text-[15px] leading-[22px] text-inkMuted">
+            <Text className="mt-2 text-center font-sans text-[15px] leading-[22px] text-ink-muted">
               {ONBOARDING_SUBJUDUL_2}
             </Text>
             <TraceDraw key={ketukan} />

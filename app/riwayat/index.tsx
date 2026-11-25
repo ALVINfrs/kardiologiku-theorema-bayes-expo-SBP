@@ -39,7 +39,7 @@ export default function LayarDaftarRiwayat() {
   if (!pengguna) {
     return (
       <View className="flex-1 items-center justify-center bg-paper px-6">
-        <Text className="text-center font-sans text-[15px] leading-[22px] text-inkMuted">
+        <Text className="text-center font-sans text-[15px] leading-[22px] text-ink-muted">
           {RIWAYAT_MASUK_DULU}
         </Text>
         <View className="mt-4 w-full">
@@ -76,7 +76,7 @@ export default function LayarDaftarRiwayat() {
                     <Text className="mt-1 font-mono text-[15px] leading-[20px] text-ink">
                       {formatPersen(baris.topPosterior * 100)}
                     </Text>
-                    <Text className="mt-1 font-sans text-[13px] leading-[18px] text-inkMuted">
+                    <Text className="mt-1 font-sans text-[13px] leading-[18px] text-ink-muted">
                       {formatTanggal(new Date(baris.dibuatPada))}
                     </Text>
                   </Card>

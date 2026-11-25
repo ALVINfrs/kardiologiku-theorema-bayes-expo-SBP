@@ -191,3 +191,4 @@ export const SETUP_ADMIN_EMAIL = 'Email';
 export const SETUP_ADMIN_SANDI = 'Kata sandi';
 export const SETUP_ADMIN_KONFIRMASI = 'Ulangi kata sandi';
 export const SETUP_ADMIN_BUAT = 'Buat Admin';
+export const SETUP_ADMIN_MEMPROSES = 'Membuat akun admin…';

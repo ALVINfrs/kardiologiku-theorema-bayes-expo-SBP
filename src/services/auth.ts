@@ -134,11 +134,15 @@ export class AuthService {
     role: Pengguna['role'],
   ): Promise<Pengguna> {
     const salt = await this.buatSalt();
+    // DIAGNOSTIK HP (sementara — DEC-46).
+    const mulaiHash = Date.now();
+    const hash = await hashSandi(sandi, salt);
+    console.log(`[setup-admin] hash ${Date.now() - mulaiHash}ms`);
     const pengguna: Pengguna = {
       id: await this.buatId(),
       nama,
       email,
-      passwordHash: await hashSandi(sandi, salt),
+      passwordHash: hash,
       salt: keHex(salt),
       kdf: formatKdf(),
       role,
@@ -163,10 +167,18 @@ export class AuthService {
 
   /** Buat admin pertama — hanya bila tabel `users` masih kosong. */
   async setupAdmin(nama: string, email: string, sandi: string): Promise<Pengguna> {
+    // DIAGNOSTIK HP (sementara — DEC-46): jejak waktu tiap tahap di log
+    // Metro; hapus setelah verdict HP.
+    const mulai = Date.now();
+    const cap = (tahap: string) =>
+      console.log(`[setup-admin] ${tahap} ${Date.now() - mulai}ms`);
     if ((await this.repo.hitung()) > 0) throw new Error(AUTH_ADMIN_SUDAH_ADA);
+    cap('hitung');
     const input = skemaDaftar.parse({ nama, email, sandi });
     const pengguna = await this.buatPengguna(input.nama, input.email, input.sandi, 'admin');
+    cap('pengguna');
     await this.simpanSesi(pengguna);
+    cap('sesi');
     return pengguna;
   }
 

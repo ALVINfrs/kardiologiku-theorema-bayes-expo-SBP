@@ -16,6 +16,7 @@ import {
   SETUP_ADMIN_EMAIL,
   SETUP_ADMIN_JUDUL,
   SETUP_ADMIN_KONFIRMASI,
+  SETUP_ADMIN_MEMPROSES,
   SETUP_ADMIN_NAMA,
   SETUP_ADMIN_SANDI,
   SETUP_ADMIN_SUBJUDUL,
@@ -69,15 +70,24 @@ export function SetupAdmin() {
     setGalat(galatBaru);
     if (Object.keys(galatBaru).length > 0) return;
     setMemuat(true);
+    // DIAGNOSTIK HP (sementara, hapus setelah verdict HP — DEC-46): jejak
+    // waktu tiap tahap di log Metro, supaya ketahuan di mana tombol macet.
+    console.log('[setup-admin] mulai');
+    // Satu frame supaya spinner + status sempat tampil sebelum hash PBKDF2
+    // (100 rb iterasi) menyita thread JS.
+    await new Promise((r) => setTimeout(r, 50));
     try {
       const auth = await buatAuthService();
+      console.log('[setup-admin] auth siap');
       await auth.setupAdmin(nama.trim(), email.trim(), sandi);
+      console.log('[setup-admin] admin dibuat');
       router.replace('/(onboarding)');
       // Sukses ⇒ layar diganti; tidak perlu mematikan loading (komponen
       // dilepas). setMemuat(false) hanya di jalur galat, supaya tombol
       // bisa ditekan lagi — dan supaya tidak ada setState pasca-await
       // di jalur sukses yang memicu peringatan act() di tes.
     } catch (e) {
+      console.log('[setup-admin] galat', e);
       setGalat({ umum: e instanceof Error ? e.message : String(e) });
       setMemuat(false);
     }
@@ -90,7 +100,7 @@ export function SetupAdmin() {
         <Text className="mt-6 text-center font-display text-[28px] leading-[34px] text-ink">
           {SETUP_ADMIN_JUDUL}
         </Text>
-        <Text className="mt-2 text-center font-sans text-[15px] leading-[22px] text-inkMuted">
+        <Text className="mt-2 text-center font-sans text-[15px] leading-[22px] text-ink-muted">
           {SETUP_ADMIN_SUBJUDUL}
         </Text>
       </View>
@@ -168,6 +178,11 @@ export function SetupAdmin() {
         ) : null}
 
         <Button label={SETUP_ADMIN_BUAT} onPress={buat} loading={memuat} />
+        {memuat ? (
+          <Text className="text-center font-sans text-[13px] text-ink-muted">
+            {SETUP_ADMIN_MEMPROSES}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
