@@ -22,6 +22,7 @@ const KUNCI_TOKEN = [
   'dangerBg',
   'info',
   'infoBg',
+  'conductionIdle',
 ] as const;
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -52,6 +53,7 @@ describe('theme.ts — satu-satunya sumber hex (DESIGN §3, §15.1)', () => {
     expect(tema.light.ink).toBe('#1D2A3A');
     expect(tema.light.trace).toBe('#B3122F');
     expect(tema.light.surface).toBe('#FFFFFF');
+    expect(tema.light.conductionIdle).toBe('#D9C7BF');
   });
 
   it('nilai token dark sama dengan DESIGN §3.2', () => {
@@ -59,6 +61,7 @@ describe('theme.ts — satu-satunya sumber hex (DESIGN §3, §15.1)', () => {
     expect(tema.dark.surface).toBe('#1E2530');
     expect(tema.dark.trace).toBe('#FF6B81');
     expect(tema.dark.ink).toBe('#E8EDF4');
+    expect(tema.dark.conductionIdle).toBe('#566275');
   });
 
   it('warna simulasi (§3.3) lengkap dan hex valid', () => {
@@ -67,6 +70,8 @@ describe('theme.ts — satu-satunya sumber hex (DESIGN §3, §15.1)', () => {
     }
     expect(warnaSimulasi.impulse).toBe('#FFE08A');
     expect(warnaSimulasi.nodeGlow).toBe('#FFC857');
+    expect(warnaSimulasi.vesselArt).toBe('#B85C5C');
+    expect(warnaSimulasi.vesselVen).toBe('#6C8EBF');
   });
 
   it('tidak ada hex di luar theme.ts (src/ dan app/)', () => {

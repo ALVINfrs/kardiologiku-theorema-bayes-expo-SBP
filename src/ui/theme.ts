@@ -31,6 +31,7 @@ export interface TokenWarna {
   dangerBg: string;
   info: string;
   infoBg: string;
+  conductionIdle: string; // DESIGN §9 — jalur konduksi diam (terang/gelap)
 }
 
 export const tema: Record<TemaMode, TokenWarna> = {
@@ -54,6 +55,7 @@ export const tema: Record<TemaMode, TokenWarna> = {
     dangerBg: '#FDE8E8',
     info: '#1D4E89',
     infoBg: '#E3EEFB',
+    conductionIdle: '#D9C7BF',
   },
   dark: {
     paper: '#141A22',
@@ -77,6 +79,7 @@ export const tema: Record<TemaMode, TokenWarna> = {
     dangerBg: '#41313A',
     info: '#7FB2F0',
     infoBg: '#2E3C4F',
+    conductionIdle: '#566275',
   },
 };
 
@@ -87,6 +90,8 @@ export interface WarnaSimulasi {
   nodeGlow: string;
   accessory: string;
   ectopic: string;
+  vesselArt: string; // DESIGN §9 — pembuluh arteri
+  vesselVen: string; // DESIGN §9 — pembuluh vena
 }
 
 export const warnaSimulasi: WarnaSimulasi = {
@@ -96,6 +101,8 @@ export const warnaSimulasi: WarnaSimulasi = {
   nodeGlow: '#FFC857',
   accessory: '#7DD3FC',
   ectopic: '#C4B5FD',
+  vesselArt: '#B85C5C',
+  vesselVen: '#6C8EBF',
 };
 
 export type Keparahan = 'rendah' | 'sedang' | 'tinggi' | 'darurat';
