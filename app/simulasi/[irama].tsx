@@ -6,7 +6,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useSharedValue } from 'react-native-reanimated';
 import { KB } from '../../src/knowledge/seed';
-import { buatJadwal, type BeatSchedule } from '../../src/sim/beatSchedule';
+import { buatJadwal, type BeatKind, type BeatSchedule } from '../../src/sim/beatSchedule';
 import { faseDariJalur, posisiImpuls } from '../../src/sim/konduksi';
 import { iramaDariId, modeDariIrama } from '../../src/sim/rhythms';
 import { infoDariIdBagian } from '../../src/content/infoBagian';
@@ -48,11 +48,13 @@ import {
   SIMULASI_QTC,
   SIMULASI_REALISTIS,
   SIMULASI_RESET_KAMERA,
+  SIMULASI_TUR_MULAI,
 } from '../../src/content/strings';
 import { useSimulasi, type KecepatanSimulasi } from '../../src/store/simulasi';
 import type { LabelStrip } from '../../src/ui/sim/EkgStrip';
 import { EkgStrip } from '../../src/ui/sim/EkgStrip';
 import { HeartView } from '../../src/ui/sim/HeartView';
+import { TurSimulasi } from '../../src/ui/sim/TurSimulasi';
 import { warnaSimulasi } from '../../src/ui/theme';
 import { useReduceMotion } from '../../src/ui/useReduceMotion';
 import { Button } from '../../src/ui/components/Button';
@@ -153,6 +155,29 @@ export default function Layar() {
   const [resetSignal, setResetSignal] = useState(0);
   const [bagianDipilih, setBagianDipilih] = useState<string | null>(null);
 
+  // T-410: tur terpandu — pemutar pemilik state tur; TurSimulasi hanya
+  // mengatur jam/sorotan lewat callback. Ditulis sebelum useEffect (aturan
+  // immutability T-406: pindahKe mengubah waktu.value).
+  const [turAktif, setTurAktif] = useState(false);
+  const [sorotanTur, setSorotanTur] = useState<BeatKind | undefined>(undefined);
+  const berjalanSebelumTur = useRef(false);
+  const mulaiTur = (): void => {
+    berjalanSebelumTur.current = berjalan;
+    setBerjalan(false);
+    setTurAktif(true);
+  };
+  const tutupTur = (): void => {
+    setTurAktif(false);
+    setSorotanTur(undefined);
+    if (berjalanSebelumTur.current) {
+      setBerjalan(true);
+    }
+  };
+  const pindahKe = (tMs: number): void => {
+    waktu.value = tMs;
+    setLangkah((n) => n + 1);
+  };
+
   // Ganti irama → Siap (§12.6): berhenti + jam kembali ke 0.
   // waktu sengaja tidak masuk deps: SharedValue adalah ref stabil di
   // produksi; mock Jest membuat proxy baru tiap render, jadi memasukkannya
@@ -228,9 +253,20 @@ export default function Layar() {
           berjalan={berjalan}
           resetSignal={resetSignal}
           bagianDipilih={bagianDipilih}
+          sorotan={turAktif ? sorotanTur : undefined}
           onPilihBagian={(idBagian) => setBagianDipilih(idBagian)}
         />
       </View>
+      {turAktif ? (
+        <TurSimulasi
+          iramaId={hipotesis.id}
+          schedule={jadwal}
+          onPindahKe={pindahKe}
+          onJeda={() => setBerjalan(false)}
+          onSorotan={setSorotanTur}
+          onKeluar={tutupTur}
+        />
+      ) : null}
       {infoBagian ? (
         <Card>
           <Text className="font-serif text-[18px] leading-[24px] text-ink">{infoBagian.nama}</Text>
@@ -263,6 +299,9 @@ export default function Layar() {
             }}
           />
           <Button label={SIMULASI_DETAK_BERIKUT} varian="secondary" onPress={langkahManual} />
+          {turAktif ? null : (
+            <Button label={SIMULASI_TUR_MULAI} varian="secondary" onPress={mulaiTur} />
+          )}
           <View className="flex-row flex-wrap gap-2">
             <Text className="w-full font-sans-medium text-[14px] leading-[20px] text-ink">
               {SIMULASI_KECEPATAN}

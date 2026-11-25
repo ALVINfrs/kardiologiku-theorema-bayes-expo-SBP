@@ -59,6 +59,11 @@ export const SIMULASI_LEGENDA_PILIH = 'Bagian terpilih';
 export const SIMULASI_LEGENDA_IMPULS = 'Impuls / nodus aktif';
 export const SIMULASI_LEGENDA_KENT = 'Jalur Kent';
 export const SIMULASI_LEGENDA_EKTOPIK = 'Fokus ektopik';
+export const SIMULASI_TUR_MULAI = 'Mulai tur';
+export const SIMULASI_TUR_LANJUT = 'Lanjut';
+export const SIMULASI_TUR_KEMBALI = 'Kembali';
+export const SIMULASI_TUR_KELUAR = 'Keluar';
+export const SIMULASI_TUR_SELESAI = 'Selesai';
 
 export const NAMA_BAGIAN_JANTUNG: Record<string, string> = {
   ventricle_l: 'Ventrikel kiri',
