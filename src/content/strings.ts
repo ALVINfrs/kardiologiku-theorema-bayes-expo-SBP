@@ -1,3 +1,5 @@
+import type { Kelompok } from '../engine/types';
+
 // String kanonik (DESIGN §12) — jangan diubah kata-katanya.
 // Semua teks yang tampil ke pengguna harus memakai konstanta ini.
 
@@ -24,3 +26,21 @@ export const LABEL_HASIL_UTAMA = 'Kemungkinan terbesar';
 
 /** Atribusi logo hero (DESIGN §17.2, DEC-35): gambar jantung dibuat dengan AI. */
 export const ATRIBUSI_JANTUNG = 'Gambar jantung dibuat dengan AI.';
+
+// Wizard deteksi (T-107).
+export const WIZARD_CUKUP = 'Cukup, lihat hasil';
+export const WIZARD_MIN_SATU_JAWABAN = 'Jawab minimal 1 pertanyaan dulu ya';
+export const WIZARD_KEMBALI = 'Kembali';
+export const WIZARD_LANJUT = 'Lanjut';
+export const MODE_AWAM_LABEL = 'Awam';
+export const MODE_LANJUTAN_LABEL = 'Lanjutan';
+export const WIZARD_TIDAK_TAHU = 'Tidak tahu';
+export const teksLangkah = (n: number, total: number) => `Langkah ${n} dari ${total}`;
+
+/** Judul langkah wizard deteksi per kelompok variabel (T-107). */
+export const LABEL_KELOMPOK: Record<Kelompok, string> = {
+  denyut: 'Denyut',
+  gejala: 'Gejala',
+  risiko: 'Risiko',
+  ekg: 'EKG',
+};

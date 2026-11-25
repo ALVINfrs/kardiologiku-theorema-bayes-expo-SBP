@@ -4,4 +4,31 @@ module.exports = {
   testMatch: ['**/src/ui/**/*.test.{ts,tsx}'],
   setupFiles: ['./jest.setup.js'],
   resolver: './jest.resolver.js',
+  // Salinan pola preset jest-expo + lucide-react-native: paket ini hanya
+  // menyediakan build ESM, jadi Jest harus mentransform-nya (kalau tidak,
+  // komponen apa pun yang memakai Chip/ikon lucide gagal dimuat di tes).
+  // Pola preset disalin verbatim dari jest-expo/jest-preset (58.0.15).
+  transformIgnorePatterns: [
+    'node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|lucide-react-native))',
+    'node_modules/react-native-reanimated/plugin/',
+    'node_modules/@react-native/babel-preset/',
+  ],
+  // Pola transform preset hanya mencakup .[jt]sx? — file .mjs lucide tidak
+  // kena transform apa pun dan gagal dimuat mentah. Tambah babel-jest
+  // untuk .mjs (digabung dengan entri preset, bukan menggantikannya).
+  // Catatan: <rootDir> TIDAK diganti di dalam opsi transform, jadi pakai
+  // __dirname (absolut) seperti hasil resolve preset di --showConfig.
+  transform: {
+    '^.+\\.mjs$': [
+      'babel-jest',
+      {
+        root: __dirname,
+        babelrcRoots: __dirname,
+        babelrc: true,
+        configFile: true,
+        extends: `${__dirname}/babel.config.js`,
+        caller: { name: 'metro', bundler: 'jest', platform: 'ios' },
+      },
+    ],
+  },
 };

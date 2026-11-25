@@ -1,0 +1,157 @@
+// T-107: wizard deteksi — PilihMode → Denyut → Gejala → Risiko → EKG (lanjutan).
+// Pertanyaan dirender data-driven dari KB.variabel per kelompok (DESIGN §7).
+// Biner → TriToggle; kategori → Chip per nilai + chip "Tidak tahu".
+import { useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import {
+  LABEL_KELOMPOK,
+  MODE_AWAM_LABEL,
+  MODE_LANJUTAN_LABEL,
+  WIZARD_CUKUP,
+  WIZARD_KEMBALI,
+  WIZARD_LANJUT,
+  WIZARD_MIN_SATU_JAWABAN,
+  WIZARD_TIDAK_TAHU,
+  teksLangkah,
+} from '../../content/strings';
+import type { Kelompok, Variabel } from '../../engine/types';
+import { KB } from '../../knowledge/seed';
+import { useDeteksi } from '../../store/deteksi';
+import { Button } from './Button';
+import { Card } from './Card';
+import { Chip } from './Chip';
+import { SectionTitle } from './SectionTitle';
+import { Stepper } from './Stepper';
+import { Toast } from './Toast';
+import { TriToggle, type NilaiTriToggle } from './TriToggle';
+
+const URUTAN_KELOMPOK: Kelompok[] = ['denyut', 'gejala', 'risiko', 'ekg'];
+
+export function WizardDeteksi() {
+  const router = useRouter();
+  const { mode, langkah, bukti, setMode, setLangkah, setBukti } = useDeteksi();
+  const [pesan, setPesan] = useState('');
+
+  const kelompokAktif = mode === 'awam' ? URUTAN_KELOMPOK.slice(0, 3) : URUTAN_KELOMPOK;
+  const total = kelompokAktif.length;
+  const langkahAktif = Math.min(langkah, total - 1);
+  const kelompok = kelompokAktif[langkahAktif];
+  const daftar = KB.variabel.filter((v) => v.kelompok === kelompok);
+
+  const jawab = (id: string, nilai: string | boolean | undefined) => {
+    setPesan('');
+    setBukti(id, nilai);
+  };
+
+  const cukup = () => {
+    if (Object.keys(bukti).length < 1) {
+      setPesan(WIZARD_MIN_SATU_JAWABAN);
+      return;
+    }
+    router.push('/hasil');
+  };
+
+  const blokPertanyaan = (v: Variabel) => {
+    const nilai = bukti[v.id];
+    return (
+      <Card key={v.id}>
+        <View accessibilityLabel={v.id} className="gap-3">
+          <Text className="font-sans-medium text-[15px] leading-[22px] text-ink">
+            {v.pertanyaan}
+          </Text>
+          {v.bantuan ? (
+            <Text className="font-sans text-[13px] leading-[18px] text-ink-muted">{v.bantuan}</Text>
+          ) : null}
+          {v.tipe === 'biner' ? (
+            <TriToggle
+              nilai={nilai === true ? 'ya' : nilai === false ? 'tidak' : 'tidak-tahu'}
+              onUbah={(t: NilaiTriToggle) =>
+                jawab(v.id, t === 'ya' ? true : t === 'tidak' ? false : undefined)
+              }
+            />
+          ) : (
+            <View className="flex-row flex-wrap gap-2">
+              {v.nilai.map((n) => (
+                <Chip
+                  key={n.id}
+                  label={n.label}
+                  aktif={nilai === n.id}
+                  onPress={() => jawab(v.id, n.id)}
+                  accessibilityLabel={`${v.id}:${n.id}`}
+                />
+              ))}
+              <Chip
+                label={WIZARD_TIDAK_TAHU}
+                aktif={nilai === undefined}
+                onPress={() => jawab(v.id, undefined)}
+                accessibilityLabel={`${v.id}:tidak-tahu`}
+              />
+            </View>
+          )}
+        </View>
+      </Card>
+    );
+  };
+
+  return (
+    <View className="flex-1 bg-paper">
+      <ScrollView className="flex-1 px-4 pt-4">
+        <View className="gap-4 pb-4">
+          <View className="flex-row gap-2">
+            <Chip
+              label={MODE_AWAM_LABEL}
+              aktif={mode === 'awam'}
+              onPress={() => {
+                setPesan('');
+                setMode('awam');
+              }}
+              accessibilityLabel="mode-awam"
+            />
+            <Chip
+              label={MODE_LANJUTAN_LABEL}
+              aktif={mode === 'lanjutan'}
+              onPress={() => {
+                setPesan('');
+                setMode('lanjutan');
+              }}
+              accessibilityLabel="mode-lanjutan"
+            />
+          </View>
+          <Stepper
+            langkah={langkahAktif + 1}
+            total={total}
+            label={teksLangkah(langkahAktif + 1, total)}
+          />
+          <SectionTitle judul={LABEL_KELOMPOK[kelompok]} />
+          {daftar.map(blokPertanyaan)}
+        </View>
+      </ScrollView>
+      <View className="gap-2 px-4 pb-6 pt-2">
+        <View className="flex-row gap-2">
+          {langkahAktif > 0 ? (
+            <View className="flex-1">
+              <Button
+                label={WIZARD_KEMBALI}
+                varian="ghost"
+                onPress={() => setLangkah(langkahAktif - 1)}
+              />
+            </View>
+          ) : null}
+          {langkahAktif < total - 1 ? (
+            <View className="flex-1">
+              <Button
+                label={WIZARD_LANJUT}
+                varian="secondary"
+                onPress={() => setLangkah(langkahAktif + 1)}
+              />
+            </View>
+          ) : null}
+        </View>
+        <Button label={WIZARD_CUKUP} onPress={cukup} />
+      </View>
+      {/* T-108: PeluangLive di sini */}
+      <Toast pesan={pesan} terlihat={pesan !== ''} />
+    </View>
+  );
+}

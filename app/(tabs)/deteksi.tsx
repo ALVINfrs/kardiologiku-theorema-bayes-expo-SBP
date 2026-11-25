@@ -1,5 +1,5 @@
-import { LayarPlaceholder } from '../../src/ui/components/LayarPlaceholder';
+import { WizardDeteksi } from '../../src/ui/components/WizardDeteksi';
 
-export default function Layar() {
-  return <LayarPlaceholder judul="Deteksi" />;
+export default function LayarDeteksi() {
+  return <WizardDeteksi />;
 }
