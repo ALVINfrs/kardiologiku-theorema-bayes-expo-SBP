@@ -5,6 +5,7 @@ import { render, screen } from '@testing-library/react-native';
 import { buatJadwal } from '../../sim/beatSchedule';
 import { iramaDariId } from '../../sim/rhythms';
 import type { BeatSchedule } from '../../sim/beatSchedule';
+import { SIMULASI_2D_GAGAL } from '../../content/strings';
 import * as MuatGlb from '../sim/muatGlb';
 import type { GlbTermuat } from '../sim/muatGlb';
 import { HeartView3D } from '../sim/HeartView3D';
@@ -228,6 +229,56 @@ describe('HeartView3D (T-405)', () => {
     );
     expect(await screen.findByTestId('jantung-2d')).toBeTruthy();
     expect(screen.queryByTestId('canvas-3d')).toBeNull();
+    expect(await screen.findByText(SIMULASI_2D_GAGAL)).toBeTruthy();
+  });
+
+  it('bagianDipilih → penanda emas bagian-dipilih ada di pusat bilik itu (T-411)', async () => {
+    mockMuat(DATA_PALSU);
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+        bagianDipilih="ventricle_l"
+      />,
+    );
+    const penanda = await screen.findByTestId('bagian-dipilih');
+    // Pusat VH_F_left_ventricle di DATA_PALSU.
+    expect(penanda.props.position).toEqual([0.3, -0.47, -0.05]);
+  });
+
+  it('tanpa bagianDipilih → tidak ada halo (T-411)', async () => {
+    mockMuat(DATA_PALSU);
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+    expect(screen.queryByTestId('bagian-dipilih')).toBeNull();
+  });
+
+  it('overlay gestur terpasang dengan handler pinch (T-411)', async () => {
+    mockMuat(DATA_PALSU);
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+    const gestur = await screen.findByTestId('heart-gesture');
+    expect(typeof gestur.props.onResponderMove).toBe('function');
+    // Nama prop panHandlers adalah onMoveShouldSetResponder — config
+    // PanResponder.create memakai onMoveShouldSetPanResponder.
+    expect(typeof gestur.props.onMoveShouldSetResponder).toBe('function');
   });
 });
 

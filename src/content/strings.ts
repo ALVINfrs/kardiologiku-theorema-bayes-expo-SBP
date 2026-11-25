@@ -39,6 +39,26 @@ export const SIMULASI_LABEL_QRS = 'QRS';
 export const SIMULASI_LABEL_T = 'T';
 export const SIMULASI_LABEL_PR = 'PR';
 export const SIMULASI_LABEL_QT = 'QT';
+// T-411: keterangan fallback 3D→2D (tidak lagi silent), kartu detail,
+// readouts, tap badge, legenda.
+export const SIMULASI_2D_OTOMATIS = 'Tampilan 3D dialihkan ke 2D karena performa perangkat.';
+export const SIMULASI_2D_GAGAL = 'Model 3D gagal dimuat — menampilkan 2D.';
+export const SIMULASI_KETUK_INFO = 'Ketuk bagian jantung untuk melihat info';
+export const SIMULASI_BAGIAN_TUTUP = 'Tutup detail';
+export const SIMULASI_DENYUT = 'Denyut';
+export const SIMULASI_PR = 'Interval PR';
+export const SIMULASI_QRS = 'QRS';
+export const SIMULASI_QTC = 'QTc';
+export const SIMULASI_FASE = 'Fase impuls';
+export const SIMULASI_LEGENDA_OTOT = 'Otot jantung';
+export const SIMULASI_LEGENDA_KORONER = 'Arteri koroner';
+export const SIMULASI_LEGENDA_ART = 'Aorta & arteri pulmonal';
+export const SIMULASI_LEGENDA_VEN = 'Vena kava & vena pulmonal';
+export const SIMULASI_LEGENDA_KATUP = 'Katup & otot papilaris';
+export const SIMULASI_LEGENDA_PILIH = 'Bagian terpilih';
+export const SIMULASI_LEGENDA_IMPULS = 'Impuls / nodus aktif';
+export const SIMULASI_LEGENDA_KENT = 'Jalur Kent';
+export const SIMULASI_LEGENDA_EKTOPIK = 'Fokus ektopik';
 
 export const NAMA_BAGIAN_JANTUNG: Record<string, string> = {
   ventricle_l: 'Ventrikel kiri',

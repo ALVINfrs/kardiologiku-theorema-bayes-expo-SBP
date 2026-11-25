@@ -1,17 +1,21 @@
 // T-406: pemutar simulasi (§12.6) — HeartView + EkgStrip sinkron satu jam.
 // Jam = SharedValue lokal (ms); store hanya menyimpan irama/berjalan/kecepatan.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useSharedValue } from 'react-native-reanimated';
 import { KB } from '../../src/knowledge/seed';
 import { buatJadwal, type BeatSchedule } from '../../src/sim/beatSchedule';
+import { faseDariJalur, posisiImpuls } from '../../src/sim/konduksi';
 import { iramaDariId, modeDariIrama } from '../../src/sim/rhythms';
+import { infoDariIdBagian } from '../../src/content/infoBagian';
 import {
-  NAMA_BAGIAN_JANTUNG,
   SIMULASI_APA_TERJADI,
+  SIMULASI_BAGIAN_TUTUP,
+  SIMULASI_DENYUT,
   SIMULASI_DETAK_BERIKUT,
+  SIMULASI_FASE,
   SIMULASI_HAPTIC,
   SIMULASI_IKUTI_IMPULS,
   SIMULASI_JALUR,
@@ -19,16 +23,29 @@ import {
   SIMULASI_KALIPER,
   SIMULASI_KALIPER_NILAI,
   SIMULASI_KECEPATAN,
+  SIMULASI_KETUK_INFO,
   SIMULASI_KONDUKSI,
   SIMULASI_LABEL_P,
   SIMULASI_LABEL_PR,
   SIMULASI_LABEL_QRS,
   SIMULASI_LABEL_QT,
   SIMULASI_LABEL_T,
+  SIMULASI_LEGENDA_ART,
+  SIMULASI_LEGENDA_EKTOPIK,
+  SIMULASI_LEGENDA_IMPULS,
+  SIMULASI_LEGENDA_KATUP,
+  SIMULASI_LEGENDA_KENT,
+  SIMULASI_LEGENDA_KORONER,
+  SIMULASI_LEGENDA_OTOT,
+  SIMULASI_LEGENDA_PILIH,
+  SIMULASI_LEGENDA_VEN,
   SIMULASI_NOTE,
   SIMULASI_PEMBULUH,
   SIMULASI_POTONGAN,
+  SIMULASI_PR,
   SIMULASI_PUTAR,
+  SIMULASI_QRS,
+  SIMULASI_QTC,
   SIMULASI_REALISTIS,
   SIMULASI_RESET_KAMERA,
 } from '../../src/content/strings';
@@ -36,6 +53,7 @@ import { useSimulasi, type KecepatanSimulasi } from '../../src/store/simulasi';
 import type { LabelStrip } from '../../src/ui/sim/EkgStrip';
 import { EkgStrip } from '../../src/ui/sim/EkgStrip';
 import { HeartView } from '../../src/ui/sim/HeartView';
+import { warnaSimulasi } from '../../src/ui/theme';
 import { useReduceMotion } from '../../src/ui/useReduceMotion';
 import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
@@ -45,6 +63,18 @@ import { SectionTitle } from '../../src/ui/components/SectionTitle';
 const DURASI_MS = 30000;
 const INTERVAL_MS = 16;
 const KECEPATAN: KecepatanSimulasi[] = [0.25, 0.5, 1];
+// T-411: legenda warna (mockup `.legend`, dipangkas ke yang dirender app).
+const LEGENDA: { label: string; warna: string }[] = [
+  { label: SIMULASI_LEGENDA_OTOT, warna: warnaSimulasi.heartRest },
+  { label: SIMULASI_LEGENDA_KORONER, warna: warnaSimulasi.vesselCor },
+  { label: SIMULASI_LEGENDA_ART, warna: warnaSimulasi.vesselArt },
+  { label: SIMULASI_LEGENDA_VEN, warna: warnaSimulasi.vesselVen },
+  { label: SIMULASI_LEGENDA_KATUP, warna: warnaSimulasi.heartRest },
+  { label: SIMULASI_LEGENDA_PILIH, warna: warnaSimulasi.impulse },
+  { label: SIMULASI_LEGENDA_IMPULS, warna: warnaSimulasi.impulse },
+  { label: SIMULASI_LEGENDA_KENT, warna: warnaSimulasi.accessory },
+  { label: SIMULASI_LEGENDA_EKTOPIK, warna: warnaSimulasi.ectopic },
+];
 
 function formatKecepatan(k: KecepatanSimulasi): string {
   return `${String(k).replace('.', ',')}x`;
@@ -83,6 +113,8 @@ export default function Layar() {
     [hipotesis?.id],
   );
   const mode = useMemo(() => modeDariIrama(hipotesis?.id ?? 'normal'), [hipotesis?.id]);
+  // T-411: spesifikasi irama untuk readouts (Denyut/PR/QRS/QTc).
+  const spec = useMemo(() => iramaDariId(hipotesis?.id ?? 'normal'), [hipotesis?.id]);
 
   // getTime/langkahDetak DITULIS SEBELUM useEffect (aturan
   // react-hooks/immutability: nilai yang dipakai effect tidak boleh diubah
@@ -103,6 +135,13 @@ export default function Layar() {
     langkahDetak();
     setLangkah((n) => n + 1);
   };
+
+  // T-411: fase impuls readout — diperbarui di interval jam, paling cepat
+  // tiap 500 ms (bukan per frame). Didefinisikan sebelum effect jam.
+  const terakhirFaseRef = useRef(0);
+  const [faseKini, setFaseKini] = useState(() =>
+    faseDariJalur(posisiImpuls(jadwal, 0)?.jalurId ?? null),
+  );
 
   const [tampilkanJalur, setTampilkanJalur] = useState(true);
   const [tampilkanPembuluh, setTampilkanPembuluh] = useState(true);
@@ -137,6 +176,12 @@ export default function Layar() {
       if (haptic && ventTerlewati(jadwal, lama, baru)) {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       }
+      // T-411: fase impuls diperbarui paling cepat tiap 500 ms; 500 ms
+      // pertama loop selalu diperbarui (jam mulai dari 0 / putaran ulang).
+      if (baru < 500 || baru - terakhirFaseRef.current >= 500) {
+        terakhirFaseRef.current = baru;
+        setFaseKini(faseDariJalur(posisiImpuls(jadwal, baru)?.jalurId ?? null));
+      }
       waktu.value = baru;
     }, INTERVAL_MS);
     return () => clearInterval(timer);
@@ -150,6 +195,14 @@ export default function Layar() {
 
   if (!hipotesis) return null;
 
+  // T-411: kartu detail bagian yang diketuk (bila id-nya dikenal).
+  const infoBagian = bagianDipilih ? infoDariIdBagian(bagianDipilih) : undefined;
+  // Saat jeda, fase dihitung langsung dari jam (bukan state) — akurat
+  // setelah ganti irama / lompat detak tanpa render interval.
+  const faseTampil = berjalan
+    ? faseKini
+    : faseDariJalur(posisiImpuls(jadwal, getTime() * 1000)?.jalurId ?? null);
+
   const ubahLabel = (kunci: keyof LabelStrip) => (): void => {
     setLabel((s) => ({ ...s, [kunci]: !s[kunci] }));
   };
@@ -157,6 +210,9 @@ export default function Layar() {
   return (
     <ScrollView testID="pemutar-simulasi" contentContainerStyle={{ padding: 16, gap: 16 }}>
       <Text className="font-serif text-[22px] leading-[28px] text-ink">{hipotesis.nama}</Text>
+      <Text className="text-center font-sans text-[13px] leading-[18px] text-ink-muted">
+        {SIMULASI_KETUK_INFO}
+      </Text>
 
       <View style={{ height: 320 }}>
         <HeartView
@@ -171,21 +227,27 @@ export default function Layar() {
           ikutiImpuls={ikutiImpuls}
           berjalan={berjalan}
           resetSignal={resetSignal}
+          bagianDipilih={bagianDipilih}
           onPilihBagian={(idBagian) => setBagianDipilih(idBagian)}
         />
       </View>
-      {bagianDipilih ? (
-        <Text className="text-center font-sans-medium text-[15px] leading-[22px] text-ink">
-          {NAMA_BAGIAN_JANTUNG[bagianDipilih] ?? bagianDipilih}
-        </Text>
-      ) : null}
-
-      <EkgStrip schedule={jadwal} getTime={getTime} lebar={lebarStrip} label={label} caliper={caliper} testID="ekg-strip-simulasi" />
-      <Text className="text-center font-sans text-[13px] leading-[18px] text-ink-muted">{SIMULASI_NOTE}</Text>
-      {caliper ? (
-        <Text className="text-center font-sans-medium text-[13px] leading-[18px] text-ink">
-          {SIMULASI_KALIPER_NILAI}
-        </Text>
+      {infoBagian ? (
+        <Card>
+          <Text className="font-serif text-[18px] leading-[24px] text-ink">{infoBagian.nama}</Text>
+          <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink">
+            {infoBagian.desk}
+          </Text>
+          <Text className="mt-1 font-sans text-[14px] leading-[20px] text-ink-muted">
+            {`Peran: ${infoBagian.peran}`}
+          </Text>
+          <View className="mt-3">
+            <Button
+              label={SIMULASI_BAGIAN_TUTUP}
+              varian="secondary"
+              onPress={() => setBagianDipilih(null)}
+            />
+          </View>
+        </Card>
       ) : null}
 
       <Card>
@@ -244,6 +306,59 @@ export default function Layar() {
           </View>
         </View>
       </Card>
+
+      <EkgStrip schedule={jadwal} getTime={getTime} lebar={lebarStrip} label={label} caliper={caliper} testID="ekg-strip-simulasi" />
+      <Text className="text-center font-sans text-[13px] leading-[18px] text-ink-muted">{SIMULASI_NOTE}</Text>
+      {caliper ? (
+        <Text className="text-center font-sans-medium text-[13px] leading-[18px] text-ink">
+          {SIMULASI_KALIPER_NILAI}
+        </Text>
+      ) : null}
+
+      {/* Readouts (T-411, ala mockup `.readouts`): nilai statis dari spec + */}
+      {/* fase impuls live. Nilai adalah satu-satunya child Text-nya. */}
+      <View className="flex-row flex-wrap gap-3">
+        <View>
+          <Text className="font-sans text-[11px] leading-[16px] text-ink-muted">{SIMULASI_DENYUT}</Text>
+          <Text testID="bacaan-denyut" className="font-mono-bold text-[15px] leading-[20px] text-ink">
+            {`${spec.bpm} bpm`}
+          </Text>
+        </View>
+        <View>
+          <Text className="font-sans text-[11px] leading-[16px] text-ink-muted">{SIMULASI_PR}</Text>
+          <Text testID="bacaan-pr" className="font-mono-bold text-[15px] leading-[20px] text-ink">
+            {spec.pr === null ? '—' : `${spec.pr} ms`}
+          </Text>
+        </View>
+        <View>
+          <Text className="font-sans text-[11px] leading-[16px] text-ink-muted">{SIMULASI_QRS}</Text>
+          <Text testID="bacaan-qrs" className="font-mono-bold text-[15px] leading-[20px] text-ink">
+            {`${spec.qrs} ms`}
+          </Text>
+        </View>
+        <View>
+          <Text className="font-sans text-[11px] leading-[16px] text-ink-muted">{SIMULASI_QTC}</Text>
+          <Text testID="bacaan-qtc" className="font-mono-bold text-[15px] leading-[20px] text-ink">
+            {spec.qtc === null ? '—' : `${spec.qtc} ms`}
+          </Text>
+        </View>
+        <View>
+          <Text className="font-sans text-[11px] leading-[16px] text-ink-muted">{SIMULASI_FASE}</Text>
+          <Text testID="bacaan-fase" className="font-mono-bold text-[15px] leading-[20px] text-ink">
+            {faseTampil}
+          </Text>
+        </View>
+      </View>
+
+      {/* Legenda warna (T-411, ala mockup `.legend`). */}
+      <View className="flex-row flex-wrap gap-2">
+        {LEGENDA.map((l) => (
+          <View key={l.label} className="flex-row items-center gap-1">
+            <View style={{ width: 12, height: 12, backgroundColor: l.warna }} />
+            <Text className="font-sans text-[12px] leading-[16px] text-ink-muted">{l.label}</Text>
+          </View>
+        ))}
+      </View>
 
       <Card>
         <SectionTitle judul={SIMULASI_APA_TERJADI} />

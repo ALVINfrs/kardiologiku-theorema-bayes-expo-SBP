@@ -23,6 +23,35 @@ export interface PosisiImpuls {
 // Bilik menyala mengikuti jendela event (dipakai HeartView 2D + 3D):
 // atrium ATRIA_START..AV_EXIT (atau BLOCKED pada detak terblokir),
 // ventrikel VENT_START..VENT_END.
+// T-411: fase impuls untuk readout — dari jalurId posisiImpuls.
+// null = di luar detak (impuls tidak terlihat).
+export function faseDariJalur(jalurId: string | null): string {
+  switch (jalurId) {
+    case 'internodal':
+      return 'Nodus SA';
+    case 'bundle_his':
+      return 'Berkas His';
+    case 'bb_l':
+    case 'bb_r':
+      return 'Cabang berkas';
+    case 'purkinje_l':
+    case 'purkinje_r':
+      return 'Serabut Purkinje';
+    case 'accessory_kent':
+      return 'Jalur Kent';
+    case 'loop_avrt':
+      return 'Sirkuit AVRT';
+    case 'loop_af':
+      return 'Fibrilasi atrium';
+    case 'loop_flutter':
+      return 'Sirkuit flutter';
+    case 'fokus_ektopik':
+      return 'Fokus ektopik';
+    default:
+      return '—';
+  }
+}
+
 export function bagianAktif(
   schedule: BeatSchedule,
   tMs: number,

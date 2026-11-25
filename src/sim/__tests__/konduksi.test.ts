@@ -3,6 +3,7 @@ import { buatJadwal } from '../beatSchedule';
 import { iramaDariId } from '../rhythms';
 import type { BeatSchedule } from '../beatSchedule';
 import {
+  faseDariJalur,
   jendelaDelta,
   jendelaEktopik,
   jendelaTerblokir,
@@ -164,5 +165,26 @@ describe('jendela mode khusus (T-407)', () => {
       ).toBeLessThan(0.9);
     }
     expect(posisiWaveletAf(s)).toEqual(titik);
+  });
+});
+
+describe('faseDariJalur (T-411)', () => {
+  it('memetakan jalurId posisiImpuls ke label fase readout', () => {
+    expect(faseDariJalur('internodal')).toBe('Nodus SA');
+    expect(faseDariJalur('bundle_his')).toBe('Berkas His');
+    expect(faseDariJalur('bb_l')).toBe('Cabang berkas');
+    expect(faseDariJalur('purkinje_l')).toBe('Serabut Purkinje');
+    expect(faseDariJalur('accessory_kent')).toBe('Jalur Kent');
+    expect(faseDariJalur('loop_flutter')).toBe('Sirkuit flutter');
+    expect(faseDariJalur('loop_af')).toBe('Fibrilasi atrium');
+    expect(faseDariJalur('fokus_ektopik')).toBe('Fokus ektopik');
+    expect(faseDariJalur(null)).toBe('—');
+    expect(faseDariJalur('tidak_dikenal')).toBe('—');
+  });
+
+  it('fase awal FA (t=0) adalah Nodus SA — konsisten dengan posisiImpuls', () => {
+    const p = posisiImpuls(jadwal('fibrilasi_atrium'), 0);
+    expect(p).not.toBeNull();
+    expect(faseDariJalur(p?.jalurId ?? null)).toBe('Nodus SA');
   });
 });

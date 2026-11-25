@@ -84,7 +84,10 @@ export function useMuatGlb(): { data: GlbTermuat | null; gagal: boolean } {
             pembuluh: { mesh: daftarMesh(pembuluh, THREE) },
           });
         }
-      } catch {
+      } catch (galat) {
+        // T-411: galat TIDAK dibuang — tercatat di log Metro agar fallback
+        // 3D→2D tidak silent (laporan Alvin 22:21 WIB).
+        console.warn('[simulasi-3d] GLB gagal dimuat', galat);
         if (!batal) setGagal(true);
       }
     })();

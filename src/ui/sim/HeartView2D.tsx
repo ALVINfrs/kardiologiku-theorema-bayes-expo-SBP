@@ -47,6 +47,7 @@ export function HeartView2D({
   mode,
   tampilkanLabel,
   tembusPandang,
+  bagianDipilih,
 }: {
   schedule: BeatSchedule;
   getTime: () => number;
@@ -54,6 +55,8 @@ export function HeartView2D({
   tampilkanLabel: boolean;
   tembusPandang: boolean;
   onFpsRendah?: () => void; // diterima demi API HeartViewProps; 2D tak pernah memicunya
+  /** T-411: id bagian terpilih — bilik terpilih berbingkai emas. */
+  bagianDipilih?: string | null;
 }) {
   const warna = useTema();
   const reduceMotion = useReduceMotion();
@@ -134,6 +137,9 @@ export function HeartView2D({
             transform={`rotate(${bulatkan1((-b.rotZ * 180) / Math.PI)} ${bulatkan1(c.x)} ${bulatkan1(c.y)})`}
             fill={menyala ? warnaSimulasi.heartActive : warnaSimulasi.heartRest}
             fillOpacity={tembusPandang ? 0.5 : 0.9}
+            // T-411: bilik terpilih berbingkai emas (ala label terpilih 3D).
+            stroke={bagianDipilih === id ? warnaSimulasi.impulse : undefined}
+            strokeWidth={bagianDipilih === id ? 3 : undefined}
           />
         );
       })}

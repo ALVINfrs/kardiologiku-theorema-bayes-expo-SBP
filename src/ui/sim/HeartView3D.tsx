@@ -39,11 +39,14 @@ import {
 } from '../../sim/konduksi';
 import type { BeatKind, BeatSchedule } from '../../sim/beatSchedule';
 import type { ModeSimulasi } from '../../sim/rhythms';
+import { buatPenjagaFps } from '../../sim/fpsPenjaga';
+import { deltaZoomCubit, jarakCubit } from '../../sim/cubit';
 import { useTema } from '../useTema';
 import { warnaSimulasi } from '../theme';
 import { useReduceMotion } from '../useReduceMotion';
 import {
   NAMA_BAGIAN_JANTUNG,
+  SIMULASI_2D_GAGAL,
   SIMULASI_MEMUAT,
   SIMULASI_RESET_KAMERA,
   SIMULASI_ZOOM_KELUAR,
@@ -58,8 +61,6 @@ const PUTAR_Y_AWAL = -0.35;
 const PUTAR_Y_BATAS = 1.0;
 const PUTAR_X_BATAS = 0.6;
 const ZOOM_LANGKAH = 1.0;
-const FPS_MIN = 30;
-const FPS_RENDAH_DETIK = 3;
 
 export const PEMETA_MESH_GLB: Record<string, BagianJantung> = {
   VH_F_left_ventricle: 'ventricle_l',
@@ -117,6 +118,8 @@ export interface HeartView3DProps {
   berjalan?: boolean;
   /** T-406: naik tiap kali pemutar meminta reset kamera (luar). */
   resetSignal?: number;
+  /** T-411: id bagian terpilih (dari onPilihBagian) — penanda emas. */
+  bagianDipilih?: string | null;
 }
 
 interface Putaran {
@@ -157,6 +160,8 @@ function Adegan3D({
   putaran,
   onFpsRendah,
   onPilihBagian,
+  berjalan = true,
+  bagianDipilih,
   data,
 }: HeartView3DProps & {
   putaran: React.MutableRefObject<Putaran>;
@@ -173,7 +178,10 @@ function Adegan3D({
   const deltaRef = useRef<THREE.Mesh>(null);
   const ektopikRef = useRef<THREE.Mesh>(null);
   const blokRef = useRef<THREE.Mesh>(null);
-  const fpsRef = useRef({ rataDelta: 1 / 60, detikRendah: 0, sudahPanggil: false });
+  // T-411: penjaga fps murni (clamp + warm-up + hanya saat bermain);
+  // onFpsRendah dipanggil sekali (penjaga mengunci 'rendah' sesudahnya).
+  const penjagaFps = useRef(buatPenjagaFps());
+  const sudahPanggilFps = useRef(false);
   // Kamera + material dimutasi di useFrame — react-hooks/immutability melarang
   // mutasi nilai hasil hook di sana, jadi cerminkan ke ref lewat effect
   // (ref memang wadah mutabel; grupRef/impulsRef sudah lolos dengan cara ini).
@@ -367,18 +375,15 @@ function Adegan3D({
       const matNodeKini = matNodeRef.current;
       if (matNodeKini) matNodeKini.emissiveIntensity = Math.max(targetSa, targetAv);
     }
-    // fps: EMA delta; < 30 selama 3 detik → onFpsRendah (sekali).
-    const fps = fpsRef.current;
-    fps.rataDelta = fps.rataDelta * 0.9 + delta * 0.1;
-    const fpsKini = 1 / Math.max(fps.rataDelta, 0.001);
-    if (fpsKini < FPS_MIN) {
-      fps.detikRendah += delta;
-      if (fps.detikRendah >= FPS_RENDAH_DETIK && !fps.sudahPanggil) {
-        fps.sudahPanggil = true;
-        onFpsRendah?.();
-      }
-    } else {
-      fps.detikRendah = 0;
+    // T-411: fps dijaga modul murni — delta demand saat jeda tidak lagi
+    // menembak guard (akar masalah laporan Alvin 22:21 WIB).
+    if (
+      !sudahPanggilFps.current &&
+      penjagaFps.current.perbarui(delta, berjalan) === 'rendah'
+    ) {
+      sudahPanggilFps.current = true;
+      console.log('[simulasi-3d] fps rendah — alih ke 2D');
+      onFpsRendah?.();
     }
   });
 
@@ -396,6 +401,20 @@ function Adegan3D({
     : FOKUS_EKTOPIK;
   const meshJantung = jantung.mesh;
   const meshPembuluh = pembuluh.mesh;
+  // T-411: penanda emas bagian terpilih (ala selMarker mockup) — pusat mesh
+  // yang diketuk (nama mesh persis untuk pembuluh, id klasifikasi untuk
+  // bilik/katup/septum/papilaris). Tanpa pilihan → null (tidak dirender).
+  const pusatDipilih: Titik3 | null = useMemo(() => {
+    if (!bagianDipilih) return null;
+    const semua = [...meshJantung, ...meshPembuluh];
+    const ketemu = semua.find(
+      (m) =>
+        m.nama === bagianDipilih ||
+        (klasifikasiMesh(m.nama).jenis !== 'lain' &&
+          klasifikasiMesh(m.nama).id === bagianDipilih),
+    );
+    return ketemu ? ketemu.pusat : null;
+  }, [bagianDipilih, meshJantung, meshPembuluh]);
 
   return (
     <>
@@ -540,6 +559,16 @@ function Adegan3D({
               <sphereGeometry args={[0.06, 16, 12]} />
             </mesh>
           )}
+          {/* Penanda emas bagian terpilih (T-411, ala selMarker mockup). */}
+          {pusatDipilih ? (
+            <mesh
+              testID="bagian-dipilih"
+              position={pusatDipilih as never}
+              material={matImpuls as never}
+            >
+              <sphereGeometry args={[0.09, 16, 12]} />
+            </mesh>
+          ) : null}
         </group>
       )}
     </>
@@ -561,15 +590,25 @@ export function HeartView3D({
   sorotan,
   berjalan = true,
   resetSignal,
+  bagianDipilih,
 }: HeartView3DProps) {
   const { data, gagal } = useMuatGlb();
   const putaran = useRef<Putaran>({ y: PUTAR_Y_AWAL, x: 0, z: KAMERA_RUMAH[2] });
+  // T-411: jarak cubit terakhir (null = belum ada cubit aktif).
+  const jarakCubitTerakhir = useRef<number | null>(null);
 
   // T-406: sinyal reset kamera dari pemutar (luar) — kembali ke posisi awal.
   useEffect(() => {
     if (resetSignal === undefined) return;
     putaran.current = { y: PUTAR_Y_AWAL, x: 0, z: KAMERA_RUMAH[2] };
   }, [resetSignal]);
+
+  const aturZoom = (delta: number): void => {
+    putaran.current.z = Math.max(
+      KAMERA_MIN_Z,
+      Math.min(KAMERA_MAX_Z, putaran.current.z + delta),
+    );
+  };
 
   // PanResponder dibuat sekali via lazy-init useState (bukan useMemo/ref):
   // handler-nya harus terpasang saat render, dan callback gestur hanya
@@ -583,10 +622,19 @@ export function HeartView3D({
         const seret = Math.abs(g.dx) > 5 || Math.abs(g.dy) > 5;
         return cubit || seret;
       },
-      onPanResponderMove: (_, g) => {
+      onPanResponderMove: (evt, g) => {
         if (g.numberActiveTouches === 2) {
-          // Cubit: jarak antar jari tidak tersedia di gestureState — zoom
-          // ditangani tombol +/−; cubit di sini hanya mencegah tap.
+          // T-411: cubit zoom (E.6) — jarak antar dua sentuhan dari
+          // nativeEvent (gestureState tidak menyediakannya).
+          const sentuhan = evt.nativeEvent.touches;
+          if (sentuhan.length === 2) {
+            const jarak = jarakCubit(
+              { x: sentuhan[0].locationX, y: sentuhan[0].locationY },
+              { x: sentuhan[1].locationX, y: sentuhan[1].locationY },
+            );
+            aturZoom(deltaZoomCubit(jarakCubitTerakhir.current, jarak));
+            jarakCubitTerakhir.current = jarak;
+          }
           return;
         }
         putaran.current.y = Math.max(
@@ -598,16 +646,11 @@ export function HeartView3D({
           Math.min(PUTAR_X_BATAS, putaran.current.x + g.dy * 0.01),
         );
       },
-      onPanResponderRelease: () => {},
+      onPanResponderRelease: () => {
+        jarakCubitTerakhir.current = null;
+      },
     }),
   );
-
-  const aturZoom = (delta: number): void => {
-    putaran.current.z = Math.max(
-      KAMERA_MIN_Z,
-      Math.min(KAMERA_MAX_Z, putaran.current.z + delta),
-    );
-  };
 
   const resetKamera = (): void => {
     putaran.current = { y: PUTAR_Y_AWAL, x: 0, z: KAMERA_RUMAH[2] };
@@ -626,14 +669,19 @@ export function HeartView3D({
   };
 
   if (gagal) {
+    // T-411: fallback 2D menampilkan keterangan (tidak lagi silent).
     return (
-      <HeartView2D
-        schedule={schedule}
-        getTime={getTime}
-        mode={mode}
-        tampilkanLabel={tampilkanLabel}
-        tembusPandang={tembusPandang}
-      />
+      <View testID="heart-view-3d" style={{ flex: 1 }}>
+        <Text style={{ textAlign: 'center' }}>{SIMULASI_2D_GAGAL}</Text>
+        <HeartView2D
+          schedule={schedule}
+          getTime={getTime}
+          mode={mode}
+          tampilkanLabel={tampilkanLabel}
+          tembusPandang={tembusPandang}
+          bagianDipilih={bagianDipilih}
+        />
+      </View>
     );
   }
 
@@ -674,17 +722,20 @@ export function HeartView3D({
           tampilkanJalur={tampilkanJalur}
           sorotan={sorotan}
           berjalan={berjalan}
+          bagianDipilih={bagianDipilih}
           putaran={putaran}
           data={data}
         />
       </Canvas>
       <View
+        testID="heart-gesture"
         style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
         {...panResponder.panHandlers}
       >
         {tampilkanLabel &&
           labelBagian.map(({ mesh, k }) => {
             const pos = labelAnchor(mesh.pusat);
+            const dipilih = bagianDipilih === k.id;
             return (
               <Pressable
                 key={k.id}
@@ -697,6 +748,9 @@ export function HeartView3D({
                   top: pos.top as never,
                   paddingHorizontal: 8,
                   paddingVertical: 4,
+                  // T-411: label bagian terpilih berbingkai emas.
+                  borderWidth: dipilih ? 2 : 0,
+                  borderColor: dipilih ? warnaSimulasi.impulse : undefined,
                 }}
               >
                 <Text>{NAMA_BAGIAN_JANTUNG[k.id] ?? k.id}</Text>

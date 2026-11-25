@@ -7,7 +7,8 @@ import { buatJadwal } from '../../sim/beatSchedule';
 import { posisiImpuls } from '../../sim/konduksi';
 import { polaIrama } from '../../sim/polaStrip';
 import { iramaDariId } from '../../sim/rhythms';
-import { SIMULASI_NOTE } from '../../content/strings';
+import { INFO_BAGIAN } from '../../content/infoBagian';
+import { SIMULASI_BAGIAN_TUTUP, SIMULASI_KETUK_INFO, SIMULASI_NOTE } from '../../content/strings';
 import { usePengaturanGerak } from '../../store/pengaturan';
 import { useSimulasi } from '../../store/simulasi';
 import * as MuatGlb from '../sim/muatGlb';
@@ -130,9 +131,70 @@ describe('Simulasi (T-406)', () => {
 
   it('toggle label P/QRS/T ada', async () => {
     await render(<PemutarSimulasi />);
-    for (const label of ['P', 'QRS', 'T']) {
-      await expect(screen.findByText(label)).resolves.toBeTruthy();
+    await expect(screen.findByText('P')).resolves.toBeTruthy();
+    // T-411: 'QRS' muncul 2× — chip label + label readout (SIMULASI_QRS).
+    expect(await screen.findAllByText('QRS')).toHaveLength(2);
+    await expect(screen.findByText('T')).resolves.toBeTruthy();
+  });
+});
+
+describe('Paritas mockup (T-411)', () => {
+  beforeEach(() => {
+    useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
+    usePengaturanGerak.setState({ manual: null, tampilan3d: true });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
+  });
+
+  afterEach(() => {
+    // Tanpa restoreAllMocks (pelajaran T-408 fenomena 3): reset store di
+    // bawah me-render ulang tree yang masih ter-mount; spy useMuatGlb harus
+    // tetap terpasang agar jumlah hook konsisten (mock 0 vs asli 3).
+    // beforeEach me-spy ulang tiap tes (idempotent).
+    usePengaturanGerak.setState({ manual: null, tampilan3d: true });
+  });
+
+  it('readouts FA: Denyut 110 bpm, PR —, QRS 90 ms, QTc 400 ms, Fase Nodus SA', async () => {
+    await render(<PemutarSimulasi />);
+    expect((await screen.findByTestId('bacaan-denyut')).props.children).toBe('110 bpm');
+    expect((await screen.findByTestId('bacaan-pr')).props.children).toBe('—');
+    expect((await screen.findByTestId('bacaan-qrs')).props.children).toBe('90 ms');
+    expect((await screen.findByTestId('bacaan-qtc')).props.children).toBe('400 ms');
+    expect((await screen.findByTestId('bacaan-fase')).props.children).toBe('Nodus SA');
+  });
+
+  it('tap badge + legenda warna ada', async () => {
+    await render(<PemutarSimulasi />);
+    expect(await screen.findByText(SIMULASI_KETUK_INFO)).toBeTruthy();
+    for (const label of [
+      'Otot jantung',
+      'Arteri koroner',
+      'Aorta & arteri pulmonal',
+      'Vena kava & vena pulmonal',
+      'Katup & otot papilaris',
+      'Bagian terpilih',
+      'Impuls / nodus aktif',
+      'Jalur Kent',
+      'Fokus ektopik',
+    ]) {
+      expect(await screen.findByText(label)).toBeTruthy();
     }
+  });
+
+  it('tap mesh ventricle_l → kartu detail ventrikel kiri; Tutup detail → kartu hilang', async () => {
+    await render(<PemutarSimulasi />);
+    const mesh = await screen.findByTestId('mesh-ventricle_l');
+    // Panggil onClick telanjang (tanpa act()): sync act() di sini tidak
+    // mem-flush pembaruan state (lihat probe T-411); findByText di bawah
+    // menunggu render ulang.
+    mesh.props.onClick({});
+    const info = INFO_BAGIAN.ventrikel_kiri;
+    expect(await screen.findByText(info.nama)).toBeTruthy();
+    expect(await screen.findByText(info.desk)).toBeTruthy();
+    expect(await screen.findByText(`Peran: ${info.peran}`)).toBeTruthy();
+    fireEvent.press(await screen.findByText(SIMULASI_BAGIAN_TUTUP));
+    // Kartu hilang setelah render ulang — tunggu (queryByText sinkron
+    // langsung setelah press masih melihat tree lama).
+    await waitFor(() => expect(screen.queryByText(info.desk)).toBeNull());
   });
 });
 
@@ -195,6 +257,5 @@ describe('Haptic + reduceMotion (T-408)', () => {
     await new Promise((r) => setTimeout(r, 500));
     expect(Haptics.impactAsync).not.toHaveBeenCalled();
   });
-
-
 });
+

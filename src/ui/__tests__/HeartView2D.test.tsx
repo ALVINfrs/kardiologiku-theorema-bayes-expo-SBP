@@ -218,3 +218,40 @@ describe('reduceMotion statis (T-408)', () => {
     expect(getTime).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Sorotan bagian terpilih (T-411)', () => {
+  it('bagianDipilih → elips terpilih bergaris emas; yang lain tanpa garis', async () => {
+    await render(
+      <HeartView2D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+        bagianDipilih="ventricle_l"
+      />,
+    );
+    const terpilih = await screen.findByTestId('jantung-2d-ventricle_l');
+    // react-native-svg mengolah stroke menjadi objek warna { type, payload }
+    // dengan payload ARGB: #FFE08A (impulse) = 0xFFFFE08A.
+    expect(terpilih.props.stroke.payload).toBe(0xffffe08a);
+    expect(terpilih.props.strokeWidth).toBe(3);
+    const lain = await screen.findByTestId('jantung-2d-ventricle_r');
+    expect(lain.props.stroke).toBeUndefined();
+  });
+
+  it('tanpa bagianDipilih → tidak ada elips bergaris', async () => {
+    await render(
+      <HeartView2D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+    for (const id of ['ventricle_l', 'ventricle_r', 'atrium_r', 'atrium_l']) {
+      expect((await screen.findByTestId(`jantung-2d-${id}`)).props.stroke).toBeUndefined();
+    }
+  });
+});

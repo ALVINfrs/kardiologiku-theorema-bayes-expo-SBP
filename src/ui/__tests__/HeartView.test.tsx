@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { buatJadwal } from '../../sim/beatSchedule';
 import { iramaDariId } from '../../sim/rhythms';
+import { SIMULASI_2D_OTOMATIS } from '../../content/strings';
 import * as HeartView3DModule from '../sim/HeartView3D';
 import { HeartView } from '../sim/HeartView';
 import { usePengaturanGerak } from '../../store/pengaturan';
@@ -110,5 +111,35 @@ describe('HeartView (T-405)', () => {
     );
     expect(await screen.findByTestId('heart-view-2d')).toBeTruthy();
     expect(screen.queryByTestId('heart-view-3d')).toBeNull();
+  });
+
+  it('fallback fps → keterangan 2D tampil; toggle 3D dimatikan-dihidupkan → 3D kembali (T-411)', async () => {
+    jest.spyOn(HeartView3DModule, 'HeartView3D').mockImplementation((props: {
+      onFpsRendah?: () => void;
+    }) => (
+      <View testID="heart-view-3d">
+        <Pressable testID="picu-fps-rendah" onPress={() => props.onFpsRendah?.()} />
+      </View>
+    ));
+    await render(
+      <HeartView
+        schedule={jadwalNormal()}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel
+        tembusPandang
+      />,
+    );
+    fireEvent.press(screen.getByTestId('picu-fps-rendah'));
+    expect(await screen.findByTestId('heart-view-2d')).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_2D_OTOMATIS)).toBeTruthy();
+    // Pulih hanya lewat transisi false→true: tiap setState harus ter-flush
+    // (render + effect) sebelum setState berikutnya — sync act() tidak
+    // mem-flush effect yang digerakkan store di sini (pelajaran T-408:
+    // reset store = setState telanjang + jeda), jadi pakai jeda nyata.
+    usePengaturanGerak.setState({ tampilan3d: false });
+    await new Promise((r) => setTimeout(r, 100));
+    usePengaturanGerak.setState({ tampilan3d: true });
+    expect(await screen.findByTestId('heart-view-3d')).toBeTruthy();
   });
 });
