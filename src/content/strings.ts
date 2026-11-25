@@ -48,6 +48,11 @@ export const MODE_AWAM_LABEL = 'Awam';
 export const MODE_LANJUTAN_LABEL = 'Lanjutan';
 export const WIZARD_TIDAK_TAHU = 'Tidak tahu';
 
+// Ilustrasi langkah wizard (T-306) — label aksesibilitas tiap gambar.
+export const WIZARD_VISUAL_DENYUT = 'Ilustrasi: orang memeriksa nadi';
+export const WIZARD_VISUAL_GEJALA = 'Ilustrasi: orang memegang dada';
+export const WIZARD_VISUAL_RISIKO = 'Ilustrasi: gaya hidup — kopi, olahraga, istirahat';
+
 // Adaptif (T-301, PRD §11.3). ADAPTIF_ALASAN memakai placeholder {H1}/{H2}
 // yang diisi nama 2 hipotesis teratas oleh src/engine/adaptif.ts.
 export const ADAPTIF_TOMBOL = 'Pertanyaan pintar';

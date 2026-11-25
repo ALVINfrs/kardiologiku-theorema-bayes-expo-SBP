@@ -12,6 +12,9 @@ import {
   ADAPTIF_SELESAI,
   ADAPTIF_TOMBOL,
   WIZARD_MIN_SATU_JAWABAN,
+  WIZARD_VISUAL_DENYUT,
+  WIZARD_VISUAL_GEJALA,
+  WIZARD_VISUAL_RISIKO,
 } from '../../content/strings';
 import { KB } from '../../knowledge/seed';
 import { DeteksiService } from '../../services/deteksi';
@@ -190,5 +193,71 @@ describe('WizardDeteksi (T-107)', () => {
     await tekan(ADAPTIF_KELUAR);
     const bpm = KB.variabel.find((v) => v.id === 'bpm')!;
     await expect(screen.findByText(bpm.pertanyaan)).resolves.toBeTruthy();
+  });
+});
+
+describe('WizardDeteksi visual (T-306)', () => {
+  beforeEach(() => {
+    mockDorong.mockClear();
+    useDeteksi.setState({
+      mode: 'awam',
+      langkah: 0,
+      bukti: {},
+      hasil: DeteksiService.hitung({}),
+      adaptif: false,
+    });
+  });
+
+  it('tiap langkah kelompok menampilkan ilustrasinya; langkah EKG menampilkan strip animasi', async () => {
+    await render(<WizardDeteksi />);
+    await expect(
+      screen.findByLabelText(WIZARD_VISUAL_DENYUT),
+    ).resolves.toBeTruthy();
+    await tekan('Lanjut');
+    await expect(
+      screen.findByLabelText(WIZARD_VISUAL_GEJALA),
+    ).resolves.toBeTruthy();
+    await tekan('Lanjut');
+    await expect(
+      screen.findByLabelText(WIZARD_VISUAL_RISIKO),
+    ).resolves.toBeTruthy();
+    // EKG hanya di mode lanjutan — ilustrasi diganti strip animasi.
+    await tekanLabel('mode-lanjutan');
+    await tekan('Lanjut');
+    await expect(screen.findByTestId('strip-animasi')).resolves.toBeTruthy();
+    expect(screen.queryByLabelText(WIZARD_VISUAL_DENYUT)).toBeNull();
+  });
+
+  it('menekan strip ritme memilih nilai (dengan label teks)', async () => {
+    await render(<WizardDeteksi />);
+    const blok = await screen.findByLabelText('ritme');
+    // 3 strip mini (teratur/loncat/tidak_teratur), masing-masing berlabel teks.
+    expect(within(blok).getAllByTestId('skia-path')).toHaveLength(3);
+    await expect(
+      within(blok).findByText('Teratur tapi sesekali "loncat"'),
+    ).resolves.toBeTruthy();
+    fireEvent.press(within(blok).getByLabelText('ritme:loncat'));
+    expect(useDeteksi.getState().bukti.ritme).toBe('loncat');
+    // Chip "Tidak tahu" tetap ada.
+    expect(within(blok).getByLabelText('ritme:tidak-tahu')).toBeTruthy();
+  });
+
+  it('menekan strip gelombang_p memilih nilai; tidak tampil di mode awam', async () => {
+    // Mode awam: variabel ekg tidak ditanyakan.
+    await render(<WizardDeteksi />);
+    expect(screen.queryByLabelText('gelombang_p')).toBeNull();
+    // Mode lanjutan, langkah EKG.
+    useDeteksi.setState({
+      mode: 'lanjutan',
+      langkah: 3,
+      bukti: {},
+      hasil: DeteksiService.hitung({}),
+      adaptif: false,
+    });
+    await render(<WizardDeteksi />);
+    const blok = await screen.findByLabelText('gelombang_p');
+    expect(within(blok).getAllByTestId('skia-path')).toHaveLength(3);
+    fireEvent.press(within(blok).getByLabelText('gelombang_p:gergaji'));
+    expect(useDeteksi.getState().bukti.gelombang_p).toBe('gergaji');
   });
 });

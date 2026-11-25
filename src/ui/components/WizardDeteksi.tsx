@@ -2,8 +2,9 @@
 // Pertanyaan dirender data-driven dari KB.variabel per kelompok (DESIGN §7).
 // Biner → TriToggle; kategori → Chip per nilai + chip "Tidak tahu".
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Image } from 'expo-image';
 import {
   ADAPTIF_KELUAR,
   ADAPTIF_SELESAI,
@@ -16,11 +17,15 @@ import {
   WIZARD_LANJUT,
   WIZARD_MIN_SATU_JAWABAN,
   WIZARD_TIDAK_TAHU,
+  WIZARD_VISUAL_DENYUT,
+  WIZARD_VISUAL_GEJALA,
+  WIZARD_VISUAL_RISIKO,
   teksLangkah,
 } from '../../content/strings';
 import { pilihBerikutnya } from '../../engine/adaptif';
 import type { Kelompok, Variabel } from '../../engine/types';
 import { KB } from '../../knowledge/seed';
+import type { PolaStrip } from '../../sim/polaStrip';
 import { useDeteksi } from '../../store/deteksi';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -28,10 +33,53 @@ import { Chip } from './Chip';
 import { PeluangLive } from './PeluangLive';
 import { SectionTitle } from './SectionTitle';
 import { Stepper } from './Stepper';
+import { StripEkgAnimasi } from './StripEkgAnimasi';
+import { StripEkgMini } from './StripEkgMini';
 import { Toast } from './Toast';
 import { TriToggle, type NilaiTriToggle } from './TriToggle';
 
 const URUTAN_KELOMPOK: Kelompok[] = ['denyut', 'gejala', 'risiko', 'ekg'];
+
+/** Ilustrasi per langkah kelompok (T-306) — EKG memakai strip animasi. */
+const ILUSTRASI_KELOMPOK: Record<
+  'denyut' | 'gejala' | 'risiko',
+  { sumber: number; label: string; testID: string }
+> = {
+  denyut: {
+    sumber: require('../../../assets/wizard/denyut.webp'),
+    label: WIZARD_VISUAL_DENYUT,
+    testID: 'wizard-ilustrasi-denyut',
+  },
+  gejala: {
+    sumber: require('../../../assets/wizard/gejala.webp'),
+    label: WIZARD_VISUAL_GEJALA,
+    testID: 'wizard-ilustrasi-gejala',
+  },
+  risiko: {
+    sumber: require('../../../assets/wizard/risiko.webp'),
+    label: WIZARD_VISUAL_RISIKO,
+    testID: 'wizard-ilustrasi-risiko',
+  },
+};
+
+/** Visual langkah kelompok: ilustrasi (denyut/gejala/risiko) atau strip animasi (ekg). */
+function VisualLangkah({ kelompok }: { kelompok: Kelompok }) {
+  if (kelompok === 'ekg') {
+    return <StripEkgAnimasi />;
+  }
+  const il = ILUSTRASI_KELOMPOK[kelompok];
+  return (
+    <View className="overflow-hidden rounded-card border border-line">
+      <Image
+        testID={il.testID}
+        source={il.sumber}
+        style={{ width: '100%', aspectRatio: 3 / 2 }}
+        contentFit="cover"
+        accessibilityLabel={il.label}
+      />
+    </View>
+  );
+}
 
 export function WizardDeteksi() {
   const router = useRouter();
@@ -80,6 +128,38 @@ export function WizardDeteksi() {
                 jawab(v.id, t === 'ya' ? true : t === 'tidak' ? false : undefined)
               }
             />
+          ) : v.id === 'ritme' || v.id === 'gelombang_p' ? (
+            // Ketuk-jawab (T-306): hanya 2 pertanyaan kategori ini memakai
+            // kartu strip — id nilai = id pola (teratur/loncat/tidak_teratur,
+            // normal/tidak_ada/gergaji), jadi memetakan langsung.
+            <View className="gap-2">
+              {v.nilai.map((n) => {
+                const aktif = nilai === n.id;
+                return (
+                  <Pressable
+                    key={n.id}
+                    accessibilityLabel={`${v.id}:${n.id}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: aktif }}
+                    onPress={() => jawab(v.id, n.id)}
+                    className={`min-h-[48px] rounded-card border-[1.5px] p-3 ${
+                      aktif ? 'border-trace bg-trace-soft' : 'border-line bg-surface'
+                    }`}
+                  >
+                    <StripEkgMini pola={n.id as PolaStrip} />
+                    <Text className="mt-2 text-center font-sans text-[14px] leading-[20px] text-ink">
+                      {n.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+              <Chip
+                label={WIZARD_TIDAK_TAHU}
+                aktif={nilai === undefined}
+                onPress={() => jawab(v.id, undefined)}
+                accessibilityLabel={`${v.id}:tidak-tahu`}
+              />
+            </View>
           ) : (
             <View className="flex-row flex-wrap gap-2">
               {v.nilai.map((n) => (
@@ -169,6 +249,7 @@ export function WizardDeteksi() {
             label={teksLangkah(langkahAktif + 1, total)}
           />
           <SectionTitle judul={LABEL_KELOMPOK[kelompok]} />
+          <VisualLangkah kelompok={kelompok} />
           {daftar.map(blokPertanyaan)}
         </View>
       </ScrollView>
