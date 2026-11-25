@@ -16,9 +16,8 @@ hanya setelah disetujui).
 - `6558397` T-005: motion kit Reanimated 4 + reduceMotion
 - `6d91159` T-006: logo hero AI + jejak Skia, splash, ikon aplikasi
 - `c7e58a1` T-006: logo hero satu gambar statis (jantung + EKG nyatu, DEC-37)
-- `T-006 revisi splash` (belum di-commit saat laporan ini diperbarui):
-  splash pakai jantung realistis + wordmark saja, app.json splash image →
-  `assets/splash-hero.png` (DEC-38)
+- `c62a65d` T-006: splash pakai logo jantung realistis + wordmark saja
+  (DEC-38)
 
 ## Perintah
 
@@ -72,11 +71,12 @@ hijau, verifikasi visual di HP masuk E2E di atas.
 
 ## Temuan/risiko
 
-- **Repo GitHub belum ada** (TERBLOKIR, butuh pemilik): `create_repository`
-  via integrasi GitHub ditolak 403 — pemilik harus buat repo kosong
-  `kardiologiku-theorema-bayes-expo-SBP` (Public, tanpa README/gitignore/
-  license) di github.com/new lalu pilih di instalasi Muse GitHub App.
-  Push + merge menunggu itu.
+- **Repo GitHub — dibuat pemilik 25 Nov, cabang sudah di-push (terverifikasi
+  via konektor GitHub 25 Nov 11:30 WIB):** `main` = 5e0e22d,
+  `fase-0-setup` = c7e58a1. Satu commit ketinggalan (c62a65d, splash
+  DEC-38) karena pemilik men-clone bundle lama; pemilik menunda push
+  commit itu — ikut bundle fase berikutnya (otomatis, c62a65d anak dari
+  c7e58a1). Merge gerbang ini + tag `fase-0-selesai` ikut bundle yang sama.
 - Tunnel Expo Go anonim (ngrok tanpa akun): bisa lambat/putus; bila link
   mati, minta restart server. Alternatif permanen: login akun Expo
   (`npx expo login`) untuk tunnel resmi — butuh akun/izin pemilik.
@@ -106,17 +106,27 @@ hijau, verifikasi visual di HP masuk E2E di atas.
   `assets/splash-hero.png`. Gambar splash native hanya tampil di build,
   bukan di Expo Go (di Expo Go yang terlihat komponen `Splash` JS).
 
-Catatan: laporan gerbang ini + baris DEC-36 di `docs/DECISIONS.md` masih
-berkas working-tree yang belum di-commit (bukan commit task — AGENTS §4a
-melarang commit tanpa ID task); di-commit saat gerbang ditutup setelah
-persetujuan pemilik.
+Catatan: laporan gerbang ini + baris DEC-36 di `docs/DECISIONS.md`
+di-commit saat gerbang ditutup (25 Nov 11:43 WIB) bersama status
+DITUTUP dan DEC-39.
 
 - DEC-33: matriks RBAC diturunkan dari UC (PRD tidak menyebutkan daftar
   kemampuan eksplisit). DEC-34: kontrak tipe di `src/engine/types.ts`
   (PRD §9.4 menang atas rencana).
 
+## Penutupan gerbang
+
+**DITUTUP 25 Nov 2026 11:43 WIB atas perintah pemilik** ("Oke aman, Gass
+fase selanjutnya") — perintah ini dicatat sebagai persetujuan merge +
+tag, menggantikan E2E HP yang belum dijalankan. Butir E2E di atas tetap
+**TIDAK DIJALANKAN** (dicatat jujur, bukan "lulus"). Cek HP tetap bisa
+dilakukan kapan saja via link Expo Go yang masih jalan
+(`exp://tldwk5s-anonymous-8081.exp.direct:80`); bila ditemukan masalah
+khusus HP, diperbaiki sebagai revisi di fase berjalan. Keputusan ini
+dicatat sebagai DEC-39 di `docs/DECISIONS.md`.
+
 ## Status
 
-**MENUNGGU** — kode Fase 0 selesai dan hijau; E2E di HP pemilik belum
-dijalankan; merge ke `main` + tag `fase-0-selesai` + push GitHub menunggu
-persetujuan pemilik (dan repo GitHub dibuat dulu).
+**DITUTUP** — merge `fase-0-setup` → `main` + tag `fase-0-selesai`
+dilakukan 25 Nov 2026 atas persetujuan pemilik; E2E HP belum dijalankan
+(lihat Penutupan gerbang).

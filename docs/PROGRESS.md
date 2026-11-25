@@ -11,6 +11,8 @@ Centang saat task **selesai dan DoD terpenuhi**. Format catatan: `YYYY-MM-DD, 1-
 - [x] **T-005** Motion kit — 2026-11-25, preset DESIGN §16 (durasi ≤400 ms, jejak 600–900, hitung-naik 700, pegas bar 18/160), TraceDraw/CountUp/PressScale/Stagger + useReduceMotion (sistem + override manual); galeri menampilkan tiap gerak + saklar reduceMotion; 34 tes hijau total. File: src/ui/motion.ts, src/ui/useReduceMotion.ts, src/ui/components/motion.tsx, jest.setup.js, jest.resolver.js.
 - [x] **T-006** Logo, splash, dan ikon aplikasi — 2026-11-25, LogoMark (terang/gelap/mono, 24/72), LogoHero (satu gambar AI statis: jantung + EKG nyatu, + denyut), LogoLockup, Splash §17.5 (≤1,6 dtk / 600 ms statis), ikon app + adaptive + monochrome di app.json; ATTRIBUTION.md lengkap (gambar dilabeli AI); 39 tes hijau total. Revisi 11:04 WIB (DEC-37): gambar hero diganti ke satu gambar jadi ber-EKG, JejakEkgSkia dihapus. Revisi 11:10 WIB (DEC-38): splash pakai jantung realistis + wordmark saja tanpa tanda kecil; app.json splash image → assets/splash-hero.png. File: src/ui/components/Logo.tsx, assets/logo/jantung-hero.webp, assets/splash-hero.png, assets/icon-*.png, app.json, app/_layout.tsx.
 
+**Gerbang Fase 0: DITUTUP 2026-11-25 11:43 WIB** atas perintah pemilik ("Oke aman, Gass fase selanjutnya") — merge `fase-0-setup` → `main` + tag `fase-0-selesai`; E2E HP **belum dijalankan** (dicatat jujur di laporan gerbang; cek HP tetap bisa via link Expo Go yang masih jalan). Laporan: `docs/superpowers/gates/2026-11-25-gerbang-fase-0.md`. Keputusan: DEC-39.
+
 ## FASE 1: Deteksi inti
 
 - [ ] **T-101** Modul seed KB + validator
