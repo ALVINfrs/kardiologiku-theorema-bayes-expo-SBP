@@ -10,7 +10,17 @@ export type PolaStrip =
   | 'tidak_teratur'
   | 'normal'
   | 'tidak_ada'
-  | 'gergaji';
+  | 'gergaji'
+  | 'bpm_lambat'
+  | 'bpm_normal'
+  | 'bpm_cepat'
+  | 'qrs_sempit'
+  | 'qrs_lebar'
+  | 'pr_pendek'
+  | 'pr_normal'
+  | 'pr_panjang'
+  | 'qtc_normal'
+  | 'qtc_memanjang';
 
 const JUMLAH_SAMPEL = 120;
 
@@ -22,6 +32,76 @@ const DENYUT: Record<PolaStrip, number[]> = {
   normal: [24, 64, 104],
   tidak_ada: [24, 64, 104],
   gergaji: [24, 64, 104],
+  bpm_lambat: [24, 96],
+  bpm_normal: [24, 64, 104],
+  bpm_cepat: [16, 48, 80, 112],
+  qrs_sempit: [24, 64, 104],
+  qrs_lebar: [24, 64, 104],
+  pr_pendek: [24, 64, 104],
+  pr_normal: [24, 64, 104],
+  pr_panjang: [24, 64, 104],
+  qtc_normal: [24, 64, 104],
+  qtc_memanjang: [24, 64, 104],
+};
+
+/** Offset gelombang P dari QRS (null = tanpa P). Default -10. */
+const OFFSET_P: Record<PolaStrip, number | null> = {
+  teratur: -10,
+  loncat: -10,
+  tidak_teratur: -10,
+  normal: -10,
+  tidak_ada: null,
+  gergaji: null,
+  bpm_lambat: -10,
+  bpm_normal: -10,
+  bpm_cepat: -10,
+  qrs_sempit: -10,
+  qrs_lebar: -10,
+  pr_pendek: -5,
+  pr_normal: -10,
+  pr_panjang: -18,
+  qtc_normal: -10,
+  qtc_memanjang: -10,
+};
+
+/** Sigma QRS (lebar kompleks). Default 1,5; lebar = 4. */
+const SIGMA_QRS: Record<PolaStrip, number> = {
+  teratur: 1.5,
+  loncat: 1.5,
+  tidak_teratur: 1.5,
+  normal: 1.5,
+  tidak_ada: 1.5,
+  gergaji: 1.5,
+  bpm_lambat: 1.5,
+  bpm_normal: 1.5,
+  bpm_cepat: 1.5,
+  qrs_sempit: 1.5,
+  qrs_lebar: 4,
+  pr_pendek: 1.5,
+  pr_normal: 1.5,
+  pr_panjang: 1.5,
+  qtc_normal: 1.5,
+  qtc_memanjang: 1.5,
+};
+
+/** Offset gelombang T dari QRS. Default +16; memanjang = +26. */
+const OFFSET_T: Record<PolaStrip, number> = {
+  teratur: 16,
+  loncat: 16,
+  tidak_teratur: 16,
+  normal: 16,
+  tidak_ada: 16,
+  gergaji: 16,
+  bpm_lambat: 16,
+  bpm_normal: 16,
+  bpm_cepat: 16,
+  qrs_sempit: 16,
+  qrs_lebar: 16,
+  pr_pendek: 16,
+  pr_normal: 16,
+  pr_panjang: 16,
+  qtc_normal: 16,
+  qtc_memanjang: 26,
 };
 
 function gauss(x: number, tengah: number, sigma: number, amplitudo: number): number {
@@ -31,17 +111,20 @@ function gauss(x: number, tengah: number, sigma: number, amplitudo: number): num
 
 export function polaStrip(pola: PolaStrip): number[] {
   const denyut = DENYUT[pola];
+  const offsetP = OFFSET_P[pola];
+  const sigmaQrs = SIGMA_QRS[pola];
+  const offsetT = OFFSET_T[pola];
   const nilai: number[] = [];
   for (let i = 0; i < JUMLAH_SAMPEL; i++) {
     let y = 0;
     for (const qrs of denyut) {
       // Gelombang P — tidak ada pada 'tidak_ada' (tanpa P) dan 'gergaji'
       // (diganti gigi gergaji).
-      if (pola !== 'tidak_ada' && pola !== 'gergaji') {
-        y += gauss(i, qrs - 10, 3, 0.15);
+      if (offsetP !== null) {
+        y += gauss(i, qrs + offsetP, 3, 0.15);
       }
-      y += gauss(i, qrs, 1.5, 1); // QRS (puncak R)
-      y += gauss(i, qrs + 16, 5, 0.25); // Gelombang T
+      y += gauss(i, qrs, sigmaQrs, 1); // QRS (puncak R)
+      y += gauss(i, qrs + offsetT, 5, 0.25); // Gelombang T
     }
     if (pola === 'gergaji') {
       // Gigi gergaji: naik-turun cepat (flutter) di sepanjang strip.

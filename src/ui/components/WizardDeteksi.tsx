@@ -19,6 +19,12 @@ import {
   WIZARD_TIDAK_TAHU,
   WIZARD_VISUAL_DENYUT,
   WIZARD_VISUAL_GEJALA,
+  WIZARD_VISUAL_GEJALA_BERDEBAR,
+  WIZARD_VISUAL_GEJALA_LEMAS,
+  WIZARD_VISUAL_GEJALA_NYERI_DADA,
+  WIZARD_VISUAL_GEJALA_PINGSAN,
+  WIZARD_VISUAL_GEJALA_PUSING,
+  WIZARD_VISUAL_GEJALA_SESAK,
   WIZARD_VISUAL_RISIKO,
   teksLangkah,
 } from '../../content/strings';
@@ -60,6 +66,56 @@ const ILUSTRASI_KELOMPOK: Record<
     label: WIZARD_VISUAL_RISIKO,
     testID: 'wizard-ilustrasi-risiko',
   },
+};
+
+/** Ilustrasi per pertanyaan gejala (T-309) — header tiap kartu gejala. */
+const ILUSTRASI_GEJALA: Partial<
+  Record<string, { sumber: number; label: string; testID: string }>
+> = {
+  berdebar: {
+    sumber: require('../../../assets/wizard/gejala-berdebar.webp'),
+    label: WIZARD_VISUAL_GEJALA_BERDEBAR,
+    testID: 'wizard-gejala-berdebar',
+  },
+  pusing: {
+    sumber: require('../../../assets/wizard/gejala-pusing.webp'),
+    label: WIZARD_VISUAL_GEJALA_PUSING,
+    testID: 'wizard-gejala-pusing',
+  },
+  sesak: {
+    sumber: require('../../../assets/wizard/gejala-sesak.webp'),
+    label: WIZARD_VISUAL_GEJALA_SESAK,
+    testID: 'wizard-gejala-sesak',
+  },
+  nyeri_dada: {
+    sumber: require('../../../assets/wizard/gejala-nyeri_dada.webp'),
+    label: WIZARD_VISUAL_GEJALA_NYERI_DADA,
+    testID: 'wizard-gejala-nyeri_dada',
+  },
+  pingsan: {
+    sumber: require('../../../assets/wizard/gejala-pingsan.webp'),
+    label: WIZARD_VISUAL_GEJALA_PINGSAN,
+    testID: 'wizard-gejala-pingsan',
+  },
+  lemas: {
+    sumber: require('../../../assets/wizard/gejala-lemas.webp'),
+    label: WIZARD_VISUAL_GEJALA_LEMAS,
+    testID: 'wizard-gejala-lemas',
+  },
+};
+
+/** Pola strip per nilai kategori (T-309); ritme + gelombang_p memakai id nilai langsung. */
+const POLA_NILAI: Record<string, PolaStrip> = {
+  'bpm:kurang_60': 'bpm_lambat',
+  'bpm:normal_60_100': 'bpm_normal',
+  'bpm:lebih_100': 'bpm_cepat',
+  'qrs:sempit': 'qrs_sempit',
+  'qrs:lebar': 'qrs_lebar',
+  'pr:pendek': 'pr_pendek',
+  'pr:normal': 'pr_normal',
+  'pr:panjang': 'pr_panjang',
+  'qtc:normal': 'qtc_normal',
+  'qtc:memanjang': 'qtc_memanjang',
 };
 
 /** Visual langkah kelompok: ilustrasi (denyut/gejala/risiko) atau strip animasi (ekg). */
@@ -112,6 +168,7 @@ export function WizardDeteksi() {
 
   const blokPertanyaan = (v: Variabel) => {
     const nilai = bukti[v.id];
+    const ilGejala = ILUSTRASI_GEJALA[v.id];
     return (
       <Card key={v.id}>
         <View accessibilityLabel={v.id} className="gap-3">
@@ -122,19 +179,34 @@ export function WizardDeteksi() {
             <Text className="font-sans text-[13px] leading-[18px] text-ink-muted">{v.bantuan}</Text>
           ) : null}
           {v.tipe === 'biner' ? (
-            <TriToggle
-              nilai={nilai === true ? 'ya' : nilai === false ? 'tidak' : 'tidak-tahu'}
-              onUbah={(t: NilaiTriToggle) =>
-                jawab(v.id, t === 'ya' ? true : t === 'tidak' ? false : undefined)
-              }
-            />
-          ) : v.id === 'ritme' || v.id === 'gelombang_p' ? (
-            // Ketuk-jawab (T-306): hanya 2 pertanyaan kategori ini memakai
-            // kartu strip — id nilai = id pola (teratur/loncat/tidak_teratur,
-            // normal/tidak_ada/gergaji), jadi memetakan langsung.
+            <>
+              {ilGejala ? (
+                <View className="overflow-hidden rounded-card border border-line">
+                  <Image
+                    testID={ilGejala.testID}
+                    source={ilGejala.sumber}
+                    style={{ width: '100%', aspectRatio: 3 / 2 }}
+                    contentFit="cover"
+                    accessibilityLabel={ilGejala.label}
+                  />
+                </View>
+              ) : null}
+              <TriToggle
+                nilai={nilai === true ? 'ya' : nilai === false ? 'tidak' : 'tidak-tahu'}
+                onUbah={(t: NilaiTriToggle) =>
+                  jawab(v.id, t === 'ya' ? true : t === 'tidak' ? false : undefined)
+                }
+              />
+            </>
+          ) : (
+            // Ketuk-jawab (T-306 + T-309): semua 6 pertanyaan kategori memakai
+            // kartu strip — ritme/gelombang_p memakai id nilai langsung,
+            // bpm/qrs/pr/qtc memakai POLA_NILAI. Cabang ini adalah satu-satunya
+            // tipe non-biner (tipe Variabel = 'biner' | 'kategori').
             <View className="gap-2">
               {v.nilai.map((n) => {
                 const aktif = nilai === n.id;
+                const pola = POLA_NILAI[`${v.id}:${n.id}`] ?? (n.id as PolaStrip);
                 return (
                   <Pressable
                     key={n.id}
@@ -146,31 +218,13 @@ export function WizardDeteksi() {
                       aktif ? 'border-trace bg-trace-soft' : 'border-line bg-surface'
                     }`}
                   >
-                    <StripEkgMini pola={n.id as PolaStrip} />
+                    <StripEkgMini pola={pola} />
                     <Text className="mt-2 text-center font-sans text-[14px] leading-[20px] text-ink">
                       {n.label}
                     </Text>
                   </Pressable>
                 );
               })}
-              <Chip
-                label={WIZARD_TIDAK_TAHU}
-                aktif={nilai === undefined}
-                onPress={() => jawab(v.id, undefined)}
-                accessibilityLabel={`${v.id}:tidak-tahu`}
-              />
-            </View>
-          ) : (
-            <View className="flex-row flex-wrap gap-2">
-              {v.nilai.map((n) => (
-                <Chip
-                  key={n.id}
-                  label={n.label}
-                  aktif={nilai === n.id}
-                  onPress={() => jawab(v.id, n.id)}
-                  accessibilityLabel={`${v.id}:${n.id}`}
-                />
-              ))}
               <Chip
                 label={WIZARD_TIDAK_TAHU}
                 aktif={nilai === undefined}
@@ -198,7 +252,12 @@ export function WizardDeteksi() {
             <Text className="font-sans text-[15px] leading-[22px] text-ink">
               {saran?.alasan ?? ADAPTIF_SELESAI}
             </Text>
-            {v ? blokPertanyaan(v) : null}
+            {v ? (
+              <>
+                <VisualLangkah kelompok={v.kelompok} />
+                {blokPertanyaan(v)}
+              </>
+            ) : null}
           </View>
         </ScrollView>
         <View className="gap-2 px-4 pb-6 pt-2">

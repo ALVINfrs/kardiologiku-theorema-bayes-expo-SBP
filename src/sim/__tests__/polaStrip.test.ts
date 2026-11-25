@@ -12,6 +12,16 @@ const SEMUA_POLA: PolaStrip[] = [
   'normal',
   'tidak_ada',
   'gergaji',
+  'bpm_lambat',
+  'bpm_normal',
+  'bpm_cepat',
+  'qrs_sempit',
+  'qrs_lebar',
+  'pr_pendek',
+  'pr_normal',
+  'pr_panjang',
+  'qtc_normal',
+  'qtc_memanjang',
 ];
 
 /** Indeks maks lokal di atas ambang (puncak QRS bila ambang 0,5). */
@@ -116,5 +126,52 @@ describe('stripKetukan (T-308)', () => {
     expect(p.length).toBe(11);
     // Ketukan 1700 ms: posisi ternormalisasi 1700/7200*119 ≈ 28.
     expect(p.some((x) => Math.abs(x - 28) <= 1)).toBe(true);
+  });
+});
+
+/** Lebar paruh-maksimum puncak R pertama (jumlah sampel > 0,5 di sekitarnya). */
+function lebarParuh(y: number[]): number {
+  const p = puncak(y, 0.5)[0];
+  let kiri = p;
+  while (kiri > 0 && y[kiri - 1] > 0.5) kiri--;
+  let kanan = p;
+  while (kanan < y.length - 1 && y[kanan + 1] > 0.5) kanan++;
+  return kanan - kiri + 1;
+}
+
+/** Indeks argmax dalam jendela (dipakai mencari pusat P / T). */
+function argmax(y: number[], dari: number, sampai: number): number {
+  let terbaik = dari;
+  for (let i = dari + 1; i <= sampai; i++) {
+    if (y[i] > y[terbaik]) terbaik = i;
+  }
+  return terbaik;
+}
+
+describe('pola nilai (T-309)', () => {
+  it('bpm_cepat ⇒ 4 puncak R; bpm_lambat ⇒ 2 puncak R', () => {
+    expect(puncak(polaStrip('bpm_cepat'), 0.5).length).toBe(4);
+    expect(puncak(polaStrip('bpm_lambat'), 0.5).length).toBe(2);
+    expect(puncak(polaStrip('bpm_normal'), 0.5).length).toBe(3);
+  });
+
+  it('qrs_lebar lebih lebar dari qrs_sempit (lebar paruh-maksimum)', () => {
+    const lebar = lebarParuh(polaStrip('qrs_lebar'));
+    const sempit = lebarParuh(polaStrip('qrs_sempit'));
+    expect(lebar).toBeGreaterThan(sempit + 2);
+  });
+
+  it('pr_panjang: P lebih jauh dari QRS dibanding pr_pendek', () => {
+    const qrs = puncak(polaStrip('pr_panjang'), 0.5)[0];
+    const posisiP = (pola: PolaStrip) =>
+      argmax(polaStrip(pola), qrs - 22, qrs - 6);
+    expect(posisiP('pr_panjang')).toBeLessThan(posisiP('pr_pendek') - 8);
+  });
+
+  it('qtc_memanjang: puncak T lebih jauh dari R dibanding qtc_normal', () => {
+    const qrs = puncak(polaStrip('qtc_normal'), 0.5)[0];
+    const posisiT = (pola: PolaStrip) =>
+      argmax(polaStrip(pola), qrs + 8, qrs + 35);
+    expect(posisiT('qtc_memanjang')).toBeGreaterThan(posisiT('qtc_normal') + 5);
   });
 });

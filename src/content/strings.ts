@@ -69,6 +69,16 @@ export const WIZARD_TIDAK_TAHU = 'Tidak tahu';
 export const WIZARD_VISUAL_DENYUT = 'Ilustrasi: orang memeriksa nadi';
 export const WIZARD_VISUAL_GEJALA = 'Ilustrasi: orang memegang dada';
 export const WIZARD_VISUAL_RISIKO = 'Ilustrasi: gaya hidup — kopi, olahraga, istirahat';
+// Ilustrasi per pertanyaan gejala (T-309).
+export const WIZARD_VISUAL_GEJALA_BERDEBAR =
+  'Ilustrasi: orang memegang dada, jantung berdebar';
+export const WIZARD_VISUAL_GEJALA_PUSING = 'Ilustrasi: orang memegang dahi, pusing';
+export const WIZARD_VISUAL_GEJALA_SESAK =
+  'Ilustrasi: orang sesak napas, tangan di dada';
+export const WIZARD_VISUAL_GEJALA_NYERI_DADA =
+  'Ilustrasi: orang memegang dada, nyeri dada';
+export const WIZARD_VISUAL_GEJALA_PINGSAN = 'Ilustrasi: orang terkulai di kursi, pingsan';
+export const WIZARD_VISUAL_GEJALA_LEMAS = 'Ilustrasi: orang lemas, bahu terkulai';
 
 // Adaptif (T-301, PRD §11.3). ADAPTIF_ALASAN memakai placeholder {H1}/{H2}
 // yang diisi nama 2 hipotesis teratas oleh src/engine/adaptif.ts.

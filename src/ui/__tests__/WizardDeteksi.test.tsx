@@ -261,3 +261,70 @@ describe('WizardDeteksi visual (T-306)', () => {
     expect(useDeteksi.getState().bukti.gelombang_p).toBe('gergaji');
   });
 });
+
+describe('WizardDeteksi visual (T-309)', () => {
+  beforeEach(() => {
+    mockDorong.mockClear();
+    useDeteksi.setState({
+      mode: 'awam',
+      langkah: 0,
+      bukti: {},
+      hasil: DeteksiService.hitung({}),
+      adaptif: false,
+    });
+  });
+
+  it('langkah Denyut menampilkan kartu strip bpm; menekan memilih nilai', async () => {
+    await render(<WizardDeteksi />);
+    await tekanLabel('mode-lanjutan');
+    const blok = await screen.findByLabelText('bpm');
+    expect(within(blok).getAllByTestId('skia-path')).toHaveLength(3);
+    fireEvent.press(within(blok).getByLabelText('bpm:lebih_100'));
+    expect(useDeteksi.getState().bukti.bpm).toBe('lebih_100');
+  });
+
+  it('langkah EKG menampilkan kartu strip qrs dan pr; menekan memilih nilai', async () => {
+    useDeteksi.setState({
+      mode: 'lanjutan',
+      langkah: 3,
+      bukti: {},
+      hasil: DeteksiService.hitung({}),
+      adaptif: false,
+    });
+    await render(<WizardDeteksi />);
+    const blokQrs = await screen.findByLabelText('qrs');
+    expect(within(blokQrs).getAllByTestId('skia-path')).toHaveLength(2);
+    fireEvent.press(within(blokQrs).getByLabelText('qrs:lebar'));
+    expect(useDeteksi.getState().bukti.qrs).toBe('lebar');
+    const blokPr = await screen.findByLabelText('pr');
+    expect(within(blokPr).getAllByTestId('skia-path')).toHaveLength(3);
+    fireEvent.press(within(blokPr).getByLabelText('pr:panjang'));
+    expect(useDeteksi.getState().bukti.pr).toBe('panjang');
+  });
+
+  it('pertanyaan sesak menampilkan ilustrasi gejala; TriToggle tetap ada', async () => {
+    await render(<WizardDeteksi />);
+    await tekan('Lanjut'); // ke gejala
+    await expect(screen.findByTestId('wizard-gejala-sesak')).resolves.toBeTruthy();
+    const blok = await screen.findByLabelText('sesak');
+    expect(within(blok).getByLabelText('Ya')).toBeTruthy();
+    expect(within(blok).getByLabelText('Tidak')).toBeTruthy();
+  });
+
+  it('mode adaptif yang menyarankan qrs menampilkan VisualLangkah EKG + kartu strip', async () => {
+    // Probe: bukti ini membuat adaptif menyarankan qrs (gain 0,509).
+    const bukti = { bpm: 'lebih_100', pr: 'panjang', pingsan: true };
+    useDeteksi.setState({
+      mode: 'lanjutan',
+      langkah: 0,
+      bukti,
+      hasil: DeteksiService.hitung(bukti),
+      adaptif: false,
+    });
+    await render(<WizardDeteksi />);
+    await tekan(ADAPTIF_TOMBOL);
+    await expect(screen.findByTestId('strip-animasi')).resolves.toBeTruthy();
+    const blok = await screen.findByLabelText('qrs');
+    expect(within(blok).getAllByTestId('skia-path')).toHaveLength(2);
+  });
+});
