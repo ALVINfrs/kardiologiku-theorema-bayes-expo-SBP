@@ -16,7 +16,7 @@ jest.mock('nativewind', () => ({
   __esModule: true,
   useColorScheme: () => ({
     colorScheme: 'light',
-    setColorScheme: (...args: Array<unknown>) => mockSetColorScheme(...args),
+    setColorScheme: (...args: unknown[]) => mockSetColorScheme(...args),
     toggleColorScheme: jest.fn(),
   }),
 }));

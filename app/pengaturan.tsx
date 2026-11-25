@@ -24,13 +24,13 @@ import {
 } from '../src/content/strings';
 import { Chip } from '../src/ui/components/Chip';
 
-const PILIHAN_TEMA: Array<{ nilai: SetelanApp['tema']; label: string }> = [
+const PILIHAN_TEMA: { nilai: SetelanApp['tema']; label: string }[] = [
   { nilai: 'sistem', label: PENGATURAN_SISTEM },
   { nilai: 'terang', label: PENGATURAN_TERANG },
   { nilai: 'gelap', label: PENGATURAN_GELAP },
 ];
 
-const PILIHAN_GERAK: Array<{ nilai: SetelanApp['reduceMotion']; label: string }> = [
+const PILIHAN_GERAK: { nilai: SetelanApp['reduceMotion']; label: string }[] = [
   { nilai: 'sistem', label: PENGATURAN_SISTEM },
   { nilai: 'penuh', label: PENGATURAN_PENUH },
   { nilai: 'kurangi', label: PENGATURAN_KURANGI },
