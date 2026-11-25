@@ -7,7 +7,12 @@
 // Karena itu semua query UI di file ini async (findBy*), dan tekan() menunggu
 // elemennya dulu. Aserti state store (getState) tetap sinkron.
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { WIZARD_MIN_SATU_JAWABAN } from '../../content/strings';
+import {
+  ADAPTIF_KELUAR,
+  ADAPTIF_SELESAI,
+  ADAPTIF_TOMBOL,
+  WIZARD_MIN_SATU_JAWABAN,
+} from '../../content/strings';
 import { KB } from '../../knowledge/seed';
 import { DeteksiService } from '../../services/deteksi';
 import { useDeteksi } from '../../store/deteksi';
@@ -39,6 +44,7 @@ describe('WizardDeteksi (T-107)', () => {
       langkah: 0,
       bukti: {},
       hasil: DeteksiService.hitung({}),
+      adaptif: false,
     });
   });
 
@@ -113,5 +119,76 @@ describe('WizardDeteksi (T-107)', () => {
     await tekan('Lanjut');
     await tekan('Lanjut');
     await expect(screen.findByText('Langkah 4 dari 4')).resolves.toBeTruthy();
+  });
+
+  it('mode adaptif: satu pertanyaan + alasan, bukan seluruh kelompok', async () => {
+    const g01 = { bpm: 'lebih_100', ritme: 'tidak_teratur', berdebar: true };
+    useDeteksi.setState({
+      mode: 'lanjutan',
+      langkah: 0,
+      bukti: g01,
+      hasil: DeteksiService.hitung(g01),
+      adaptif: false,
+    });
+    await render(<WizardDeteksi />);
+    await tekan(ADAPTIF_TOMBOL);
+    const gelombangP = KB.variabel.find((v) => v.id === 'gelombang_p')!;
+    await expect(screen.findByText(gelombangP.pertanyaan)).resolves.toBeTruthy();
+    await expect(
+      screen.findByText(/membantu membedakan Fibrilasi Atrium dan Atrial Flutter/),
+    ).resolves.toBeTruthy();
+    const bpm = KB.variabel.find((v) => v.id === 'bpm')!;
+    expect(screen.queryByText(bpm.pertanyaan)).toBeNull();
+  });
+
+  it('"Cukup, lihat hasil" di mode adaptif mengarah ke Hasil', async () => {
+    const g01 = { bpm: 'lebih_100', ritme: 'tidak_teratur', berdebar: true };
+    useDeteksi.setState({
+      mode: 'lanjutan',
+      langkah: 0,
+      bukti: g01,
+      hasil: DeteksiService.hitung(g01),
+      adaptif: false,
+    });
+    await render(<WizardDeteksi />);
+    await tekan(ADAPTIF_TOMBOL);
+    await tekan('Cukup, lihat hasil');
+    expect(mockDorong).toHaveBeenCalledWith('/hasil');
+  });
+
+  it('menjawab di mode adaptif menampilkan selesai bila sudah cukup yakin', async () => {
+    const g01 = { bpm: 'lebih_100', ritme: 'tidak_teratur', berdebar: true };
+    useDeteksi.setState({
+      mode: 'lanjutan',
+      langkah: 0,
+      bukti: g01,
+      hasil: DeteksiService.hitung(g01),
+      adaptif: false,
+    });
+    await render(<WizardDeteksi />);
+    await tekan(ADAPTIF_TOMBOL);
+    // gelombang_p = tidak_ada -> top FA 0.957 >= 0.90 -> tidak ada saran lagi.
+    fireEvent.press(
+      within(await screen.findByLabelText('gelombang_p')).getByLabelText(
+        'gelombang_p:tidak_ada',
+      ),
+    );
+    await expect(screen.findByText(ADAPTIF_SELESAI)).resolves.toBeTruthy();
+  });
+
+  it('"Lihat semua pertanyaan" keluar dari mode adaptif', async () => {
+    const g01 = { bpm: 'lebih_100', ritme: 'tidak_teratur', berdebar: true };
+    useDeteksi.setState({
+      mode: 'lanjutan',
+      langkah: 0,
+      bukti: g01,
+      hasil: DeteksiService.hitung(g01),
+      adaptif: false,
+    });
+    await render(<WizardDeteksi />);
+    await tekan(ADAPTIF_TOMBOL);
+    await tekan(ADAPTIF_KELUAR);
+    const bpm = KB.variabel.find((v) => v.id === 'bpm')!;
+    await expect(screen.findByText(bpm.pertanyaan)).resolves.toBeTruthy();
   });
 });

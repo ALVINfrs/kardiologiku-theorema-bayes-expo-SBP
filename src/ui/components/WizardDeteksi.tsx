@@ -5,6 +5,9 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
+  ADAPTIF_KELUAR,
+  ADAPTIF_SELESAI,
+  ADAPTIF_TOMBOL,
   LABEL_KELOMPOK,
   MODE_AWAM_LABEL,
   MODE_LANJUTAN_LABEL,
@@ -15,6 +18,7 @@ import {
   WIZARD_TIDAK_TAHU,
   teksLangkah,
 } from '../../content/strings';
+import { pilihBerikutnya } from '../../engine/adaptif';
 import type { Kelompok, Variabel } from '../../engine/types';
 import { KB } from '../../knowledge/seed';
 import { useDeteksi } from '../../store/deteksi';
@@ -31,8 +35,13 @@ const URUTAN_KELOMPOK: Kelompok[] = ['denyut', 'gejala', 'risiko', 'ekg'];
 
 export function WizardDeteksi() {
   const router = useRouter();
-  const { mode, langkah, bukti, setMode, setLangkah, setBukti } = useDeteksi();
+  const { mode, langkah, bukti, hasil, adaptif, setMode, setLangkah, setBukti, setAdaptif } =
+    useDeteksi();
   const [pesan, setPesan] = useState('');
+
+  // Mode adaptif: satu pertanyaan paling informatif + alasan; dihitung ulang
+  // tiap jawaban dari bukti/hasil saat ini (T-301, PRD §11.3).
+  const saran = adaptif ? pilihBerikutnya(KB, bukti, hasil, mode) : null;
 
   const kelompokAktif = mode === 'awam' ? URUTAN_KELOMPOK.slice(0, 3) : URUTAN_KELOMPOK;
   const total = kelompokAktif.length;
@@ -95,6 +104,33 @@ export function WizardDeteksi() {
     );
   };
 
+  // Mode adaptif (T-301): satu pertanyaan + alasan; bila saran null (sudah
+  // cukup yakin / tak ada variabel tersisa) tampil ADAPTIF_SELESAI.
+  if (adaptif) {
+    const v = saran?.variabelId
+      ? KB.variabel.find((x) => x.id === saran.variabelId)
+      : undefined;
+    return (
+      <View className="flex-1 bg-paper">
+        <ScrollView className="flex-1 px-4 pt-4">
+          <View className="gap-4 pb-4">
+            <SectionTitle judul={ADAPTIF_TOMBOL} />
+            <Text className="font-sans text-[15px] leading-[22px] text-ink">
+              {saran?.alasan ?? ADAPTIF_SELESAI}
+            </Text>
+            {v ? blokPertanyaan(v) : null}
+          </View>
+        </ScrollView>
+        <View className="gap-2 px-4 pb-6 pt-2">
+          <Button label={ADAPTIF_KELUAR} varian="ghost" onPress={() => setAdaptif(false)} />
+          <Button label={WIZARD_CUKUP} onPress={cukup} />
+        </View>
+        <PeluangLive />
+        <Toast pesan={pesan} terlihat={pesan !== ''} />
+      </View>
+    );
+  }
+
   return (
     <View className="flex-1 bg-paper">
       <ScrollView className="flex-1 px-4 pt-4">
@@ -119,6 +155,14 @@ export function WizardDeteksi() {
               accessibilityLabel="mode-lanjutan"
             />
           </View>
+          <Button
+            label={ADAPTIF_TOMBOL}
+            varian="secondary"
+            onPress={() => {
+              setPesan('');
+              setAdaptif(true);
+            }}
+          />
           <Stepper
             langkah={langkahAktif + 1}
             total={total}

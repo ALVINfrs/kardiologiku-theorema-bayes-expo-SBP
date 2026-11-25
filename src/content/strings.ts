@@ -35,6 +35,13 @@ export const WIZARD_LANJUT = 'Lanjut';
 export const MODE_AWAM_LABEL = 'Awam';
 export const MODE_LANJUTAN_LABEL = 'Lanjutan';
 export const WIZARD_TIDAK_TAHU = 'Tidak tahu';
+
+// Adaptif (T-301, PRD §11.3). ADAPTIF_ALASAN memakai placeholder {H1}/{H2}
+// yang diisi nama 2 hipotesis teratas oleh src/engine/adaptif.ts.
+export const ADAPTIF_TOMBOL = 'Pertanyaan pintar';
+export const ADAPTIF_ALASAN = 'Pertanyaan ini paling membantu membedakan {H1} dan {H2}.';
+export const ADAPTIF_SELESAI = 'Tidak ada pertanyaan lagi yang membantu — lihat hasil.';
+export const ADAPTIF_KELUAR = 'Lihat semua pertanyaan';
 export const teksLangkah = (n: number, total: number) => `Langkah ${n} dari ${total}`;
 
 /** Judul langkah wizard deteksi per kelompok variabel (T-107). */

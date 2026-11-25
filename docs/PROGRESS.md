@@ -43,7 +43,7 @@ Centang saat task **selesai dan DoD terpenuhi**. Format catatan: `YYYY-MM-DD, 1-
 
 ## FASE 3: Deteksi pintar
 
-- [ ] **T-301** Pertanyaan adaptif
+- [x] **T-301** Pertanyaan adaptif — SELESAI 25 Nov 2026 (commit T-301; `src/engine/adaptif.ts` + tes 9/9, `hitungGain`/`pilihBerikutnya`, berhenti top ≥ 0,90 / gain < 0,01, mode adaptif di WizardDeteksi + tombol "Pertanyaan pintar" + alasan + "Lihat semua pertanyaan"; 240 tes hijau)
 - [ ] **T-302** Bagaimana kalau?
 - [ ] **T-303** Tap Nadi
 - [ ] **T-304** Tren riwayat

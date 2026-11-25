@@ -13,17 +13,20 @@ interface StateDeteksi {
   langkah: number;
   bukti: Bukti;
   hasil: HasilDeteksi;
+  adaptif: boolean;
   setMode: (mode: Mode) => void;
   setLangkah: (n: number) => void;
   setBukti: (id: string, nilai: NilaiBukti | undefined) => void;
+  setAdaptif: (b: boolean) => void;
   reset: () => void;
 }
 
-const stateAwal = (): Pick<StateDeteksi, 'mode' | 'langkah' | 'bukti' | 'hasil'> => ({
+const stateAwal = (): Pick<StateDeteksi, 'mode' | 'langkah' | 'bukti' | 'hasil' | 'adaptif'> => ({
   mode: 'awam',
   langkah: 0,
   bukti: {},
   hasil: DeteksiService.hitung({}),
+  adaptif: false,
 });
 
 export const useDeteksi = create<StateDeteksi>()((set) => ({
@@ -45,5 +48,6 @@ export const useDeteksi = create<StateDeteksi>()((set) => ({
       else bukti[id] = nilai;
       return { bukti, hasil: DeteksiService.hitung(bukti) };
     }),
+  setAdaptif: (b) => set({ adaptif: b }),
   reset: () => set(stateAwal()),
 }));
