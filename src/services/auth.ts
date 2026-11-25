@@ -1,0 +1,244 @@
+// AuthService (T-202, PRD §6.4/§7.4): daftar/login/logout/sesi/setupAdmin
+// + pembatasan percobaan. Repository + penyimpanan sesi + penyimpanan kunci
+// diinjeksikan lewat konstruktor supaya bisa dites di Jest dengan palsu
+// (lihat src/ui/__tests__/AuthService.test.tsx). Instance produksi dibuat
+// lewat `buatAuthService()` (sekali, di-cache) — bukan saat impor modul,
+// supaya impor modul aman di Jest.
+import * as Crypto from 'expo-crypto';
+import * as SecureStore from 'expo-secure-store';
+import { z } from 'zod';
+import { buatExecutor, dapatkanDb, type SqlExecutor } from '../data/db';
+import { UserRepositorySqlite, type Pengguna, type UserRepository } from '../data/repositories/user';
+import { AUTH_ADMIN_SUDAH_ADA, AUTH_EMAIL_SUDAH_ADA, AUTH_GAGAL, AUTH_TERKUNCI } from '../content/strings';
+import { useSesi } from '../store/sesi';
+import { formatKdf, hashSandi, keHex, verifikasiSandi } from './kataSandi';
+
+/** Skema daftar: nama tak kosong, email valid, sandi ≥ 8 (PRD §7.4, T-203). */
+export const skemaDaftar = z.object({
+  nama: z.string().trim().min(1),
+  email: z.email(),
+  sandi: z.string().min(8),
+});
+
+/** Skema masuk: email valid, sandi tak kosong. */
+export const skemaMasuk = z.object({
+  email: z.email(),
+  sandi: z.string().min(1),
+});
+
+export interface PenyimpananSesi {
+  baca(): Promise<string | null>;
+  simpan(v: string): Promise<void>;
+  hapus(): Promise<void>;
+}
+
+/** Adapter SecureStore untuk sesi (kunci `sesi`, PRD §6.4). */
+export class SecureStoreSesi implements PenyimpananSesi {
+  async baca(): Promise<string | null> {
+    return SecureStore.getItemAsync('sesi');
+  }
+  async simpan(v: string): Promise<void> {
+    await SecureStore.setItemAsync('sesi', v);
+  }
+  async hapus(): Promise<void> {
+    await SecureStore.deleteItemAsync('sesi');
+  }
+}
+
+/** Penyimpanan kunci login (akhir jendela kunci, ISO) per email. */
+export interface PenyimpananKunci {
+  bacaKunci(email: string): Promise<string | null>;
+  tulisKunci(email: string, hinggaIso: string): Promise<void>;
+  hapusKunci(email: string): Promise<void>;
+}
+
+/** Implementasi kunci di tabel `app_meta` (PRD §6.4: memori + app_meta). */
+export class AppMetaKunci implements PenyimpananKunci {
+  constructor(private readonly ex: SqlExecutor) {}
+
+  async bacaKunci(email: string): Promise<string | null> {
+    const baris = await this.ex.getFirstAsync<{ value: string }>(
+      'SELECT value FROM app_meta WHERE key = ?',
+      [`kunci_login:${email}`],
+    );
+    return baris?.value ?? null;
+  }
+
+  async tulisKunci(email: string, hinggaIso: string): Promise<void> {
+    await this.ex.runAsync(
+      `INSERT INTO app_meta (key, value) VALUES (?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      [`kunci_login:${email}`, hinggaIso],
+    );
+  }
+
+  async hapusKunci(email: string): Promise<void> {
+    await this.ex.runAsync('DELETE FROM app_meta WHERE key = ?', [`kunci_login:${email}`]);
+  }
+}
+
+const MASA_SESI_MS = 30 * 24 * 60 * 60 * 1000; // 30 hari (PRD §6.4)
+const BATAS_GAGAL = 5;
+const TUNDA_KUNCI_MS = 30 * 1000; // 30 detik (PRD §6.4)
+const SALT_DUMMY = new Uint8Array(16).fill(0);
+
+interface SesiTersimpan {
+  userId: string;
+  expiresAt: string;
+}
+
+export class AuthService {
+  /** Hitungan gagal berturut-turut per email (memori, PRD §6.4). */
+  private gagal = new Map<string, number>();
+
+  constructor(
+    private readonly repo: UserRepository,
+    private readonly sesi: PenyimpananSesi,
+    private readonly kunci: PenyimpananKunci,
+  ) {}
+
+  /** Sisa detik jendela kunci untuk email (0 bila tidak terkunci). */
+  async sisaDetikKunci(email: string): Promise<number> {
+    const hingga = await this.kunci.bacaKunci(email);
+    if (!hingga) return 0;
+    const sisa = Math.ceil((Date.parse(hingga) - Date.now()) / 1000);
+    return sisa > 0 ? sisa : 0;
+  }
+
+  private async buatSalt(): Promise<Uint8Array> {
+    return Crypto.getRandomBytesAsync(16);
+  }
+
+  private async buatId(): Promise<string> {
+    return keHex(await Crypto.getRandomBytesAsync(12));
+  }
+
+  private async simpanSesi(pengguna: Pengguna): Promise<void> {
+    const sesi: SesiTersimpan = {
+      userId: pengguna.id,
+      expiresAt: new Date(Date.now() + MASA_SESI_MS).toISOString(),
+    };
+    await this.sesi.simpan(JSON.stringify(sesi));
+    useSesi.getState().aturSesi(pengguna);
+  }
+
+  private async buatPengguna(
+    nama: string,
+    email: string,
+    sandi: string,
+    role: Pengguna['role'],
+  ): Promise<Pengguna> {
+    const salt = await this.buatSalt();
+    const pengguna: Pengguna = {
+      id: await this.buatId(),
+      nama,
+      email,
+      passwordHash: await hashSandi(sandi, salt),
+      salt: keHex(salt),
+      kdf: formatKdf(),
+      role,
+      createdAt: new Date().toISOString(),
+      lastLoginAt: null,
+      disabled: false,
+    };
+    await this.repo.buat(pengguna);
+    return pengguna;
+  }
+
+  /** Daftar akun baru (role `user`) + langsung masuk. */
+  async daftar(nama: string, email: string, sandi: string): Promise<Pengguna> {
+    const input = skemaDaftar.parse({ nama, email, sandi });
+    if (await this.repo.cariBerdasarkanEmail(input.email)) {
+      throw new Error(AUTH_EMAIL_SUDAH_ADA);
+    }
+    const pengguna = await this.buatPengguna(input.nama, input.email, input.sandi, 'user');
+    await this.simpanSesi(pengguna);
+    return pengguna;
+  }
+
+  /** Buat admin pertama — hanya bila tabel `users` masih kosong. */
+  async setupAdmin(nama: string, email: string, sandi: string): Promise<Pengguna> {
+    if ((await this.repo.hitung()) > 0) throw new Error(AUTH_ADMIN_SUDAH_ADA);
+    const input = skemaDaftar.parse({ nama, email, sandi });
+    const pengguna = await this.buatPengguna(input.nama, input.email, input.sandi, 'admin');
+    await this.simpanSesi(pengguna);
+    return pengguna;
+  }
+
+  async login(email: string, sandi: string): Promise<Pengguna> {
+    const input = skemaMasuk.parse({ email, sandi });
+    if ((await this.sisaDetikKunci(input.email)) > 0) {
+      throw new Error(AUTH_TERKUNCI);
+    }
+    const pengguna = await this.repo.cariBerdasarkanEmail(input.email);
+    if (!pengguna || pengguna.disabled) {
+      // Email tak dikenal / akun nonaktif: jalankan hash dummy supaya waktu
+      // respons sama, lalu kembalikan pesan generik (tanpa bocor, T-203).
+      await hashSandi(input.sandi, SALT_DUMMY);
+      throw new Error(AUTH_GAGAL);
+    }
+    const cocok = await verifikasiSandi(input.sandi, pengguna.salt, pengguna.passwordHash);
+    if (!cocok) {
+      const jumlah = (this.gagal.get(input.email) ?? 0) + 1;
+      this.gagal.set(input.email, jumlah);
+      if (jumlah >= BATAS_GAGAL) {
+        await this.kunci.tulisKunci(
+          input.email,
+          new Date(Date.now() + TUNDA_KUNCI_MS).toISOString(),
+        );
+      }
+      throw new Error(AUTH_GAGAL);
+    }
+    this.gagal.delete(input.email);
+    await this.kunci.hapusKunci(input.email);
+    await this.repo.perbaruiLoginTerakhir(pengguna.id);
+    await this.simpanSesi(pengguna);
+    return pengguna;
+  }
+
+  async logout(): Promise<void> {
+    await this.sesi.hapus();
+    useSesi.getState().bersihkan();
+  }
+
+  /** Sesi tersimpan yang masih berlaku (null bila tidak ada/kedaluwarsa). */
+  async sesiAktif(): Promise<Pengguna | null> {
+    const mentah = await this.sesi.baca();
+    if (!mentah) return null;
+    let tersimpan: SesiTersimpan;
+    try {
+      tersimpan = JSON.parse(mentah) as SesiTersimpan;
+    } catch {
+      await this.sesi.hapus();
+      return null;
+    }
+    if (!tersimpan.userId || Date.parse(tersimpan.expiresAt) <= Date.now()) {
+      await this.sesi.hapus();
+      return null;
+    }
+    const pengguna = await this.repo.cariBerdasarkanId(tersimpan.userId);
+    if (!pengguna || pengguna.disabled) return null;
+    useSesi.getState().aturSesi(pengguna);
+    return pengguna;
+  }
+
+  /** Masuk sebagai tamu: hanya flag memori, tanpa sesi tersimpan. */
+  masukTamu(): void {
+    useSesi.getState().aturTamu();
+  }
+}
+
+let instance: AuthService | null = null;
+
+/** Instance produksi (repo SQLite + SecureStore + app_meta), dibuat sekali. */
+export async function buatAuthService(): Promise<AuthService> {
+  if (!instance) {
+    const ex = buatExecutor(await dapatkanDb());
+    instance = new AuthService(
+      new UserRepositorySqlite(ex),
+      new SecureStoreSesi(),
+      new AppMetaKunci(ex),
+    );
+  }
+  return instance;
+}

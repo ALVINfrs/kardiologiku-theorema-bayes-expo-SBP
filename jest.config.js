@@ -4,12 +4,13 @@ module.exports = {
   testMatch: ['**/src/ui/**/*.test.{ts,tsx}'],
   setupFiles: ['./jest.setup.js'],
   resolver: './jest.resolver.js',
-  // Salinan pola preset jest-expo + lucide-react-native: paket ini hanya
-  // menyediakan build ESM, jadi Jest harus mentransform-nya (kalau tidak,
-  // komponen apa pun yang memakai Chip/ikon lucide gagal dimuat di tes).
+  // Salinan pola preset jest-expo + lucide-react-native + @noble/hashes:
+  // paket-paket ini hanya menyediakan build ESM, jadi Jest harus
+  // mentransform-nya (kalau tidak, komponen apa pun yang memakai Chip/ikon
+  // lucide gagal dimuat di tes; AuthService gagal memuat pbkdf2).
   // Pola preset disalin verbatim dari jest-expo/jest-preset (58.0.15).
   transformIgnorePatterns: [
-    'node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|lucide-react-native))',
+    'node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|lucide-react-native|@noble/hashes))',
     'node_modules/react-native-reanimated/plugin/',
     'node_modules/@react-native/babel-preset/',
   ],

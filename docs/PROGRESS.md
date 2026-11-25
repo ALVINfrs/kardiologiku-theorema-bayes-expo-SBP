@@ -32,7 +32,9 @@ Centang saat task **selesai dan DoD terpenuhi**. Format catatan: `YYYY-MM-DD, 1-
 ## FASE 2: Auth dan role (lokal)
 
 - [ ] **T-201** Setup Admin dan gerbang sesi
-- [ ] **T-202** AuthService + UserRepository + hashing
+- [x] **T-202** AuthService + UserRepository + hashing — 2026-11-25, dieksekusi PERTAMA (DEC-42: T-201 butuh implementasi repo+service ini) — `kataSandi.ts` (PBKDF2-HMAC-SHA256 via @noble/hashes `pbkdf2Async`, 100.000 iterasi, dkLen 32, salt 16 byte expo-crypto, hex, `kdf` = `pbkdf2-sha256:100000:32`, banding waktu-konstan loop XOR) + `AuthService` (daftar/login/logout/sesiAktif/setupAdmin/masukTamu, sesi SecureStore 30 hari, kunci 5 gagal ⇒ 30 dtk di `app_meta`, pesan galat generik + hash dummy untuk email tak dikenal/nonaktif, `useSesi` zustand, tamu = memori saja) + `UserRepositorySqlite` (interface T-103 + `hitung`/`hapus`/`perbaruiLoginTerakhir`; cascade FK terbukti: hapus pengguna ⇒ riwayat hilang) + `PenyimpananSesi`/`SecureStoreSesi` + `PenyimpananKunci`/`AppMetaKunci` (injeksi untuk tes). Tes: kataSandi 5, userRepository 6, AuthService 10 (Jest), sesi 3. Catatan: @noble/hashes ESM-only ⇒ tambah ke allowlist `transformIgnorePatterns` jest.config.js (pola T-107); dynamic `import()` tidak jalan di Jest (tanpa `--experimental-vm-modules`) ⇒ expo-crypto di-import statis + di-mock DEC-40; import harus di ATAS `jest.mock` (lint `import/first`, pola T-111). File: src/services/{kataSandi,auth}.ts, src/services/__tests__/kataSandi.test.ts, src/data/repositories/user.ts, src/data/__tests__/userRepository.test.ts, src/store/{sesi.ts,__tests__/sesi.test.ts}, src/ui/__tests__/AuthService.test.tsx, src/content/strings.ts (AUTH_*), jest.config.js, package.json + package-lock.json (expo-crypto ~58.0.8, @noble/hashes ^2.4.0).
+
+- [ ] **T-201** Setup Admin dan gerbang sesi
 - [ ] **T-203** UI Login/Daftar/Tamu/Logout
 - [ ] **T-204** RBAC
 - [ ] **T-205** Riwayat

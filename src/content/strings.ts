@@ -104,3 +104,9 @@ export const TENTANG_JUDUL = 'Tentang';
 export const TENTANG_VERSI_KB = 'Versi KB';
 export const TENTANG_STATUS_DATA = 'Status data';
 export const TENTANG_ACUAN = 'Acuan';
+
+// Auth (T-202). AUTH_TERKUNCI memakai placeholder {detik} yang diisi UI.
+export const AUTH_GAGAL = 'Email atau kata sandi salah.';
+export const AUTH_TERKUNCI = 'Terlalu banyak percobaan. Coba lagi dalam {detik} detik.';
+export const AUTH_EMAIL_SUDAH_ADA = 'Email sudah terdaftar.';
+export const AUTH_ADMIN_SUDAH_ADA = 'Admin sudah dibuat.';
