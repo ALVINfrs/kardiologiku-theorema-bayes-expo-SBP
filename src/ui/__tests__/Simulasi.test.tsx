@@ -1,14 +1,28 @@
 // T-406: layar Simulasi — daftar 12 irama + pemutar sinkron (§12.6).
 // Jest + RNTL. R3F di-mock (Canvas → View); GLB lewat useMuatGlb yang di-spyOn.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 import { KB } from '../../knowledge/seed';
+import { buatJadwal } from '../../sim/beatSchedule';
+import { posisiImpuls } from '../../sim/konduksi';
 import { polaIrama } from '../../sim/polaStrip';
+import { iramaDariId } from '../../sim/rhythms';
 import { SIMULASI_NOTE } from '../../content/strings';
+import { usePengaturanGerak } from '../../store/pengaturan';
 import { useSimulasi } from '../../store/simulasi';
 import * as MuatGlb from '../sim/muatGlb';
 import type { GlbTermuat } from '../sim/muatGlb';
 import DaftarSimulasi from '../../../app/(tabs)/simulasi';
 import PemutarSimulasi from '../../../app/simulasi/[irama]';
+
+jest.mock('expo-haptics', () => ({
+  __esModule: true,
+  selectionAsync: jest.fn(async () => undefined),
+  impactAsync: jest.fn(async () => undefined),
+  notificationAsync: jest.fn(async () => undefined),
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
+  NotificationFeedbackType: { Error: 'error', Success: 'success', Warning: 'warning' },
+}));
 
 const mockDorong = jest.fn();
 const mockGanti = jest.fn();
@@ -120,4 +134,67 @@ describe('Simulasi (T-406)', () => {
       await expect(screen.findByText(label)).resolves.toBeTruthy();
     }
   });
+});
+
+describe('Haptic + reduceMotion (T-408)', () => {
+  beforeEach(() => {
+    jest.mocked(Haptics.impactAsync).mockClear();
+    // Reset store simulasi juga (bukan hanya pengaturan): tes sebelumnya
+    // menekan Putar (berjalan=true) — tanpa reset, tes berikut me-mount
+    // dengan berjalan=true dan label tombol jadi 'Jeda'.
+    useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
+    usePengaturanGerak.setState({ manual: null, tampilan3d: true });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
+  });
+
+  afterEach(() => {
+    usePengaturanGerak.setState({ manual: null, tampilan3d: true });
+  });
+
+  // Timer ASLI (bukan fake): RNTL waitFor + fake timers di berkas yang sama
+  // membuat findBy* tes berikut menggantung (isu RNTL #830). Jam pemutar
+  // 16 ms — VENT_START pertama FA di 160 ms, berikut di ~705 ms, jadi
+  // jendela tunggu 300 ms setelah getar pertama aman dari getar kedua.
+  it('reduceMotion: Putar tidak menjalankan jam (berjalan tetap false)', async () => {
+    usePengaturanGerak.setState({ manual: true });
+    await render(<PemutarSimulasi />);
+    await screen.findByText('Putar');
+    fireEvent.press(screen.getByText('Putar'));
+    expect(useSimulasi.getState().berjalan).toBe(false);
+  });
+
+  it('reduceMotion: impuls awal statis di posisi SA', async () => {
+    usePengaturanGerak.setState({ manual: true });
+    await render(<PemutarSimulasi />);
+    const s = buatJadwal(iramaDariId('fibrilasi_atrium'), 30000, 1);
+    const p0 = posisiImpuls(s, 0);
+    expect(p0).not.toBeNull();
+    expect(p0?.jalurId).toBe('internodal');
+    const mesh = await screen.findByTestId('impuls-3d');
+    expect(mesh.props.position).toEqual(p0 ? [p0.x, p0.y, p0.z] : [0, 0, 0]);
+  });
+
+  it('jam melewati VENT_START saat berjalan + haptic aktif → getar 1×', async () => {
+    await render(<PemutarSimulasi />);
+    await screen.findByText('Putar');
+    fireEvent.press(screen.getByText('Putar'));
+    await waitFor(() => expect(Haptics.impactAsync).toHaveBeenCalledTimes(1), {
+      timeout: 3000,
+    });
+    expect(Haptics.impactAsync).toHaveBeenCalledWith('light');
+    await new Promise((r) => setTimeout(r, 300));
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('haptic dimatikan (chip) → jam melewati VENT_START tanpa getar', async () => {
+    await render(<PemutarSimulasi />);
+    await screen.findByText('Putar');
+    fireEvent.press(screen.getByText('Haptic'));
+    expect(useSimulasi.getState().haptic).toBe(false);
+    fireEvent.press(screen.getByText('Putar'));
+    await new Promise((r) => setTimeout(r, 500));
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+  });
+
+
 });

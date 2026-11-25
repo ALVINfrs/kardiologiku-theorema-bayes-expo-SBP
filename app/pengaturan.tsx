@@ -19,6 +19,7 @@ import {
   PENGATURAN_KURANGI,
   PENGATURAN_PENUH,
   PENGATURAN_SISTEM,
+  PENGATURAN_TAMPILAN_3D,
   PENGATURAN_TEMA,
   PENGATURAN_TERANG,
 } from '../src/content/strings';
@@ -39,6 +40,7 @@ const PILIHAN_GERAK: { nilai: SetelanApp['reduceMotion']; label: string }[] = [
 export default function Pengaturan() {
   const { setColorScheme } = useColorScheme();
   const setManual = usePengaturanGerak((s) => s.setManual);
+  const setTampilan3d = usePengaturanGerak((s) => s.setTampilan3d);
   const [setelan, setSetelan] = useState<SetelanApp>(SETELAN_DEFAULT);
 
   useEffect(() => {
@@ -64,6 +66,13 @@ export default function Pengaturan() {
   const ubahHaptic = (nilai: boolean) => {
     setSetelan((s) => ({ ...s, haptic: nilai }));
     void simpanSetelan({ haptic: nilai });
+  };
+
+  // T-408: toggle 3D/2D — setelan lokal + store (dipakai HeartView) + simpan.
+  const ubahTampilan3d = (nilai: boolean) => {
+    setSetelan((s) => ({ ...s, simulasi_3d: nilai }));
+    setTampilan3d(nilai);
+    void simpanSetelan({ simulasi_3d: nilai });
   };
 
   const pilihGerak = (gerak: SetelanApp['reduceMotion']) => {
@@ -102,6 +111,17 @@ export default function Pengaturan() {
           value={setelan.haptic}
           onValueChange={ubahHaptic}
           accessibilityLabel="haptic"
+        />
+      </View>
+
+      <View className="mt-6 flex-row items-center justify-between">
+        <Text className="font-sans-bold text-[15px] leading-[22px] text-ink">
+          {PENGATURAN_TAMPILAN_3D}
+        </Text>
+        <Switch
+          value={setelan.simulasi_3d}
+          onValueChange={ubahTampilan3d}
+          accessibilityLabel="tampilan-3d"
         />
       </View>
 

@@ -34,8 +34,9 @@ describe('SetelanService (T-111)', () => {
       haptic: true,
       reduceMotion: 'sistem',
       onboardingSelesai: false,
+      simulasi_3d: true,
     });
-    expect(mockAmbil).toHaveBeenCalledTimes(4);
+    expect(mockAmbil).toHaveBeenCalledTimes(5);
   });
 
   it('baca mem-parsing nilai tersimpan', async () => {
@@ -47,6 +48,7 @@ describe('SetelanService (T-111)', () => {
             haptic: '0',
             reduce_motion: 'kurangi',
             onboarding_selesai: '1',
+            simulasi_3d: '0',
           } as Record<string, string>
         )[kunci] ?? null,
       ),
@@ -56,6 +58,7 @@ describe('SetelanService (T-111)', () => {
       haptic: false,
       reduceMotion: 'kurangi',
       onboardingSelesai: true,
+      simulasi_3d: false,
     });
   });
 
@@ -67,5 +70,8 @@ describe('SetelanService (T-111)', () => {
     expect(mockSimpan).toHaveBeenCalledWith('haptic', '0');
     expect(mockSimpan).toHaveBeenCalledWith('onboarding_selesai', '1');
     expect(mockSimpan).toHaveBeenCalledTimes(3);
+    await simpanSetelan({ simulasi_3d: false });
+    expect(mockSimpan).toHaveBeenCalledWith('simulasi_3d', '0');
+    expect(mockSimpan).toHaveBeenCalledTimes(4);
   });
 });

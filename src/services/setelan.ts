@@ -8,6 +8,8 @@ export interface SetelanApp {
   haptic: boolean;
   reduceMotion: 'sistem' | 'penuh' | 'kurangi';
   onboardingSelesai: boolean;
+  /** T-408: tampilkan simulasi jantung 3D (false = paksa 2D). */
+  simulasi_3d: boolean;
 }
 
 export const SETELAN_DEFAULT: SetelanApp = {
@@ -15,6 +17,7 @@ export const SETELAN_DEFAULT: SetelanApp = {
   haptic: true,
   reduceMotion: 'sistem',
   onboardingSelesai: false,
+  simulasi_3d: true,
 };
 
 const KUNCI: Record<keyof SetelanApp, string> = {
@@ -22,15 +25,18 @@ const KUNCI: Record<keyof SetelanApp, string> = {
   haptic: 'haptic',
   reduceMotion: 'reduce_motion',
   onboardingSelesai: 'onboarding_selesai',
+  simulasi_3d: 'simulasi_3d',
 };
 
 export async function bacaSetelan(): Promise<SetelanApp> {
-  const [tema, haptic, reduceMotion, onboardingSelesai] = await Promise.all([
-    SecureStore.getItemAsync(KUNCI.tema),
-    SecureStore.getItemAsync(KUNCI.haptic),
-    SecureStore.getItemAsync(KUNCI.reduceMotion),
-    SecureStore.getItemAsync(KUNCI.onboardingSelesai),
-  ]);
+  const [tema, haptic, reduceMotion, onboardingSelesai, simulasi3d] =
+    await Promise.all([
+      SecureStore.getItemAsync(KUNCI.tema),
+      SecureStore.getItemAsync(KUNCI.haptic),
+      SecureStore.getItemAsync(KUNCI.reduceMotion),
+      SecureStore.getItemAsync(KUNCI.onboardingSelesai),
+      SecureStore.getItemAsync(KUNCI.simulasi_3d),
+    ]);
   return {
     tema: tema === 'terang' || tema === 'gelap' ? tema : 'sistem',
     haptic: haptic === null ? true : haptic === '1',
@@ -39,6 +45,7 @@ export async function bacaSetelan(): Promise<SetelanApp> {
         ? reduceMotion
         : 'sistem',
     onboardingSelesai: onboardingSelesai === '1',
+    simulasi_3d: simulasi3d === null ? true : simulasi3d === '1',
   };
 }
 
@@ -57,6 +64,12 @@ export async function simpanSetelan(patch: Partial<SetelanApp>): Promise<void> {
     await SecureStore.setItemAsync(
       KUNCI.onboardingSelesai,
       patch.onboardingSelesai ? '1' : '0',
+    );
+  }
+  if (patch.simulasi_3d !== undefined) {
+    await SecureStore.setItemAsync(
+      KUNCI.simulasi_3d,
+      patch.simulasi_3d ? '1' : '0',
     );
   }
 }

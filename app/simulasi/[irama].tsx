@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import { useSharedValue } from 'react-native-reanimated';
 import { KB } from '../../src/knowledge/seed';
-import { buatJadwal } from '../../src/sim/beatSchedule';
+import { buatJadwal, type BeatSchedule } from '../../src/sim/beatSchedule';
 import { iramaDariId, modeDariIrama } from '../../src/sim/rhythms';
 import {
   NAMA_BAGIAN_JANTUNG,
@@ -35,6 +36,7 @@ import { useSimulasi, type KecepatanSimulasi } from '../../src/store/simulasi';
 import type { LabelStrip } from '../../src/ui/sim/EkgStrip';
 import { EkgStrip } from '../../src/ui/sim/EkgStrip';
 import { HeartView } from '../../src/ui/sim/HeartView';
+import { useReduceMotion } from '../../src/ui/useReduceMotion';
 import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
 import { Chip } from '../../src/ui/components/Chip';
@@ -48,6 +50,18 @@ function formatKecepatan(k: KecepatanSimulasi): string {
   return `${String(k).replace('.', ',')}x`;
 }
 
+// T-408: apakah satu tick jam melewati VENT_START (detak ventrikel)?
+// Langkah ≤16 ms ⇒ paling banyak satu VENT_START per tick; baru bisa
+// < lama saat putaran 30 dtk (DURASI_MS).
+function ventTerlewati(schedule: BeatSchedule, lama: number, baru: number): boolean {
+  return schedule.events.some(
+    (e) =>
+      e.kind === 'VENT_START' &&
+      ((baru >= lama && e.tMs > lama && e.tMs <= baru) ||
+        (baru < lama && (e.tMs > lama || e.tMs <= baru))),
+  );
+}
+
 export default function Layar() {
   const { irama } = useLocalSearchParams<{ irama: string }>();
   const { replace } = useRouter();
@@ -59,6 +73,7 @@ export default function Layar() {
   const setBerjalan = useSimulasi((s) => s.setBerjalan);
   const setKecepatan = useSimulasi((s) => s.setKecepatan);
   const setHaptic = useSimulasi((s) => s.setHaptic);
+  const reduceMotion = useReduceMotion();
   const { width } = useWindowDimensions();
   const lebarStrip = Math.min(320, width - 48);
 
@@ -77,6 +92,16 @@ export default function Layar() {
     const tMs = waktu.value;
     const berikut = jadwal.events.find((e) => e.kind === 'VENT_START' && e.tMs > tMs);
     waktu.value = berikut ? berikut.tMs : 0;
+  };
+
+  // T-408: langkah manual = lompat ke detak berikut + paksa render ulang.
+  // Counter nilainya tidak dibaca — di bawah reduceMotion, tick 2D mati,
+  // interval EkgStrip mati, frameloop 3D 'demand', jadi tanpa render ulang
+  // pemutar, lompatan jam tidak terlihat di mana pun.
+  const [, setLangkah] = useState(0);
+  const langkahManual = (): void => {
+    langkahDetak();
+    setLangkah((n) => n + 1);
   };
 
   const [tampilkanJalur, setTampilkanJalur] = useState(true);
@@ -100,15 +125,22 @@ export default function Layar() {
   }, [id, setBerjalan]);
   /* eslint-enable react-hooks/exhaustive-deps */
 
-  // Jam pemutar: interval 16 ms; diam saat jeda.
+  // Jam pemutar: interval 16 ms; diam saat jeda atau reduceMotion (T-408).
+  // Tiap tick yang melewati VENT_START memberi getar ringan bila chip
+  // Haptic aktif.
   /* eslint-disable react-hooks/exhaustive-deps -- waktu SharedValue (lihat atas); interval membaca kecepatan dari deps */
   useEffect(() => {
-    if (!berjalan) return undefined;
+    if (!berjalan || reduceMotion) return undefined;
     const timer = setInterval(() => {
-      waktu.value = (waktu.value + INTERVAL_MS * kecepatan) % DURASI_MS;
+      const lama = waktu.value;
+      const baru = (lama + INTERVAL_MS * kecepatan) % DURASI_MS;
+      if (haptic && ventTerlewati(jadwal, lama, baru)) {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+      waktu.value = baru;
     }, INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [berjalan, kecepatan]);
+  }, [berjalan, kecepatan, reduceMotion, haptic]);
   /* eslint-enable react-hooks/exhaustive-deps */
 
   // Id tidak dikenal → kembali ke daftar.
@@ -160,9 +192,15 @@ export default function Layar() {
         <View className="gap-3">
           <Button
             label={berjalan ? SIMULASI_JEDA : SIMULASI_PUTAR}
-            onPress={() => setBerjalan(!berjalan)}
+            onPress={() => {
+              if (reduceMotion) {
+                langkahManual();
+              } else {
+                setBerjalan(!berjalan);
+              }
+            }}
           />
-          <Button label={SIMULASI_DETAK_BERIKUT} varian="secondary" onPress={langkahDetak} />
+          <Button label={SIMULASI_DETAK_BERIKUT} varian="secondary" onPress={langkahManual} />
           <View className="flex-row flex-wrap gap-2">
             <Text className="w-full font-sans-medium text-[14px] leading-[20px] text-ink">
               {SIMULASI_KECEPATAN}

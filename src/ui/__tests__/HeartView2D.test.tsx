@@ -4,6 +4,7 @@ import { iramaDariId } from '../../sim/rhythms';
 import type { BeatSchedule } from '../../sim/beatSchedule';
 import { NODE_AV } from '../../sim/heartGeometry';
 import { HeartView2D } from '../sim/HeartView2D';
+import { usePengaturanGerak } from '../../store/pengaturan';
 
 function jadwal(id: string): BeatSchedule {
   return buatJadwal(iramaDariId(id), 10000, 1);
@@ -176,5 +177,44 @@ describe('Mode khusus 2D (T-407)', () => {
       />,
     );
     expect(screen.queryByTestId('impuls-terblokir')).toBeNull();
+  });
+});
+
+describe('reduceMotion statis (T-408)', () => {
+  beforeEach(() => {
+    usePengaturanGerak.setState({ manual: true });
+  });
+
+  afterEach(() => {
+    usePengaturanGerak.setState({ manual: null });
+  });
+
+  it('impuls tidak bergerak walau jam berjalan (tick mati)', async () => {
+    const getTime = jest
+      .fn()
+      .mockReturnValueOnce(0.1)
+      .mockReturnValueOnce(0.5)
+      .mockReturnValue(0.9);
+    await render(
+      <HeartView2D
+        schedule={jadwal('normal')}
+        getTime={getTime}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+    const impuls = await screen.findByTestId('impuls-2d');
+    // t=0,1 dtk: di jendela AV (AV_ENTER 60 → AV_EXIT 140) ⇒ impuls di nodus AV.
+    expect(impuls.props.cx).toBe(-22);
+    expect(impuls.props.cy).toBe(-18);
+    const cxAwal = impuls.props.cx;
+    const cyAwal = impuls.props.cy;
+    // Timer asli (bukan fake — lihat catatan di Simulasi.test.tsx): tick
+    // 50 ms akan memanggil getTime ~10× dalam 500 ms bila ia jalan.
+    await new Promise((r) => setTimeout(r, 500));
+    expect(screen.getByTestId('impuls-2d').props.cx).toBe(cxAwal);
+    expect(screen.getByTestId('impuls-2d').props.cy).toBe(cyAwal);
+    expect(getTime).toHaveBeenCalledTimes(1);
   });
 });

@@ -6,6 +6,7 @@ import { buatJadwal } from '../../sim/beatSchedule';
 import { iramaDariId } from '../../sim/rhythms';
 import * as HeartView3DModule from '../sim/HeartView3D';
 import { HeartView } from '../sim/HeartView';
+import { usePengaturanGerak } from '../../store/pengaturan';
 
 jest.mock('@react-three/fiber/native', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- require di dalam factory mock
@@ -31,8 +32,13 @@ function jadwalNormal() {
 }
 
 describe('HeartView (T-405)', () => {
+  beforeEach(() => {
+    usePengaturanGerak.setState({ tampilan3d: true });
+  });
+
   afterEach(() => {
     jest.restoreAllMocks();
+    usePengaturanGerak.setState({ tampilan3d: true });
   });
 
   it('USE_3D true + fps oke → render HeartView3D', async () => {
@@ -84,6 +90,24 @@ describe('HeartView (T-405)', () => {
     );
     expect(await screen.findByTestId('heart-view-3d')).toBeTruthy();
     fireEvent.press(screen.getByTestId('picu-fps-rendah'));
+    expect(await screen.findByTestId('heart-view-2d')).toBeTruthy();
+    expect(screen.queryByTestId('heart-view-3d')).toBeNull();
+  });
+
+  it('simulasi_3d false → render HeartView2D walau USE_3D true (T-408)', async () => {
+    jest.spyOn(HeartView3DModule, 'HeartView3D').mockImplementation(() => (
+      <View testID="heart-view-3d" />
+    ));
+    usePengaturanGerak.setState({ tampilan3d: false });
+    await render(
+      <HeartView
+        schedule={jadwalNormal()}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel
+        tembusPandang
+      />,
+    );
     expect(await screen.findByTestId('heart-view-2d')).toBeTruthy();
     expect(screen.queryByTestId('heart-view-3d')).toBeNull();
   });

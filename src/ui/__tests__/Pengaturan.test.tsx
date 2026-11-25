@@ -28,6 +28,7 @@ const mockBaca = jest
     haptic: true,
     reduceMotion: 'sistem',
     onboardingSelesai: true,
+    simulasi_3d: true,
   });
 const mockSimpan = jest
   .spyOn(setelan, 'simpanSetelan')
@@ -38,7 +39,7 @@ describe('Pengaturan (T-111)', () => {
     mockBaca.mockClear();
     mockSimpan.mockClear();
     mockSetColorScheme.mockClear();
-    usePengaturanGerak.setState({ manual: null });
+    usePengaturanGerak.setState({ manual: null, tampilan3d: true });
   });
 
   it('tiga pilihan tema tampil', async () => {
@@ -75,5 +76,16 @@ describe('Pengaturan (T-111)', () => {
       expect(mockSimpan).toHaveBeenCalledWith({ reduceMotion: 'kurangi' }),
     );
     expect(usePengaturanGerak.getState().manual).toBe(true);
+  });
+
+  it('toggle Tampilan 3D menyimpan nilai baru + mengubah store (T-408)', async () => {
+    await render(<Pengaturan />);
+    const saklar = screen.getByLabelText('tampilan-3d');
+    expect(saklar.props.value).toBe(true);
+    fireEvent(saklar, 'valueChange', false);
+    await waitFor(() =>
+      expect(mockSimpan).toHaveBeenCalledWith({ simulasi_3d: false }),
+    );
+    expect(usePengaturanGerak.getState().tampilan3d).toBe(false);
   });
 });

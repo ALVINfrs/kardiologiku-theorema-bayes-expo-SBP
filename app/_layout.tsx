@@ -47,6 +47,7 @@ export default function RootLayout() {
         .setManual(
           s.reduceMotion === 'sistem' ? null : s.reduceMotion === 'kurangi',
         );
+      usePengaturanGerak.getState().setTampilan3d(s.simulasi_3d);
       setColorScheme(
         s.tema === 'terang' ? 'light' : s.tema === 'gelap' ? 'dark' : 'system',
       );

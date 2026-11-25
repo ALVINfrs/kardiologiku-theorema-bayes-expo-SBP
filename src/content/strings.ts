@@ -253,6 +253,7 @@ export const PENGATURAN_TERANG = 'Terang';
 export const PENGATURAN_GELAP = 'Gelap';
 export const PENGATURAN_PENUH = 'Penuh';
 export const PENGATURAN_KURANGI = 'Kurangi';
+export const PENGATURAN_TAMPILAN_3D = 'Tampilan 3D';
 
 // Tentang (T-111).
 export const TENTANG_JUDUL = 'Tentang';
