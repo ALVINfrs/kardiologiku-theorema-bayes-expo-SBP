@@ -14,6 +14,31 @@ export const BANNER_DATA_ESTIMASI =
 
 export const SIMULASI_NOTE = 'Simulasi edukasi dari rumus, bukan EKG pasien.';
 
+// Simulasi 3D (T-405/T-406): kontrol pemutar + nama bagian jantung.
+export const SIMULASI_IKUTI_IMPULS = 'Ikuti impuls';
+export const SIMULASI_RESET_KAMERA = 'Reset kamera';
+export const SIMULASI_PEMBULUH = 'Pembuluh';
+export const SIMULASI_JALUR = 'Jalur listrik';
+export const SIMULASI_POTONGAN = 'Katup & dinding';
+export const SIMULASI_REALISTIS = 'Realistis';
+export const SIMULASI_KONDUKSI = 'Konduksi';
+export const SIMULASI_ZOOM_MASUK = 'Perbesar';
+export const SIMULASI_ZOOM_KELUAR = 'Perkecil';
+export const SIMULASI_MEMUAT = 'Memuat jantung 3D…';
+
+export const NAMA_BAGIAN_JANTUNG: Record<string, string> = {
+  ventricle_l: 'Ventrikel kiri',
+  ventricle_r: 'Ventrikel kanan',
+  atrium_l: 'Atrium kiri',
+  atrium_r: 'Atrium kanan',
+  septum: 'Septum interventrikular',
+  katup_mitral: 'Katup mitral',
+  katup_trikuspid: 'Katup trikuspid',
+  katup_aorta: 'Katup aorta',
+  katup_pulmonal: 'Katup pulmonal',
+  otot_papilaris: 'Otot papilaris',
+};
+
 export const EMERGENCY_BUTTON = 'Darurat: hubungi 119/112';
 
 export const TAP_NADI_NOTE =

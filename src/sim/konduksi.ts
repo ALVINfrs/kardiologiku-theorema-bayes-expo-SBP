@@ -20,6 +20,60 @@ export interface PosisiImpuls {
   jalurId: string; // id JALUR, atau 'loop_flutter' / 'loop_af' / 'fokus_ektopik'
 }
 
+// Bilik menyala mengikuti jendela event (dipakai HeartView 2D + 3D):
+// atrium ATRIA_START..AV_EXIT (atau BLOCKED pada detak terblokir),
+// ventrikel VENT_START..VENT_END.
+export function bagianAktif(
+  schedule: BeatSchedule,
+  tMs: number,
+): { atrium: boolean; ventrikel: boolean } {
+  let atriaStart: number | undefined;
+  let ventStart: number | undefined;
+  for (const e of schedule.events) {
+    if (e.tMs > tMs) continue;
+    if (e.kind === 'ATRIA_START' && (atriaStart === undefined || e.tMs > atriaStart)) {
+      atriaStart = e.tMs;
+    }
+    if (e.kind === 'VENT_START' && (ventStart === undefined || e.tMs > ventStart)) {
+      ventStart = e.tMs;
+    }
+  }
+  // Batas = event penutup pertama SETELAH awal (bisa di masa depan dari tMs).
+  let batasAtrium: number | undefined;
+  if (atriaStart !== undefined) {
+    for (const e of schedule.events) {
+      if (
+        (e.kind === 'AV_EXIT' || e.kind === 'BLOCKED') &&
+        e.tMs > atriaStart &&
+        (batasAtrium === undefined || e.tMs < batasAtrium)
+      ) {
+        batasAtrium = e.tMs;
+      }
+    }
+    batasAtrium ??= atriaStart + 140;
+  }
+  let ventEnd: number | undefined;
+  if (ventStart !== undefined) {
+    for (const e of schedule.events) {
+      if (e.kind === 'VENT_END' && e.tMs > ventStart && (ventEnd === undefined || e.tMs < ventEnd)) {
+        ventEnd = e.tMs;
+      }
+    }
+  }
+  return {
+    atrium:
+      atriaStart !== undefined &&
+      batasAtrium !== undefined &&
+      tMs >= atriaStart &&
+      tMs <= batasAtrium,
+    ventrikel:
+      ventStart !== undefined &&
+      ventEnd !== undefined &&
+      tMs >= ventStart &&
+      tMs <= ventEnd,
+  };
+}
+
 function posisi(p: Titik3, jalurId: string): PosisiImpuls {
   return { x: p[0], y: p[1], z: p[2], jalurId };
 }

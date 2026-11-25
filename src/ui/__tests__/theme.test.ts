@@ -72,6 +72,7 @@ describe('theme.ts — satu-satunya sumber hex (DESIGN §3, §15.1)', () => {
     expect(warnaSimulasi.nodeGlow).toBe('#FFC857');
     expect(warnaSimulasi.vesselArt).toBe('#B85C5C');
     expect(warnaSimulasi.vesselVen).toBe('#6C8EBF');
+    expect(warnaSimulasi.vesselCor).toBe('#7E2A20');
   });
 
   it('tidak ada hex di luar theme.ts (src/ dan app/)', () => {

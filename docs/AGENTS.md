@@ -94,6 +94,8 @@ npx expo start      # jalankan di Expo Go / dev build
 ```
 Jangan mem-pin versi manual yang menabrak SDK Expo (Reanimated/worklets/Gesture Handler ikut bundel SDK). NativeWind pakai **4.2.x + Tailwind v3**, bukan v5. Jangan menambah library di luar daftar PRD §6.3 tanpa catatan di `DECISIONS.md` (alasan + alternatif).
 
+**Catatan lingkungan (VM ini, 25 Nov 2026):** `chown` ke gid lain dilarang di user namespace ini — `write-file-atomic` (dipakai cache transform Jest) gagal `EPERM` saat menulis ulang entri cache yang sudah ada di direktori setgid (`TMPDIR` = `~/workspace/.tmp`, grup `nogroup`). Gejala: banyak suite Jest gagal jalan sekaligus dengan `failed to cache transform results ... EPERM ... chown`, padahal tesnya sendiri hijau. Perbaikan: jalankan `npx jest src/ui --runInBand` sekali (tulis seri, tanpa balapan antar-worker) sampai cache hangat; sesudah itu `npm test` paralel hijau lagi. Jangan hapus direktori cache (`jest_0`) saat ini terjadi — itu memperparah (semua entri jadi tulis-ulang).
+
 ## 7. Aturan keras (melanggar = task dianggap gagal)
 **Medis dan keselamatan**
 - Jangan pernah menulis kata "diagnosis pasti" di UI. Pakai "deteksi dini", "kemungkinan", "estimasi".

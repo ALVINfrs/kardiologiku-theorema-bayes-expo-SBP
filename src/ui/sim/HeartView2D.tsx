@@ -14,7 +14,7 @@ import {
   PEMBULUH,
 } from '../../sim/heartGeometry';
 import type { BagianJantung, Titik3 } from '../../sim/heartGeometry';
-import { posisiImpuls } from '../../sim/konduksi';
+import { bagianAktif, posisiImpuls } from '../../sim/konduksi';
 import type { ModeSimulasi } from '../../sim/rhythms';
 import { useTema } from '../useTema';
 import { warnaSimulasi } from '../theme';
@@ -29,59 +29,6 @@ function proyeksi(p: Titik3): { x: number; y: number } {
 
 function bulatkan1(n: number): number {
   return Math.round(n * 10) / 10;
-}
-
-// Bilik menyala mengikuti jendela event: atrium ATRIA_START..AV_EXIT
-// (atau BLOCKED pada detak terblokir), ventrikel VENT_START..VENT_END.
-function bagianAktif(
-  schedule: BeatSchedule,
-  tMs: number,
-): { atrium: boolean; ventrikel: boolean } {
-  let atriaStart: number | undefined;
-  let ventStart: number | undefined;
-  for (const e of schedule.events) {
-    if (e.tMs > tMs) continue;
-    if (e.kind === 'ATRIA_START' && (atriaStart === undefined || e.tMs > atriaStart)) {
-      atriaStart = e.tMs;
-    }
-    if (e.kind === 'VENT_START' && (ventStart === undefined || e.tMs > ventStart)) {
-      ventStart = e.tMs;
-    }
-  }
-  // Batas = event penutup pertama SETELAH awal (bisa di masa depan dari tMs).
-  let batasAtrium: number | undefined;
-  if (atriaStart !== undefined) {
-    for (const e of schedule.events) {
-      if (
-        (e.kind === 'AV_EXIT' || e.kind === 'BLOCKED') &&
-        e.tMs > atriaStart &&
-        (batasAtrium === undefined || e.tMs < batasAtrium)
-      ) {
-        batasAtrium = e.tMs;
-      }
-    }
-    batasAtrium ??= atriaStart + 140;
-  }
-  let ventEnd: number | undefined;
-  if (ventStart !== undefined) {
-    for (const e of schedule.events) {
-      if (e.kind === 'VENT_END' && e.tMs > ventStart && (ventEnd === undefined || e.tMs < ventEnd)) {
-        ventEnd = e.tMs;
-      }
-    }
-  }
-  return {
-    atrium:
-      atriaStart !== undefined &&
-      batasAtrium !== undefined &&
-      tMs >= atriaStart &&
-      tMs <= batasAtrium,
-    ventrikel:
-      ventStart !== undefined &&
-      ventEnd !== undefined &&
-      tMs >= ventStart &&
-      tMs <= ventEnd,
-  };
 }
 
 export function HeartView2D({

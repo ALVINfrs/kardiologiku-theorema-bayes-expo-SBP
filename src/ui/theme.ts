@@ -92,6 +92,7 @@ export interface WarnaSimulasi {
   ectopic: string;
   vesselArt: string; // DESIGN §9 — pembuluh arteri
   vesselVen: string; // DESIGN §9 — pembuluh vena
+  vesselCor: string; // koroner merah gelap (palet mockup, T-405)
 }
 
 export const warnaSimulasi: WarnaSimulasi = {
@@ -103,6 +104,7 @@ export const warnaSimulasi: WarnaSimulasi = {
   ectopic: '#C4B5FD',
   vesselArt: '#B85C5C',
   vesselVen: '#6C8EBF',
+  vesselCor: '#7E2A20',
 };
 
 export type Keparahan = 'rendah' | 'sedang' | 'tinggi' | 'darurat';

@@ -1,0 +1,90 @@
+// HeartView (T-405): pemilih 3D/2D — USE_3D, fps rendah → 2D.
+// HeartView3D di-spyOn agar tes bisa memicu onFpsRendah tanpa useFrame.
+import { Pressable, View } from 'react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { buatJadwal } from '../../sim/beatSchedule';
+import { iramaDariId } from '../../sim/rhythms';
+import * as HeartView3DModule from '../sim/HeartView3D';
+import { HeartView } from '../sim/HeartView';
+
+jest.mock('@react-three/fiber/native', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- require di dalam factory mock
+  const React = require('react');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- require di dalam factory mock
+  const { View: RNView } = require('react-native');
+  return {
+    Canvas: ({ children, testID }: { children?: unknown; testID?: string }) => (
+      <RNView testID={testID ?? 'r3f-canvas'}>{children as never}</RNView>
+    ),
+    useFrame: () => {},
+    useThree: () => ({
+      camera: { position: { x: 0, y: 0.28, z: 7.6 }, lookAt: () => {} },
+      size: { width: 320, height: 320 },
+      viewport: { width: 1, height: 1 },
+      gl: { setPixelRatio: () => {} },
+    }),
+  };
+});
+
+function jadwalNormal() {
+  return buatJadwal(iramaDariId('normal'), 10000, 1);
+}
+
+describe('HeartView (T-405)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('USE_3D true + fps oke → render HeartView3D', async () => {
+    jest.spyOn(HeartView3DModule, 'HeartView3D').mockImplementation(() => (
+      <View testID="heart-view-3d" />
+    ));
+    await render(
+      <HeartView
+        schedule={jadwalNormal()}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel
+        tembusPandang
+      />,
+    );
+    expect(await screen.findByTestId('heart-view-3d')).toBeTruthy();
+  });
+
+  it('pakai3d=false → render HeartView2D', async () => {
+    await render(
+      <HeartView
+        schedule={jadwalNormal()}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel
+        tembusPandang
+        pakai3d={false}
+      />,
+    );
+    expect(await screen.findByTestId('heart-view-2d')).toBeTruthy();
+  });
+
+  it('onFpsRendah dipanggil → beralih ke 2D', async () => {
+    jest.spyOn(HeartView3DModule, 'HeartView3D').mockImplementation((props: {
+      onFpsRendah?: () => void;
+    }) => (
+      <View testID="heart-view-3d">
+        <Pressable testID="picu-fps-rendah" onPress={() => props.onFpsRendah?.()} />
+      </View>
+    ));
+    await render(
+      <HeartView
+        schedule={jadwalNormal()}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel
+        tembusPandang
+      />,
+    );
+    expect(await screen.findByTestId('heart-view-3d')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('picu-fps-rendah'));
+    expect(await screen.findByTestId('heart-view-2d')).toBeTruthy();
+    expect(screen.queryByTestId('heart-view-3d')).toBeNull();
+  });
+});
