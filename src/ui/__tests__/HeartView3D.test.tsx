@@ -230,3 +230,84 @@ describe('HeartView3D (T-405)', () => {
     expect(screen.queryByTestId('canvas-3d')).toBeNull();
   });
 });
+
+describe('Mode khusus (T-407)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  async function renderMode(
+    id: string,
+    mode: 'normal' | 'wpw' | 'avrt' | 'af' | 'flutter' | 'pvc' | 'vt' | 'blok',
+    getTime: () => number,
+    durasiMs = 10000,
+  ) {
+    mockMuat(DATA_PALSU);
+    await render(
+      <HeartView3D
+        schedule={buatJadwal(iramaDariId(id), durasiMs, 1)}
+        getTime={getTime}
+        mode={mode}
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+  }
+
+  it('wpw: jalur Kent ada + delta ventrikel kiri visible di jendela delta, tidak di luar', async () => {
+    const s = jadwal('wpw');
+    const akses = s.events.find((e) => e.kind === 'ACCESSORY_START');
+    const vent = s.events.find((e) => e.kind === 'VENT_START' && e.tMs >= (akses?.tMs ?? 0));
+    expect(akses).toBeDefined();
+    expect(vent).toBeDefined();
+    await renderMode('wpw', 'wpw', () => ((akses?.tMs ?? 0) + 10) / 1000);
+    expect(await screen.findByTestId('jalur-accessory_kent')).toBeTruthy();
+    expect(screen.getByTestId('ventricle_l-delta').props.visible).toBe(true);
+
+    await renderMode('wpw', 'wpw', () => ((vent?.tMs ?? 0) + 300) / 1000);
+    expect(screen.getByTestId('ventricle_l-delta').props.visible).toBe(false);
+  });
+
+  it('avrt: loop AVRT terlihat', async () => {
+    await renderMode('svt', 'avrt', () => 0.1);
+    expect(await screen.findByTestId('loop-avrt')).toBeTruthy();
+  });
+
+  it('af: 3 partikel wavelet di atrium', async () => {
+    await renderMode('fibrilasi_atrium', 'af', () => 0.1);
+    expect((await screen.findAllByTestId('fib-wavelet')).length).toBe(3);
+  });
+
+  it('flutter: loop flutter terlihat', async () => {
+    await renderMode('atrial_flutter', 'flutter', () => 0.1);
+    expect(await screen.findByTestId('loop-flutter')).toBeTruthy();
+  });
+
+  it('pvc: penanda ektopik visible di jendela ektopik, tidak di luar', async () => {
+    const s = buatJadwal(iramaDariId('pvc'), 30000, 1);
+    const ekto = s.events.find((e) => e.kind === 'ECTOPIC_FIRE');
+    const ventEnd = s.events.find((e) => e.kind === 'VENT_END' && e.tMs > (ekto?.tMs ?? 0));
+    expect(ekto).toBeDefined();
+    expect(ventEnd).toBeDefined();
+    await renderMode('pvc', 'pvc', () => ((ekto?.tMs ?? 0) + 5) / 1000, 30000);
+    expect(screen.getByTestId('fokus-ektopik').props.visible).toBe(true);
+
+    await renderMode('pvc', 'pvc', () => ((ventEnd?.tMs ?? 0) + 50) / 1000, 30000);
+    expect(screen.getByTestId('fokus-ektopik').props.visible).toBe(false);
+  });
+
+  it('blok: impuls berhenti di nodus AV — visible di jendela terblokir, tidak di luar', async () => {
+    const s = jadwal('blok_av');
+    const blok = s.events.find((e) => e.kind === 'BLOCKED');
+    const atriaBerikut = s.events.find(
+      (e) => e.kind === 'ATRIA_START' && e.tMs > (blok?.tMs ?? 0),
+    );
+    expect(blok).toBeDefined();
+    expect(atriaBerikut).toBeDefined();
+    await renderMode('blok_av', 'blok', () => ((blok?.tMs ?? 0) + 10) / 1000);
+    expect(screen.getByTestId('impuls-terblokir').props.visible).toBe(true);
+
+    await renderMode('blok_av', 'blok', () => ((atriaBerikut?.tMs ?? 0) + 10) / 1000);
+    expect(screen.getByTestId('impuls-terblokir').props.visible).toBe(false);
+  });
+});

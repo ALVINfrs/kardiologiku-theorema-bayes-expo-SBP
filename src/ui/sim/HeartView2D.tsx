@@ -8,13 +8,23 @@ import { Circle, Ellipse, Line, Polyline, Svg, Text } from 'react-native-svg';
 import type { BeatSchedule } from '../../sim/beatSchedule';
 import {
   BAGIAN,
+  FOKUS_EKTOPIK,
   JALUR,
+  LOOP_AVRT,
   NODE_AV,
   NODE_SA,
   PEMBULUH,
+  titikLoopFlutter,
 } from '../../sim/heartGeometry';
 import type { BagianJantung, Titik3 } from '../../sim/heartGeometry';
-import { bagianAktif, posisiImpuls } from '../../sim/konduksi';
+import {
+  bagianAktif,
+  jendelaDelta,
+  jendelaEktopik,
+  jendelaTerblokir,
+  posisiImpuls,
+  posisiWaveletAf,
+} from '../../sim/konduksi';
 import type { ModeSimulasi } from '../../sim/rhythms';
 import { useTema } from '../useTema';
 import { warnaSimulasi } from '../theme';
@@ -63,6 +73,18 @@ export function HeartView2D({
   const aktif = bagianAktif(schedule, tMs);
   const impuls = posisiImpuls(schedule, tMs);
   const tampilKent = mode === 'wpw' || mode === 'avrt';
+  // Visual mode khusus (T-407): render ulang tiap tick 50 ms, jadi
+  // render-kondisional pada getTime() sudah benar di sini.
+  const deltaAktif = mode === 'wpw' && jendelaDelta(schedule, tMs);
+  const ektopikAktif = (mode === 'pvc' || mode === 'vt') && jendelaEktopik(schedule, tMs);
+  const blokAktif = mode === 'blok' && jendelaTerblokir(schedule, tMs);
+  const waveletAf = mode === 'af' ? posisiWaveletAf(schedule) : [];
+  const kentJalur = JALUR.find((j) => j.id === 'accessory_kent');
+  const kentMasuk: Titik3 = kentJalur
+    ? kentJalur.titik[kentJalur.titik.length - 1]
+    : FOKUS_EKTOPIK;
+  const titikFlutter: Titik3[] = [];
+  for (let i = 0; i < 16; i++) titikFlutter.push(titikLoopFlutter((2 * Math.PI * i) / 16));
 
   const labelSa = proyeksi(NODE_SA);
   const labelAv = proyeksi(NODE_AV);
@@ -176,6 +198,77 @@ export function HeartView2D({
           cy={bulatkan1(-impuls.y * SKALA)}
           r={5}
           fill={warnaSimulasi.impulse}
+        />
+      )}
+      {/* Visual mode khusus (T-407, §12.5). */}
+      {mode === 'avrt' && (
+        <Polyline
+          testID="loop-avrt"
+          points={LOOP_AVRT.map((t) => {
+            const q = proyeksi(t);
+            return `${bulatkan1(q.x)},${bulatkan1(q.y)}`;
+          }).join(' ')}
+          stroke={warna.conductionIdle}
+          strokeWidth={3}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+      )}
+      {mode === 'flutter' && (
+        <Polyline
+          testID="loop-flutter"
+          points={titikFlutter
+            .map((t) => {
+              const q = proyeksi(t);
+              return `${bulatkan1(q.x)},${bulatkan1(q.y)}`;
+            })
+            .join(' ')}
+          stroke={warna.conductionIdle}
+          strokeWidth={3}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+      )}
+      {waveletAf.map((p, i) => {
+        const q = proyeksi(p);
+        return (
+          <Circle
+            key={`wavelet-${i}`}
+            testID="fib-wavelet"
+            cx={bulatkan1(q.x)}
+            cy={bulatkan1(q.y)}
+            r={4}
+            fill={warnaSimulasi.impulse}
+          />
+        );
+      })}
+      {deltaAktif && (
+        <Circle
+          testID="ventricle_l-delta"
+          cx={bulatkan1(proyeksi(kentMasuk).x)}
+          cy={bulatkan1(proyeksi(kentMasuk).y)}
+          r={9}
+          fill={warnaSimulasi.accessory}
+        />
+      )}
+      {ektopikAktif && (
+        <Circle
+          testID="fokus-ektopik"
+          cx={bulatkan1(proyeksi(FOKUS_EKTOPIK).x)}
+          cy={bulatkan1(proyeksi(FOKUS_EKTOPIK).y)}
+          r={7}
+          fill={warnaSimulasi.ectopic}
+        />
+      )}
+      {blokAktif && (
+        <Circle
+          testID="impuls-terblokir"
+          cx={bulatkan1(labelAv.x)}
+          cy={bulatkan1(labelAv.y)}
+          r={6}
+          fill={warna.trace}
         />
       )}
       {tampilkanLabel && (

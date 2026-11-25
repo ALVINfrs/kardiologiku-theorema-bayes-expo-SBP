@@ -78,6 +78,43 @@ function posisi(p: Titik3, jalurId: string): PosisiImpuls {
   return { x: p[0], y: p[1], z: p[2], jalurId };
 }
 
+// Jendela mode khusus (T-407, dipakai HeartView 3D + 2D). Pola yang sama
+// seperti bagianAktif: cari awal TERAKHIR ≤ tMs, lalu batas pertamanya.
+// Delta WPW: dari ACCESSORY_START sampai VENT_START detak itu.
+export function jendelaDelta(schedule: BeatSchedule, tMs: number): boolean {
+  let mulai: number | undefined;
+  for (const e of schedule.events) {
+    if (e.kind === 'ACCESSORY_START' && e.tMs <= tMs) mulai = e.tMs;
+  }
+  if (mulai === undefined) return false;
+  const vent = schedule.events.find((v) => v.kind === 'VENT_START' && v.tMs >= mulai);
+  return vent !== undefined && tMs <= vent.tMs;
+}
+
+// Detak terblokir: dari BLOCKED sampai ATRIA_START berikutnya.
+export function jendelaTerblokir(schedule: BeatSchedule, tMs: number): boolean {
+  let mulai: number | undefined;
+  for (const e of schedule.events) {
+    if (e.kind === 'BLOCKED' && e.tMs <= tMs) mulai = e.tMs;
+  }
+  if (mulai === undefined) return false;
+  const atriaBerikut = schedule.events.find(
+    (a) => a.kind === 'ATRIA_START' && a.tMs > mulai,
+  );
+  return atriaBerikut === undefined || tMs < atriaBerikut.tMs;
+}
+
+// Detak ektopik: dari ECTOPIC_FIRE sampai VENT_END pertama setelahnya.
+export function jendelaEktopik(schedule: BeatSchedule, tMs: number): boolean {
+  let mulai: number | undefined;
+  for (const e of schedule.events) {
+    if (e.kind === 'ECTOPIC_FIRE' && e.tMs <= tMs) mulai = e.tMs;
+  }
+  if (mulai === undefined) return false;
+  const ventEnd = schedule.events.find((v) => v.kind === 'VENT_END' && v.tMs >= mulai);
+  return ventEnd !== undefined && tMs <= ventEnd.tMs;
+}
+
 function lerp(a: Titik3, b: Titik3, f: number): Titik3 {
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
 }
@@ -162,6 +199,13 @@ function titikAcakAtrium(seed: number, tWaveMs: number): Titik3 {
     c[1] + Math.sin(th) * lx + Math.cos(th) * ly,
     c[2] + lz,
   ];
+}
+
+// Partikel wavelet AF untuk divisualkan (T-407): 3 titik ber-seed tetap
+// di atrium (bukan mengikuti waktu — partikelnya sendiri yang berdenyut
+// lewat useFrame; posisinya deterministik dari seed jadwal).
+export function posisiWaveletAf(schedule: BeatSchedule): Titik3[] {
+  return [0, 1, 2].map((k) => titikAcakAtrium(schedule.seed, k * 100));
 }
 
 function posisiAf(schedule: BeatSchedule, tMs: number): PosisiImpuls | null {

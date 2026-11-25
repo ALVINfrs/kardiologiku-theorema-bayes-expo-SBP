@@ -121,3 +121,60 @@ describe('HeartView2D (T-404)', () => {
     expect(bilik.props.fill.payload).toBe(0xffffd7b0);
   });
 });
+
+describe('Mode khusus 2D (T-407)', () => {
+  it('wpw: jalur Kent terlihat; normal: Kent tidak ada', async () => {
+    await render(
+      <HeartView2D
+        schedule={jadwal('wpw')}
+        getTime={() => 0.1}
+        mode="wpw"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+    expect(await screen.findByTestId('jalur-accessory_kent')).toBeTruthy();
+
+    await render(
+      <HeartView2D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+    expect(screen.queryByTestId('jalur-accessory_kent')).toBeNull();
+  });
+
+  it('blok: penanda berhenti di AV ada di jendela terblokir, tidak ada di luar', async () => {
+    const s = jadwal('blok_av');
+    const blok = s.events.find((e) => e.kind === 'BLOCKED');
+    const atriaBerikut = s.events.find(
+      (e) => e.kind === 'ATRIA_START' && e.tMs > (blok?.tMs ?? 0),
+    );
+    expect(blok).toBeDefined();
+    expect(atriaBerikut).toBeDefined();
+    await render(
+      <HeartView2D
+        schedule={s}
+        getTime={() => ((blok?.tMs ?? 0) + 10) / 1000}
+        mode="blok"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+    expect(await screen.findByTestId('impuls-terblokir')).toBeTruthy();
+
+    await render(
+      <HeartView2D
+        schedule={s}
+        getTime={() => ((atriaBerikut?.tMs ?? 0) + 10) / 1000}
+        mode="blok"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+    expect(screen.queryByTestId('impuls-terblokir')).toBeNull();
+  });
+});

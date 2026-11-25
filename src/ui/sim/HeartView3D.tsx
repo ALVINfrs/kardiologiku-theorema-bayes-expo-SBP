@@ -21,12 +21,22 @@ import { useMuatGlb } from './muatGlb';
 import { HeartView2D } from './HeartView2D';
 import {
   BAGIAN,
+  FOKUS_EKTOPIK,
   JALUR,
+  LOOP_AVRT,
   NODE_AV,
   NODE_SA,
+  titikLoopFlutter,
 } from '../../sim/heartGeometry';
 import type { BagianJantung, Titik3 } from '../../sim/heartGeometry';
-import { bagianAktif, posisiImpuls } from '../../sim/konduksi';
+import {
+  bagianAktif,
+  jendelaDelta,
+  jendelaEktopik,
+  jendelaTerblokir,
+  posisiImpuls,
+  posisiWaveletAf,
+} from '../../sim/konduksi';
 import type { BeatKind, BeatSchedule } from '../../sim/beatSchedule';
 import type { ModeSimulasi } from '../../sim/rhythms';
 import { useTema } from '../useTema';
@@ -159,6 +169,10 @@ function Adegan3D({
   const impulsRef = useRef<THREE.Mesh>(null);
   const nodeSaRef = useRef<THREE.Mesh>(null);
   const nodeAvRef = useRef<THREE.Mesh>(null);
+  // Penanda mode khusus (T-407): visible di-update useFrame per jendela waktu.
+  const deltaRef = useRef<THREE.Mesh>(null);
+  const ektopikRef = useRef<THREE.Mesh>(null);
+  const blokRef = useRef<THREE.Mesh>(null);
   const fpsRef = useRef({ rataDelta: 1 / 60, detikRendah: 0, sudahPanggil: false });
   // Kamera + material dimutasi di useFrame — react-hooks/immutability melarang
   // mutasi nilai hasil hook di sana, jadi cerminkan ke ref lewat effect
@@ -225,6 +239,12 @@ function Adegan3D({
     () => new MeshBasicMaterial({ color: warnaSimulasi.impulse }),
     [],
   );
+  // Material mode khusus (T-407): ektopik ungu, penanda blokir merah trace.
+  const matEktopik = useMemo(
+    () => new MeshBasicMaterial({ color: warnaSimulasi.ectopic }),
+    [],
+  );
+  const matBlok = useMemo(() => new MeshBasicMaterial({ color: warna.trace }), [warna.trace]);
   const matNode = useMemo(
     () =>
       new MeshStandardMaterial({
@@ -268,6 +288,33 @@ function Adegan3D({
     [tubeJalur],
   );
 
+  // Tube loop mode khusus (T-407, sekali): AVRT tertutup sepanjang
+  // LOOP_AVRT; flutter tertutup dari 16 titik elips.
+  const tubeLoop = useMemo(() => {
+    const avrt = new TubeGeometry(
+      new CatmullRomCurve3(LOOP_AVRT.map((p) => new Vector3(p[0], p[1], p[2])), true),
+      80,
+      0.03,
+      6,
+      true,
+    );
+    const titikFlutter: Vector3[] = [];
+    for (let i = 0; i < 16; i++) {
+      const p = titikLoopFlutter((2 * Math.PI * i) / 16);
+      titikFlutter.push(new Vector3(p[0], p[1], p[2]));
+    }
+    const flutter = new TubeGeometry(new CatmullRomCurve3(titikFlutter, true), 64, 0.03, 6, true);
+    return { avrt, flutter };
+  }, []);
+
+  useEffect(
+    () => () => {
+      tubeLoop.avrt.dispose();
+      tubeLoop.flutter.dispose();
+    },
+    [tubeLoop],
+  );
+
   // Cermin ke ref (lihat komentar di deklarasi ref): effect jalan sebelum
   // frame pertama, jadi useFrame selalu melihat nilai terbaru.
   useEffect(() => {
@@ -299,6 +346,10 @@ function Adegan3D({
       impuls.visible = p !== null;
       if (p) impuls.position.set(p.x, p.y, p.z);
     }
+    // Penanda mode khusus (T-407): visible mengikuti jendela waktu.
+    if (deltaRef.current) deltaRef.current.visible = jendelaDelta(schedule, tMs);
+    if (ektopikRef.current) ektopikRef.current.visible = jendelaEktopik(schedule, tMs);
+    if (blokRef.current) blokRef.current.visible = jendelaTerblokir(schedule, tMs);
     // Bilik menyala + node menyala (E.5); reduceMotion ⇒ diam di warna istirahat.
     if (!reduceMotion) {
       const aktif = bagianAktif(schedule, tMs);
@@ -332,6 +383,17 @@ function Adegan3D({
   });
 
   const impulsAwal = posisiImpuls(schedule, getTime() * 1000);
+  // Nilai awal penanda mode khusus (T-407): dari getTime() saat render;
+  // useFrame memperbarui `visible` tiap frame sesudahnya.
+  const tMsAwal = getTime() * 1000;
+  const deltaAwal = jendelaDelta(schedule, tMsAwal);
+  const ektopikAwal = jendelaEktopik(schedule, tMsAwal);
+  const blokAwal = jendelaTerblokir(schedule, tMsAwal);
+  const waveletAf = mode === 'af' ? posisiWaveletAf(schedule) : [];
+  const kentJalur = JALUR.find((j) => j.id === 'accessory_kent');
+  const kentMasuk: Titik3 = kentJalur
+    ? kentJalur.titik[kentJalur.titik.length - 1]
+    : FOKUS_EKTOPIK;
   const meshJantung = jantung.mesh;
   const meshPembuluh = pembuluh.mesh;
 
@@ -428,6 +490,56 @@ function Adegan3D({
           >
             <sphereGeometry args={[0.05, 16, 12]} />
           </mesh>
+          {/* Visual mode khusus (T-407, §12.5/E.5). */}
+          {mode === 'avrt' && (
+            <mesh testID="loop-avrt" geometry={tubeLoop.avrt as never} material={matJalur as never} />
+          )}
+          {mode === 'flutter' && (
+            <mesh testID="loop-flutter" geometry={tubeLoop.flutter as never} material={matJalur as never} />
+          )}
+          {waveletAf.map((p, i) => (
+            <mesh
+              key={`wavelet-${i}`}
+              testID="fib-wavelet"
+              position={p as never}
+              material={matImpuls as never}
+            >
+              <sphereGeometry args={[0.04, 12, 8]} />
+            </mesh>
+          ))}
+          {mode === 'wpw' && (
+            <mesh
+              ref={deltaRef}
+              testID="ventricle_l-delta"
+              position={kentMasuk as never}
+              visible={deltaAwal}
+              material={matKent as never}
+            >
+              <sphereGeometry args={[0.09, 16, 12]} />
+            </mesh>
+          )}
+          {(mode === 'pvc' || mode === 'vt') && (
+            <mesh
+              ref={ektopikRef}
+              testID="fokus-ektopik"
+              position={FOKUS_EKTOPIK as never}
+              visible={ektopikAwal}
+              material={matEktopik as never}
+            >
+              <sphereGeometry args={[0.07, 16, 12]} />
+            </mesh>
+          )}
+          {mode === 'blok' && (
+            <mesh
+              ref={blokRef}
+              testID="impuls-terblokir"
+              position={NODE_AV as never}
+              visible={blokAwal}
+              material={matBlok as never}
+            >
+              <sphereGeometry args={[0.06, 16, 12]} />
+            </mesh>
+          )}
         </group>
       )}
     </>

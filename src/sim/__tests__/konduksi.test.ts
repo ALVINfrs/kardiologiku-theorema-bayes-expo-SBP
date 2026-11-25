@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { buatJadwal } from '../beatSchedule';
 import { iramaDariId } from '../rhythms';
 import type { BeatSchedule } from '../beatSchedule';
-import { posisiImpuls } from '../konduksi';
+import {
+  jendelaDelta,
+  jendelaEktopik,
+  jendelaTerblokir,
+  posisiImpuls,
+  posisiWaveletAf,
+} from '../konduksi';
 import { FOKUS_EKTOPIK, NODE_AV, normDalamVolume } from '../heartGeometry';
 
 function jadwal(id: string): BeatSchedule {
@@ -107,5 +113,56 @@ describe('posisiImpuls (T-403)', () => {
       ),
     ).toBeLessThan(1.12);
     expect(posisiImpuls(s, t)).toEqual(p);
+  });
+});
+
+describe('jendela mode khusus (T-407)', () => {
+  it('jendelaDelta: true di [ACCESSORY_START, VENT_START], false di luar', () => {
+    const s = jadwal('wpw');
+    const akses = s.events.find((e) => e.kind === 'ACCESSORY_START');
+    expect(akses).toBeDefined();
+    const vent = s.events.find((e) => e.kind === 'VENT_START' && e.tMs >= (akses?.tMs ?? 0));
+    expect(vent).toBeDefined();
+    expect(jendelaDelta(s, (akses?.tMs ?? 0) + 10)).toBe(true);
+    expect(jendelaDelta(s, (vent?.tMs ?? 0) + 10)).toBe(false);
+    expect(jendelaDelta(s, (akses?.tMs ?? 0) - 10)).toBe(false);
+  });
+
+  it('jendelaTerblokir: true setelah BLOCKED sampai ATRIA_START berikut', () => {
+    const s = jadwal('blok_av');
+    const blok = s.events.find((e) => e.kind === 'BLOCKED');
+    expect(blok).toBeDefined();
+    const atriaBerikut = s.events.find(
+      (e) => e.kind === 'ATRIA_START' && e.tMs > (blok?.tMs ?? 0),
+    );
+    expect(atriaBerikut).toBeDefined();
+    expect(jendelaTerblokir(s, (blok?.tMs ?? 0) + 10)).toBe(true);
+    expect(jendelaTerblokir(s, (atriaBerikut?.tMs ?? 0) + 10)).toBe(false);
+    expect(jendelaTerblokir(s, (blok?.tMs ?? 0) - 10)).toBe(false);
+  });
+
+  it('jendelaEktopik: true di [ECTOPIC_FIRE, VENT_END], false di luar', () => {
+    const s = buatJadwal(iramaDariId('pvc'), 30000, 1);
+    const ekto = s.events.find((e) => e.kind === 'ECTOPIC_FIRE');
+    expect(ekto).toBeDefined();
+    const ventEnd = s.events.find(
+      (e) => e.kind === 'VENT_END' && e.tMs > (ekto?.tMs ?? 0),
+    );
+    expect(ventEnd).toBeDefined();
+    expect(jendelaEktopik(s, (ekto?.tMs ?? 0) + 5)).toBe(true);
+    expect(jendelaEktopik(s, (ventEnd?.tMs ?? 0) + 50)).toBe(false);
+    expect(jendelaEktopik(s, (ekto?.tMs ?? 0) - 10)).toBe(false);
+  });
+
+  it('posisiWaveletAf: 3 titik, semuanya di dalam atrium', () => {
+    const s = jadwal('fibrilasi_atrium');
+    const titik = posisiWaveletAf(s);
+    expect(titik).toHaveLength(3);
+    for (const p of titik) {
+      expect(
+        Math.min(normDalamVolume(p, 'atrium_r'), normDalamVolume(p, 'atrium_l')),
+      ).toBeLessThan(0.9);
+    }
+    expect(posisiWaveletAf(s)).toEqual(titik);
   });
 });
