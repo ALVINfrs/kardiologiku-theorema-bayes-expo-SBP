@@ -11,7 +11,7 @@ import * as layananRiwayat from '../../services/riwayat';
 import { useDeteksi } from '../../store/deteksi';
 import { useSesi } from '../../store/sesi';
 import { LayarHasil } from '../components/LayarHasil';
-import { HASIL_EKSPOR_PDF } from '../../content/strings';
+import { HASIL_EKSPOR_PDF, PDF_GAGAL } from '../../content/strings';
 
 const mockDorong = jest.fn();
 const mockGanti = jest.fn();
@@ -77,5 +77,14 @@ describe('Tombol Ekspor PDF di LayarHasil (T-305)', () => {
     await render(<LayarHasil />);
     expect(await screen.findByText('FIBRILASI ATRIUM')).toBeTruthy();
     expect(screen.queryByText(HASIL_EKSPOR_PDF)).toBeNull();
+  });
+
+  it('ekspor gagal ⇒ Toast pesan galat tampil, tanpa redbox', async () => {
+    useSesi.setState({ pengguna: penggunaU1(), tamu: false });
+    spyEkspor.mockRejectedValueOnce(new Error('Not allowed to read file'));
+    await render(<LayarHasil />);
+    fireEvent.press(await screen.findByText(HASIL_EKSPOR_PDF));
+    expect(await screen.findByText(PDF_GAGAL)).toBeTruthy();
+    expect(spyEkspor).toHaveBeenCalledTimes(1);
   });
 });

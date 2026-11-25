@@ -154,6 +154,7 @@ export const PDF_VERSI = 'Versi KB';
 export const PDF_TAMU = 'Tamu';
 export const PDF_TANPA_FLAG = 'Tidak ada tanda bahaya dari jawaban ini.';
 export const PDF_SARAN_UMUM = 'Bawa hasil ini saat konsultasi ke dokter.';
+export const PDF_GAGAL = 'Gagal mengekspor PDF. Coba lagi.';
 export const HASIL_LIHAT_SEMUA_12 = 'Lihat semua 12';
 export const HASIL_LIHAT_SEDIKIT = 'Lihat lebih sedikit';
 export const HASIL_ILUSTRASI_POLA = 'Ilustrasi pola, bukan EKG pasien.';

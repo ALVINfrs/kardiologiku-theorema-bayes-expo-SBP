@@ -23,6 +23,7 @@ import {
   HASIL_SIMULASI,
   HASIL_ULANGI,
   LABEL_HASIL_UTAMA,
+  PDF_GAGAL,
   RIWAYAT_TAMU,
   SARAN_JUDUL,
   SARAN_KENAPA_LABEL,
@@ -48,6 +49,7 @@ import { ProbBar } from './ProbBar';
 import { SeverityBadge } from './SeverityBadge';
 import { StripEkgAnimasi } from './StripEkgAnimasi';
 import { StripEkgMini } from './StripEkgMini';
+import { Toast } from './Toast';
 
 const VARIAN_FLAG: Record<RedFlag['tingkat'], VarianBanner> = {
   darurat: 'danger',
@@ -97,6 +99,21 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
   // Saran tindakan (T-307): deterministik dari hasil tampil — berlaku juga
   // untuk detail riwayat; tamu tetap melihatnya (bukan data tersimpan).
   const saran = saranUntuk(KB, hasilTampil);
+  // Ekspor PDF (T-305 follow-up, DEC-57): galat ditangkap dan ditampilkan
+  // sebagai Toast — jangan biarkan janji ditolak tanpa tangkapan (redbox).
+  const [pesanEkspor, setPesanEkspor] = useState('');
+  const ekspor = async () => {
+    try {
+      await layananEkspor.eksporPdf({
+        hasil: hasilTampil,
+        bukti,
+        mode,
+        namaPengguna: pengguna?.nama,
+      });
+    } catch {
+      setPesanEkspor(PDF_GAGAL);
+    }
+  };
 
   return (
     <View className="flex-1 bg-paper">
@@ -247,12 +264,7 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
                 label={HASIL_EKSPOR_PDF}
                 varian="secondary"
                 onPress={() => {
-                  void layananEkspor.eksporPdf({
-                    hasil: hasilTampil,
-                    bukti,
-                    mode,
-                    namaPengguna: pengguna?.nama,
-                  });
+                  void ekspor();
                 }}
               />
             ) : null}
@@ -282,6 +294,8 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
           </View>
         </View>
       </ScrollView>
+
+      <Toast pesan={pesanEkspor} terlihat={pesanEkspor !== ''} />
 
       <Dialog
         terlihat={!!flagDarurat && !dialogTutup}

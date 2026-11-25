@@ -1,12 +1,18 @@
 // Ekspor PDF (T-305, PRD §11.7): HTML hasil deteksi → PDF via expo-print,
 // dibagikan via expo-sharing.
-// `buatHtmlPdf` + `namaFilePdf` murni (Vitest). expo-print/expo-sharing
-// diimpor statis (pola T-202: modul Expo di-mock di tes — vi.mock di Vitest,
-// jest.mock di Jest) agar `eksporPdf` bisa dites di kedua runner.
+// `buatHtmlPdf` + `namaFilePdf` murni (Vitest). expo-print/expo-sharing/
+// expo-file-system diimpor statis (pola T-202: modul Expo di-mock di tes —
+// vi.mock di Vitest, jest.mock di Jest) agar `eksporPdf` bisa dites di
+// kedua runner.
 // Layout mengikuti token DESIGN (light).
-// Nama file PRD (kardiologiku-YYYYMMDD-HHmm.pdf) dipakai sebagai judul
-// dialog berbagi — penamaan ulang berkas butuh expo-file-system (di luar
-// PRD §6.3), jadi belum dilakukan di task ini.
+// Follow-up T-305 (DEC-57): berkas hasil print hidup di cache mentah
+// aplikasi (cacheDir/Print) — di Expo Go expo-sharing TIDAK boleh
+// membacanya ("Not allowed to read file under given URL", log Metro
+// 25 Nov 2026). Karena itu PDF dipindah dulu dengan expo-file-system ke
+// cache experience (Paths.cache) — tempat yang diizinkan — dengan nama
+// file PRD (kardiologiku-YYYYMMDD-HHmm.pdf), baru dibagikan dari sana.
+// Ini sekaligus menutup butir nama-file DEC-54 yang sempat ditunda.
+import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { kemungkinanBukti } from '../engine/bayes';
@@ -165,8 +171,13 @@ export async function eksporPdf(input: EksporPdfInput): Promise<void> {
   const tanggal = input.tanggal ?? new Date();
   const html = buatHtmlPdf({ ...input, tanggal });
   const { uri } = await Print.printToFileAsync({ html });
-  await Sharing.shareAsync(uri, {
+  const nama = namaFilePdf(tanggal);
+  // Pindah ke cache experience (DEC-57): berkas hasil print di
+  // cacheDir/Print tidak boleh dibaca expo-sharing di Expo Go.
+  const tujuan = new File(Paths.cache, nama);
+  await new File(uri).move(tujuan, { overwrite: true });
+  await Sharing.shareAsync(tujuan.uri, {
     mimeType: 'application/pdf',
-    dialogTitle: namaFilePdf(tanggal),
+    dialogTitle: nama,
   });
 }

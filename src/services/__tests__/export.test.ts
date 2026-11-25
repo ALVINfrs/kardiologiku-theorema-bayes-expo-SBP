@@ -26,6 +26,32 @@ vi.mock('expo-sharing', () => ({
   shareAsync: vi.fn(async () => undefined),
 }));
 
+// File hasil print hidup di cache mentah aplikasi (cacheDir/Print) —
+// di Expo Go expo-sharing tidak boleh membacanya (T-305 follow-up:
+// "Not allowed to read file under given URL"). Mock meniru API baru
+// expo-file-system: File punya uri + move, Paths.cache direktori cache.
+const mockPindah = vi.fn(async () => undefined);
+const mockSalinan: { dari: string; ke: string }[] = [];
+
+vi.mock('expo-file-system', () => {
+  class Berkas {
+    uri: string;
+    constructor(...bagian: unknown[]) {
+      const teks = bagian.map((b) =>
+        typeof b === 'string' ? b : (b as { uri: string }).uri,
+      );
+      this.uri = teks
+        .map((t, i) => (i === 0 ? t.replace(/\/+$/, '') : t.replace(/^\/+|\/+$/g, '')))
+        .join('/');
+    }
+    async move(tujuan: Berkas): Promise<void> {
+      mockSalinan.push({ dari: this.uri, ke: tujuan.uri });
+      await mockPindah();
+    }
+  }
+  return { File: Berkas, Paths: { cache: { uri: 'file:///cache/' } } };
+});
+
 describe('ekspor PDF (T-305)', () => {
   it('HTML memuat SEMUA bagian §11.7', () => {
     const deteksi = DeteksiService.hitung({ ...G01 });
@@ -92,7 +118,8 @@ describe('ekspor PDF (T-305)', () => {
     expect(html).not.toContain('<b>Alvin</b>');
   });
 
-  it('eksporPdf: print lalu share dengan nama file PRD', async () => {
+  it('eksporPdf: print, pindah ke cache, lalu share dari sana (nama file PRD)', async () => {
+    mockSalinan.length = 0;
     const deteksi = DeteksiService.hitung({ ...G01 });
     await eksporPdf({
       hasil: deteksi,
@@ -104,12 +131,35 @@ describe('ekspor PDF (T-305)', () => {
     expect(vi.mocked(Print.printToFileAsync)).toHaveBeenCalledWith(
       expect.objectContaining({ html: expect.stringContaining('Fibrilasi Atrium') }),
     );
+    // Berkas hasil print DIPINDAH (bukan dibagikan langsung) ke cache
+    // experience dengan nama file PRD.
+    expect(mockSalinan).toEqual([
+      {
+        dari: 'file:///tmp/kardiologiku.pdf',
+        ke: 'file:///cache/kardiologiku-20261125-1430.pdf',
+      },
+    ]);
     expect(vi.mocked(Sharing.shareAsync)).toHaveBeenCalledWith(
-      'file:///tmp/kardiologiku.pdf',
+      'file:///cache/kardiologiku-20261125-1430.pdf',
       expect.objectContaining({
         mimeType: 'application/pdf',
         dialogTitle: 'kardiologiku-20261125-1430.pdf',
       }),
     );
+  });
+
+  it('eksporPdf: gagal pindah ⇒ menolak (UI menampilkan pesan galat)', async () => {
+    mockPindah.mockRejectedValueOnce(new Error('gagal pindah'));
+    const deteksi = DeteksiService.hitung({ ...G01 });
+    await expect(
+      eksporPdf({
+        hasil: deteksi,
+        bukti: { ...G01 },
+        mode: 'awam',
+        namaPengguna: 'Alvin',
+        tanggal: TANGGAL,
+      }),
+    ).rejects.toThrow('gagal pindah');
+    expect(vi.mocked(Sharing.shareAsync)).not.toHaveBeenCalled();
   });
 });
