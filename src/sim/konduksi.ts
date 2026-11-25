@@ -1,0 +1,234 @@
+// KonduksiModel: posisi impuls pada satu waktu (PRD §12.2, Lampiran E.3/E.5).
+// Satu penanda; bila impuls terbelah (Purkinje, Kent) penanda mengikuti
+// jalur utama (bb_l / cabang Purkinje pertama / Kent). Di luar detak → null.
+import { mulberry32 } from '../lib/rng';
+import type { BeatEvent, BeatKind, BeatSchedule } from './beatSchedule';
+import {
+  BAGIAN,
+  FOKUS_EKTOPIK,
+  JALUR,
+  NODE_AV,
+  NODE_SA,
+  titikLoopFlutter,
+} from './heartGeometry';
+import type { BagianJantung, JalurId, Titik3 } from './heartGeometry';
+
+export interface PosisiImpuls {
+  x: number;
+  y: number;
+  z: number;
+  jalurId: string; // id JALUR, atau 'loop_flutter' / 'loop_af' / 'fokus_ektopik'
+}
+
+function posisi(p: Titik3, jalurId: string): PosisiImpuls {
+  return { x: p[0], y: p[1], z: p[2], jalurId };
+}
+
+function lerp(a: Titik3, b: Titik3, f: number): Titik3 {
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
+
+// Interpolasi linear antar titik kontrol (kemajuan dibagi rata per segmen).
+function sepanjang(titik: Titik3[], kemajuan: number): Titik3 {
+  const k = Math.min(Math.max(kemajuan, 0), 1) * (titik.length - 1);
+  const i = Math.min(Math.floor(k), titik.length - 2);
+  return lerp(titik[i], titik[i + 1], k - i);
+}
+
+function jalur(id: JalurId): Titik3[] {
+  const ketemu = JALUR.find((j) => j.id === id);
+  if (!ketemu) throw new Error(`Jalur tidak dikenal: ${id}`);
+  return ketemu.titik;
+}
+
+interface DetakJadwal {
+  awal: BeatEvent;
+  event: BeatEvent[];
+}
+
+// Kelompokkan event per detak (awal = SA_FIRE / ECTOPIC_FIRE). FLUTTER_WAVE
+// dan FIB_WAVELET bukan bagian fase detak — ditangani mode khusus.
+function kelompokDetak(schedule: BeatSchedule): DetakJadwal[] {
+  const detak: DetakJadwal[] = [];
+  for (const e of schedule.events) {
+    if (e.kind === 'FLUTTER_WAVE' || e.kind === 'FIB_WAVELET') continue;
+    if (e.kind === 'SA_FIRE' || e.kind === 'ECTOPIC_FIRE') {
+      detak.push({ awal: e, event: [e] });
+    } else if (detak.length > 0) {
+      detak[detak.length - 1].event.push(e);
+    }
+  }
+  return detak;
+}
+
+function waktuDetak(d: DetakJadwal, kind: BeatKind): number | undefined {
+  return d.event.find((e) => e.kind === kind)?.tMs;
+}
+
+function posisiInternodal(tMs: number, saMs: number, avEnterMs: number | undefined): PosisiImpuls {
+  if (avEnterMs !== undefined && avEnterMs > saMs) {
+    return posisi(
+      sepanjang(jalur('internodal'), (tMs - saMs) / (avEnterMs - saMs)),
+      'internodal',
+    );
+  }
+  return posisi(NODE_SA, 'internodal');
+}
+
+// Loop flutter: elips periode 0,2 s (E.3), fase dari FLUTTER_WAVE terakhir.
+function posisiFlutter(schedule: BeatSchedule, tMs: number): PosisiImpuls {
+  let terakhir: BeatEvent | undefined;
+  for (const e of schedule.events) {
+    if (e.kind === 'FLUTTER_WAVE' && e.tMs <= tMs) {
+      if (terakhir === undefined || e.tMs > terakhir.tMs) terakhir = e;
+    }
+  }
+  const tGelombang = terakhir?.tMs ?? 0;
+  const fase = (2 * Math.PI * ((tMs - tGelombang) % 200)) / 200;
+  return posisi(titikLoopFlutter(fase), 'loop_flutter');
+}
+
+// Fibrilasi: titik acak ber-seed di atrium (E.3), umur wavelet 0,25 dtk.
+const UMUR_WAVELET_MS = 250;
+function titikAcakAtrium(seed: number, tWaveMs: number): Titik3 {
+  const rng = mulberry32((seed ^ Math.round(tWaveMs)) >>> 0);
+  const bagian: BagianJantung = rng() < 0.5 ? 'atrium_r' : 'atrium_l';
+  const { posisi: c, skala: s, rotZ: th } = BAGIAN[bagian];
+  const theta = 2 * Math.PI * rng();
+  const phi = Math.acos(2 * rng() - 1);
+  const r = Math.cbrt(rng()) * 0.9;
+  const ux = Math.sin(phi) * Math.cos(theta);
+  const uy = Math.sin(phi) * Math.sin(theta);
+  const uz = Math.cos(phi);
+  const lx = ux * s[0] * r;
+  const ly = uy * s[1] * r;
+  const lz = uz * s[2] * r;
+  return [
+    c[0] + Math.cos(th) * lx - Math.sin(th) * ly,
+    c[1] + Math.sin(th) * lx + Math.cos(th) * ly,
+    c[2] + lz,
+  ];
+}
+
+function posisiAf(schedule: BeatSchedule, tMs: number): PosisiImpuls | null {
+  let terakhir: BeatEvent | undefined;
+  for (const e of schedule.events) {
+    if (e.kind === 'FIB_WAVELET' && e.tMs <= tMs) {
+      if (terakhir === undefined || e.tMs > terakhir.tMs) terakhir = e;
+    }
+  }
+  if (!terakhir || tMs - terakhir.tMs > UMUR_WAVELET_MS) return null;
+  return posisi(titikAcakAtrium(schedule.seed, terakhir.tMs), 'loop_af');
+}
+
+function posisiDalamDetak(
+  d: DetakJadwal,
+  tMs: number,
+  berikutMs: number,
+): PosisiImpuls | null {
+  // Detak ektopik (PVC/VT): impuls muncul di fokus, tanpa aktivasi atrium.
+  if (d.awal.kind === 'ECTOPIC_FIRE') {
+    const ventEnd = waktuDetak(d, 'VENT_END');
+    if (ventEnd !== undefined && tMs <= ventEnd) {
+      return posisi(FOKUS_EKTOPIK, 'fokus_ektopik');
+    }
+    return null;
+  }
+
+  const sa = d.awal.tMs;
+  const avEnter = waktuDetak(d, 'AV_ENTER');
+  const avExit = waktuDetak(d, 'AV_EXIT');
+  const his = waktuDetak(d, 'HIS');
+  const ventStart = waktuDetak(d, 'VENT_START');
+  const ventEnd = waktuDetak(d, 'VENT_END');
+  const blocked = waktuDetak(d, 'BLOCKED');
+  const accessoryStart = waktuDetak(d, 'ACCESSORY_START');
+  const accessoryEnd = waktuDetak(d, 'ACCESSORY_END');
+  const retro = waktuDetak(d, 'RETRO_ATRIA');
+
+  // Detak terblokir: impuls berhenti di nodus AV, lalu memudar.
+  if (blocked !== undefined) {
+    if (avEnter !== undefined && tMs >= avEnter && tMs <= blocked) {
+      return posisi(NODE_AV, 'internodal');
+    }
+    if (avEnter === undefined || tMs < avEnter) {
+      return posisiInternodal(tMs, sa, avEnter);
+    }
+    return null;
+  }
+
+  // WPW: jalur Kent selama aksesori aktif (delta) — jalur khas WPW.
+  if (
+    accessoryStart !== undefined &&
+    accessoryEnd !== undefined &&
+    tMs >= accessoryStart &&
+    tMs <= accessoryEnd
+  ) {
+    return posisi(
+      sepanjang(jalur('accessory_kent'), (tMs - accessoryStart) / (accessoryEnd - accessoryStart)),
+      'accessory_kent',
+    );
+  }
+
+  if (avEnter !== undefined && tMs < avEnter) {
+    return posisiInternodal(tMs, sa, avEnter);
+  }
+  if (avEnter !== undefined && avExit !== undefined && tMs < avExit) {
+    return posisi(NODE_AV, 'internodal');
+  }
+  if (avExit !== undefined && his !== undefined && tMs < his) {
+    return posisi(
+      sepanjang(jalur('bundle_his'), (tMs - avExit) / (his - avExit)),
+      'bundle_his',
+    );
+  }
+  // His → VENT_START: impuls terbelah ke bb; penanda mengikuti bb_l.
+  if (his !== undefined && ventStart !== undefined && tMs <= ventStart) {
+    return posisi(
+      sepanjang(jalur('bb_l'), (tMs - his) / (ventStart - his)),
+      'bb_l',
+    );
+  }
+  // VENT_START → VENT_END: cabang Purkinje (cabang pertama, kiri).
+  if (ventStart !== undefined && ventEnd !== undefined && tMs > ventStart && tMs <= ventEnd) {
+    const purk = jalur('purkinje_l');
+    return posisi(
+      sepanjang([purk[0], purk[1]], (tMs - ventStart) / (ventEnd - ventStart)),
+      'purkinje_l',
+    );
+  }
+  // AVRT: Kent arah balik (VENT_END → RETRO_ATRIA), lalu masuk lagi lewat AV.
+  if (retro !== undefined && ventEnd !== undefined && tMs > ventEnd && tMs <= retro) {
+    const kent = jalur('accessory_kent');
+    return posisi(
+      sepanjang([...kent].reverse(), (tMs - ventEnd) / (retro - ventEnd)),
+      'accessory_kent',
+    );
+  }
+  if (retro !== undefined && tMs > retro && tMs < berikutMs) {
+    return posisi(
+      sepanjang(jalur('internodal'), (tMs - retro) / (berikutMs - retro)),
+      'internodal',
+    );
+  }
+  return null;
+}
+
+export function posisiImpuls(schedule: BeatSchedule, tMs: number): PosisiImpuls | null {
+  if (schedule.iramaId === 'atrial_flutter') {
+    return posisiFlutter(schedule, tMs);
+  }
+  if (schedule.iramaId === 'fibrilasi_atrium') {
+    const w = posisiAf(schedule, tMs);
+    if (w) return w;
+    // Di luar umur wavelet: jatuh ke fase detak (konduksi ventrikel nyata).
+  }
+  const detak = kelompokDetak(schedule);
+  for (let i = 0; i < detak.length; i++) {
+    const d = detak[i];
+    const berikutMs = detak[i + 1]?.awal.tMs ?? schedule.durasiMs;
+    if (tMs < d.awal.tMs || tMs >= berikutMs) continue;
+    return posisiDalamDetak(d, tMs, berikutMs);
+  }
+  return null;
+}
