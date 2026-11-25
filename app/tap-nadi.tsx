@@ -1,5 +1,6 @@
-import { LayarPlaceholder } from '../src/ui/components/LayarPlaceholder';
+// Rute Tap Nadi (T-303): layar komponen TapNadi.
+import { TapNadi } from '../src/ui/components/TapNadi';
 
 export default function Layar() {
-  return <LayarPlaceholder judul="Tap Nadi" />;
+  return <TapNadi />;
 }

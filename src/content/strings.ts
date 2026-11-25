@@ -19,6 +19,18 @@ export const EMERGENCY_BUTTON = 'Darurat: hubungi 119/112';
 export const TAP_NADI_NOTE =
   'Perkiraan dari ketukan jari, bukan alat ukur medis.';
 
+// Tap Nadi (T-303, PRD §11.5). TAP_NADI_SISA/TAP_NADI_JUMLAH memakai
+// placeholder {detik}/{n} yang diisi UI.
+export const TAP_NADI_JUDUL = 'Tap Nadi';
+export const TAP_NADI_KETUK = 'Ketuk di sini';
+export const TAP_NADI_SELESAI = 'Selesai';
+export const TAP_NADI_ULANGI = 'Ulangi';
+export const TAP_NADI_ISI = 'Isi ke wizard';
+export const TAP_NADI_BELUM_CUKUP = 'Ketuk minimal 8 kali dulu ya';
+export const TAP_NADI_SISA = 'Sisa {detik} detik';
+export const TAP_NADI_JUMLAH = '{n} ketukan';
+export const TAP_NADI_RITME_TAK_TENTU = 'Irama belum bisa ditentukan dari ketukan ini.';
+
 export const KUIS_NOTE =
   'Kasus dibangkitkan dari basis pengetahuan (data sintetis), bukan pasien nyata.';
 
