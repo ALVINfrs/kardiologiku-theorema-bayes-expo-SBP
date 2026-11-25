@@ -31,6 +31,23 @@ export const TAP_NADI_SISA = 'Sisa {detik} detik';
 export const TAP_NADI_JUMLAH = '{n} ketukan';
 export const TAP_NADI_RITME_TAK_TENTU = 'Irama belum bisa ditentukan dari ketukan ini.';
 
+// Tap Nadi visual (T-308): kartu "Kenapa penilaiannya ini" — baris cerita
+// dibangun engine dari output analisisKetukan (tanpa klaim baru).
+export const TAP_NADI_CERITA_JUDUL = 'Kenapa penilaiannya ini';
+export const TAP_NADI_CERITA_BPM = 'Denyut: {bpm} per menit.';
+export const TAP_NADI_CERITA_KATEGORI_KURANG = 'Kategori denyut: kurang dari 60.';
+export const TAP_NADI_CERITA_KATEGORI_NORMAL = 'Kategori denyut: normal (60–100).';
+export const TAP_NADI_CERITA_KATEGORI_LEBIH = 'Kategori denyut: lebih dari 100.';
+export const TAP_NADI_CERITA_RITME_TERATUR =
+  'Irama: teratur — selisih antar ketukan kecil.';
+export const TAP_NADI_CERITA_RITME_LONCAT =
+  'Irama: loncat — ada ketukan yang datang lebih cepat lalu disusul jeda lebih panjang.';
+export const TAP_NADI_CERITA_RITME_KACAU =
+  'Irama: tidak teratur — selisih antar ketukan besar.';
+export const TAP_NADI_CERITA_TERBUANG =
+  '{n} ketukan terbuang (terlalu cepat atau terlalu lambat) dan tidak dipakai menghitung.';
+export const TAP_NADI_VISUAL = 'Ilustrasi: orang memeriksa nadi';
+
 export const KUIS_NOTE =
   'Kasus dibangkitkan dari basis pengetahuan (data sintetis), bukan pasien nyata.';
 

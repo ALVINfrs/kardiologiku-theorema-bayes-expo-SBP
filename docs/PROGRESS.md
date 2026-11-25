@@ -50,8 +50,15 @@ Centang saat task **selesai dan DoD terpenuhi**. Format catatan: `YYYY-MM-DD, 1-
 - [x] **T-305** Ekspor PDF — SELESAI 25 Nov 2026 (commit T-305; `src/services/export.ts` builder HTML + `namaFilePdf` + `eksporPdf` (expo-print + expo-sharing diinstal); tombol di LayarHasil alur segar saja, gating `can(peran,'eksporPdf')` — tamu tidak melihat, detail riwayat belum ada tombol; 273 tes hijau)
 - [x] **T-306** Wizard Deteksi Visual (gambar generate + strip EKG animasi + ketuk-jawab ritme/gelombang_p; design doc disetujui 25 Nov ~16:27 WIB, DEC-51) — SELESAI 25 Nov 2026 (commit T-306; `polaStrip` + `StripEkgMini`/`StripEkgAnimasi` Skia, 3 ilustrasi generate di `assets/wizard/`, 288 tes hijau)
 - [x] **T-307** Saran tindakan di Hasil (ringkas kenapa + saran deterministik + peringatan; tanpa nama obat spesifik, DEC-52) — SELESAI 25 Nov 2026 (commit T-307; `saranUntuk` + kartu saran di LayarHasil, 297 tes hijau)
+- [x] **T-308** Tap Nadi visual + cerita penilaian (ekstensi, DEC-56) — SELESAI 25 Nov 2026 (commit T-308; `stripKetukan` + `ceritaTapNadi` + `StripEkgKetukan` + ilustrasi tap-nadi.webp 71 KB + titik denyut Reanimated, 309 tes hijau)
+- [ ] **T-309** Wizard interaktif maksimal (ekstensi, DEC-56)
+- [ ] **T-310** Hasil visual interaktif — strip 12 irama (ekstensi, DEC-56)
+- [ ] **T-311** Kenapa: cerita lengkap (ekstensi, DEC-56)
+- [ ] **T-312** What-if diperdetail (ekstensi, DEC-56)
 
 Follow-up awal fase (sebelum T-301): teks loading jujur saat hash di Setup Admin/Login (T-201, DEC-53) — SELESAI 25 Nov 2026 (commit T-201, string `AUTH_MEMPROSES_HASH`, status tampil di kedua layar; log diagnosis DEC-46/DEC-50 dipertahankan).
+
+**Gerbang Fase 3: DITAHAN 2026-11-25 ~18:05 WIB atas perintah pemilik** ("Gerbangnyanya ditahan dulu kerjain yang tambahan ini") — 8 task selesai (Task 0 + T-301 s.d. T-307), 297 tes hijau (vitest 129 + jest 168), typecheck/lint/cek:kelas hijau, `expo export --platform android` sukses; E2E HP per-butir **TIDAK DIJALANKAN**. Laporan: `docs/superpowers/gates/2026-11-25-gerbang-fase-3.md`. Keputusan: DEC-54 (T-305), **DEC-55 (gerbang ditahan), DEC-56 (ekstensi T-308 s.d. T-312)**. Merge + tag `fase-3-selesai` **ditunda** sampai ekstensi selesai + E2E HP; plan ekstensi: `docs/superpowers/plans/2026-11-25-fase-3-ekstensi-deteksi-interaktif.md`.
 
 ## FASE 4: Simulasi jantung 3D + EKG
 

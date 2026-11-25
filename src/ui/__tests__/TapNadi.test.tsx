@@ -8,7 +8,12 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { DeteksiService } from '../../services/deteksi';
 import { useDeteksi } from '../../store/deteksi';
-import { TAP_NADI_NOTE } from '../../content/strings';
+import { usePengaturanGerak } from '../../store/pengaturan';
+import {
+  TAP_NADI_BELUM_CUKUP,
+  TAP_NADI_CERITA_JUDUL,
+  TAP_NADI_NOTE,
+} from '../../content/strings';
 import { TapNadi } from '../components/TapNadi';
 
 const mockDorong = jest.fn();
@@ -79,7 +84,8 @@ describe('TapNadi (T-303)', () => {
     await render(<TapNadi jam={jam} />);
     await ketukSebanyak(10);
     fireEvent.press(await screen.findByText('Selesai'));
-    await expect(screen.findByText(/75/)).resolves.toBeTruthy();
+    // '75 bpm' (bukan /75/): kartu cerita T-308 juga memuat angka 75.
+    await expect(screen.findByText('75 bpm')).resolves.toBeTruthy();
     fireEvent.press(await screen.findByText('Isi ke wizard'));
     expect(useDeteksi.getState().bukti.bpm).toBe('normal_60_100');
     expect(useDeteksi.getState().bukti.ritme).toBe('teratur');
@@ -89,5 +95,67 @@ describe('TapNadi (T-303)', () => {
   it('TAP_NADI_NOTE tampil', async () => {
     await render(<TapNadi jam={jam} />);
     await expect(screen.findByText(TAP_NADI_NOTE)).resolves.toBeTruthy();
+  });
+});
+
+describe('TapNadi visual (T-308)', () => {
+  let kini: number;
+  let jam: () => number;
+
+  beforeEach(() => {
+    jest.restoreAllMocks();
+    kini = 1_000_000;
+    jam = () => {
+      const t = kini;
+      kini += 800;
+      return t;
+    };
+    jest.mocked(Haptics.impactAsync).mockClear();
+    useDeteksi.setState({
+      mode: 'awam',
+      langkah: 0,
+      bukti: {},
+      hasil: DeteksiService.hitung({}),
+      adaptif: false,
+    });
+  });
+
+  async function ketukSebanyak(n: number) {
+    for (let i = 0; i < n; i++) {
+      fireEvent.press(await screen.findByText('Ketuk di sini'));
+    }
+  }
+
+  it('ilustrasi + titik denyut tampil', async () => {
+    await render(<TapNadi jam={jam} />);
+    await expect(screen.findByTestId('tap-nadi-ilustrasi')).resolves.toBeTruthy();
+    await expect(screen.findByTestId('tap-nadi-denyut')).resolves.toBeTruthy();
+  });
+
+  it('titik denyut tetap tampil bila reduceMotion dipaksa', async () => {
+    usePengaturanGerak.getState().setManual(true);
+    try {
+      await render(<TapNadi jam={jam} />);
+      await expect(screen.findByTestId('tap-nadi-denyut')).resolves.toBeTruthy();
+    } finally {
+      usePengaturanGerak.getState().setManual(null);
+    }
+  });
+
+  it('setelah selesai, kartu cerita tampil berisi bpm + ritme', async () => {
+    await render(<TapNadi jam={jam} />);
+    await ketukSebanyak(10);
+    fireEvent.press(await screen.findByText('Selesai'));
+    await expect(screen.findByText(TAP_NADI_CERITA_JUDUL)).resolves.toBeTruthy();
+    await expect(screen.findByText(/Denyut: 75 per menit/)).resolves.toBeTruthy();
+    await expect(screen.findByText(/teratur/)).resolves.toBeTruthy();
+  });
+
+  it('< 8 ketukan: kartu cerita tanpa angka bpm', async () => {
+    await render(<TapNadi jam={jam} />);
+    await ketukSebanyak(3);
+    fireEvent.press(await screen.findByText('Selesai'));
+    await expect(screen.findByText(TAP_NADI_BELUM_CUKUP)).resolves.toBeTruthy();
+    expect(screen.queryByText(/Denyut: \d+ per menit/)).toBeNull();
   });
 });

@@ -58,6 +58,32 @@ function bulatkan1(n: number): number {
 }
 
 /**
+ * Strip dari ketukan asli pengguna (T-308): tiap waktu ketukan jadi satu
+ * puncak QRS (Gaussian sigma 1,5) pada posisi ternormalisasi 0..119.
+ * Hanya menandai timing ketukan — TANPA gelombang P/T, karena yang dinilai
+ * di sini ritme/timing, bukan morfologi. Kombinasi memakai max (bukan
+ * jumlah) supaya dua ketukan berdekatan tetap terhitung dua puncak.
+ * < 2 ketukan atau rentang nol ⇒ [].
+ */
+export function stripKetukan(waktuMs: number[]): number[] {
+  if (waktuMs.length < 2) return [];
+  const awal = waktuMs[0];
+  const akhir = waktuMs[waktuMs.length - 1];
+  const rentang = akhir - awal;
+  if (rentang <= 0) return [];
+  const nilai: number[] = [];
+  for (let i = 0; i < JUMLAH_SAMPEL; i++) {
+    let y = 0;
+    for (const t of waktuMs) {
+      const posisi = ((t - awal) / rentang) * (JUMLAH_SAMPEL - 1);
+      y = Math.max(y, gauss(i, posisi, 1.5, 1));
+    }
+    nilai.push(Math.min(1, Math.max(0, y)));
+  }
+  return nilai;
+}
+
+/**
  * Ubah deret nilai [0, 1] menjadi path SVG `M x,y L x,y …` dalam kotak
  * lebar × tinggi (y=1 di atas, y=0 di bawah, dengan bantalan 10%).
  * Murni — dipakai StripEkgMini untuk membangun Skia Path

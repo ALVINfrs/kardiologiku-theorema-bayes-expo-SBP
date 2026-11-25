@@ -1,6 +1,7 @@
 // T-303: Tap Nadi (PRD §11.5) — analisis deret ketukan.
 // Vitest; globals (tanpa import 'vitest').
-import { analisisKetukan } from '../tapNadi';
+import { analisisKetukan, ceritaTapNadi } from '../tapNadi';
+import { TAP_NADI_BELUM_CUKUP } from '../../content/strings';
 
 /** Deret waktu (ms) dari daftar interval (mulai 0). */
 function dariInterval(interval: number[]): number[] {
@@ -67,5 +68,28 @@ describe('tap nadi (T-303)', () => {
     expect(r.bpm).toBeCloseTo(75, 9);
     expect(r.ritme).toBe('teratur');
     expect(r.ketukanValid).toBe(9);
+  });
+});
+
+describe('ceritaTapNadi (T-308)', () => {
+  it('deret teratur 800 ms ⇒ baris menyebut 75 + teratur', () => {
+    const waktu = dariInterval([800, 800, 800, 800, 800, 800, 800, 800, 800]);
+    const baris = ceritaTapNadi(analisisKetukan(waktu), waktu);
+    const gabung = baris.join(' ');
+    expect(gabung).toContain('75');
+    expect(gabung).toContain('teratur');
+  });
+
+  it('deret < 8 ketukan ⇒ hanya baris belum-cukup, tanpa angka bpm', () => {
+    const waktu = dariInterval([800, 800, 800, 800]);
+    const baris = ceritaTapNadi(analisisKetukan(waktu), waktu);
+    expect(baris).toContain(TAP_NADI_BELUM_CUKUP);
+    expect(baris.some((b) => /\d{2,}/.test(b))).toBe(false);
+  });
+
+  it('deret dengan 1 interval 100 ms ⇒ baris menyebut 1 ketukan terbuang', () => {
+    const waktu = dariInterval([800, 800, 100, 700, 800, 800, 800, 800, 800, 800]);
+    const baris = ceritaTapNadi(analisisKetukan(waktu), waktu);
+    expect(baris.some((b) => b.includes('1 ketukan terbuang'))).toBe(true);
   });
 });

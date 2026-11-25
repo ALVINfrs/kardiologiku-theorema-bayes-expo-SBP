@@ -3,7 +3,7 @@
 // Puncak QRS = maks lokal > 0,5 (P 0,15 / T 0,25 / gigi gergaji 0,2 semua
 // di bawah ambang, jadi hanya QRS yang terhitung sebagai denyut).
 import { describe, expect, it } from 'vitest';
-import { buatSvgStrip, polaStrip, type PolaStrip } from '../polaStrip';
+import { buatSvgStrip, polaStrip, stripKetukan, type PolaStrip } from '../polaStrip';
 
 const SEMUA_POLA: PolaStrip[] = [
   'teratur',
@@ -93,5 +93,28 @@ describe('buatSvgStrip (T-306)', () => {
 
   it('array kosong ⇒ string kosong', () => {
     expect(buatSvgStrip([], 100, 40)).toBe('');
+  });
+});
+
+describe('stripKetukan (T-308)', () => {
+  it('10 ketukan 800 ms ⇒ 10 puncak, jarak antar puncak seragam (±1 sampel)', () => {
+    const waktu = [0, 800, 1600, 2400, 3200, 4000, 4800, 5600, 6400, 7200];
+    const p = puncak(stripKetukan(waktu), 0.5);
+    expect(p.length).toBe(10);
+    const jarak = p.slice(1).map((v, i) => v - p[i]);
+    expect(Math.max(...jarak) - Math.min(...jarak)).toBeLessThanOrEqual(1);
+  });
+
+  it('< 2 ketukan ⇒ []', () => {
+    expect(stripKetukan([])).toEqual([]);
+    expect(stripKetukan([1000])).toEqual([]);
+  });
+
+  it('ketukan 100 ms di tengah deret 800 ms tetap menghasilkan puncak di posisinya (tidak digeser)', () => {
+    const waktu = [0, 800, 1600, 1700, 2400, 3200, 4000, 4800, 5600, 6400, 7200];
+    const p = puncak(stripKetukan(waktu), 0.5);
+    expect(p.length).toBe(11);
+    // Ketukan 1700 ms: posisi ternormalisasi 1700/7200*119 ≈ 28.
+    expect(p.some((x) => Math.abs(x - 28) <= 1)).toBe(true);
   });
 });

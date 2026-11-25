@@ -3,13 +3,21 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Image } from 'expo-image';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { analisisKetukan } from '../../engine/tapNadi';
+import { analisisKetukan, ceritaTapNadi } from '../../engine/tapNadi';
 import { KB } from '../../knowledge/seed';
 import { formatBpm } from '../../lib/format';
 import { useDeteksi } from '../../store/deteksi';
 import {
   TAP_NADI_BELUM_CUKUP,
+  TAP_NADI_CERITA_JUDUL,
   TAP_NADI_ISI,
   TAP_NADI_JUDUL,
   TAP_NADI_JUMLAH,
@@ -19,9 +27,14 @@ import {
   TAP_NADI_SELESAI,
   TAP_NADI_SISA,
   TAP_NADI_ULANGI,
+  TAP_NADI_VISUAL,
 } from '../../content/strings';
 import { Button } from './Button';
+import { Card } from './Card';
 import { SectionTitle } from './SectionTitle';
+import { StripEkgKetukan } from './StripEkgKetukan';
+import { useReduceMotion } from '../useReduceMotion';
+import { useTema } from '../useTema';
 
 const TARGET_DETIK = 15;
 
@@ -31,6 +44,12 @@ export function TapNadi({ jam = () => performance.now() }: { jam?: () => number 
   const [waktu, setWaktu] = useState<number[]>([]);
   const [detik, setDetik] = useState(0);
   const [selesaiManual, setSelesaiManual] = useState(false);
+  const warna = useTema();
+  const reduceMotion = useReduceMotion();
+  const denyut = useSharedValue(1);
+  const gayaDenyut = useAnimatedStyle(() => ({
+    transform: [{ scale: denyut.value }],
+  }));
 
   // Selesai = ditekan manual, atau hitung mundur habis (diturunkan dari detik,
   // bukan setState di dalam effect — aturan react-hooks/set-state-in-effect).
@@ -46,6 +65,13 @@ export function TapNadi({ jam = () => performance.now() }: { jam?: () => number 
   const ketuk = () => {
     if (selesai) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (!reduceMotion) {
+      // eslint-disable-next-line react-hooks/immutability -- shared value Reanimated memang dimutasi
+      denyut.value = withSequence(
+        withTiming(1.35, { duration: 120 }),
+        withTiming(1, { duration: 180 }),
+      );
+    }
     // Tangkap waktu DI LUAR updater: updater state harus murni (React bisa
     // memanggilnya dua kali) — pemanggilan jam di dalam updater akan
     // dipanggil ganda dan merusak interval. Jam diinjeksikan lewat prop
@@ -82,6 +108,31 @@ export function TapNadi({ jam = () => performance.now() }: { jam?: () => number 
         <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
           {TAP_NADI_NOTE}
         </Text>
+        <View className="overflow-hidden rounded-card border border-line">
+          <Image
+            testID="tap-nadi-ilustrasi"
+            source={require('../../../assets/wizard/tap-nadi.webp')}
+            style={{ width: '100%', aspectRatio: 3 / 2 }}
+            contentFit="cover"
+            accessibilityLabel={TAP_NADI_VISUAL}
+          />
+          <Animated.View
+            testID="tap-nadi-denyut"
+            style={[
+              gayaDenyut,
+              {
+                position: 'absolute',
+                right: '18%',
+                top: '52%',
+                width: 16,
+                height: 16,
+                borderRadius: 8,
+                backgroundColor: warna.trace,
+              },
+            ]}
+          />
+        </View>
+        {waktu.length > 0 ? <StripEkgKetukan waktuMs={waktu} /> : null}
         {aktif || selesai ? (
           <Text className="font-sans-medium text-[15px] leading-[22px] text-ink">
             {TAP_NADI_SISA.replace('{detik}', String(sisa))}
@@ -123,6 +174,19 @@ export function TapNadi({ jam = () => performance.now() }: { jam?: () => number 
               <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
                 {labelRitme ?? TAP_NADI_RITME_TAK_TENTU}
               </Text>
+              <Card>
+                <Text className="font-sans-bold text-[15px] leading-[22px] text-ink">
+                  {TAP_NADI_CERITA_JUDUL}
+                </Text>
+                {ceritaTapNadi(hasil, waktu).map((baris) => (
+                  <Text
+                    key={baris}
+                    className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted"
+                  >
+                    {baris}
+                  </Text>
+                ))}
+              </Card>
               <Button label={TAP_NADI_ISI} onPress={isiKeWizard} />
             </View>
           )

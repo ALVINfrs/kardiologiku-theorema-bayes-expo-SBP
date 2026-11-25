@@ -1,5 +1,17 @@
 // Analisis ketukan Tap Nadi (T-303, PRD §11.5).
 // Fungsi murni; tanpa react/react-native/expo (AGENTS §5).
+import {
+  TAP_NADI_BELUM_CUKUP,
+  TAP_NADI_CERITA_BPM,
+  TAP_NADI_CERITA_KATEGORI_KURANG,
+  TAP_NADI_CERITA_KATEGORI_LEBIH,
+  TAP_NADI_CERITA_KATEGORI_NORMAL,
+  TAP_NADI_CERITA_RITME_KACAU,
+  TAP_NADI_CERITA_RITME_LONCAT,
+  TAP_NADI_CERITA_RITME_TERATUR,
+  TAP_NADI_CERITA_TERBUANG,
+  TAP_NADI_RITME_TAK_TENTU,
+} from '../content/strings';
 export interface HasilTapNadi {
   bpm: number | null;
   bpmKategori: 'kurang_60' | 'normal_60_100' | 'lebih_100' | null;
@@ -66,4 +78,31 @@ export function analisisKetukan(waktuMs: number[]): HasilTapNadi {
   const bpm = 60000 / rr;
   const bpmKategori = bpm < 60 ? 'kurang_60' : bpm <= 100 ? 'normal_60_100' : 'lebih_100';
   return { bpm, bpmKategori, ritme: klasifikasiRitme(interval, rr), ketukanValid };
+}
+
+/**
+ * Cerita penilaian Tap Nadi (T-308): baris bahasa biasa dari output
+ * analisisKetukan saja — tanpa klaim baru. Bila bpm null (belum cukup /
+ * semua terbuang) hanya mengembalikan baris belum-cukup, tanpa angka bpm.
+ */
+export function ceritaTapNadi(hasil: HasilTapNadi, waktuMs: number[]): string[] {
+  if (hasil.bpm === null) return [TAP_NADI_BELUM_CUKUP];
+  const baris: string[] = [];
+  baris.push(TAP_NADI_CERITA_BPM.replace('{bpm}', String(Math.round(hasil.bpm))));
+  baris.push(
+    hasil.bpmKategori === 'kurang_60'
+      ? TAP_NADI_CERITA_KATEGORI_KURANG
+      : hasil.bpmKategori === 'lebih_100'
+        ? TAP_NADI_CERITA_KATEGORI_LEBIH
+        : TAP_NADI_CERITA_KATEGORI_NORMAL,
+  );
+  if (hasil.ritme === 'teratur') baris.push(TAP_NADI_CERITA_RITME_TERATUR);
+  else if (hasil.ritme === 'loncat') baris.push(TAP_NADI_CERITA_RITME_LONCAT);
+  else if (hasil.ritme === 'tidak_teratur') baris.push(TAP_NADI_CERITA_RITME_KACAU);
+  else baris.push(TAP_NADI_RITME_TAK_TENTU);
+  const terbuang = waktuMs.length - 1 - hasil.ketukanValid;
+  if (terbuang > 0) {
+    baris.push(TAP_NADI_CERITA_TERBUANG.replace('{n}', String(terbuang)));
+  }
+  return baris;
 }
