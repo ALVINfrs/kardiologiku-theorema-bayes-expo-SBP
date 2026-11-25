@@ -63,7 +63,7 @@ Follow-up awal fase (sebelum T-301): teks loading jujur saat hash di Setup Admin
 ## FASE 4: Simulasi jantung 3D + EKG
 
 - [x] **T-400** Spike 3D (go/no-go) — SELESAI 2026-11-25 ~20:30 WIB (DEC-61): GO, 57fps di HP pemilik (screenshot 20:28 WIB; ~50fps saat zoom maksimal). three ^0.187.0 + fiber ^9.8.2 + expo-gl/expo-asset; GLB disalin dari mockup (heart 85.914 + vasculature 86.996 = 172.910 segitiga); crash three.cjs diperbaiki via resolveRequest ESM; anggaran segitiga digantikan anggaran fps. File: package.json, package-lock.json, app.json, metro.config.js, assets/heart3d/, src/types/glb.d.ts, docs/ATTRIBUTION.md, docs/DECISIONS.md + design doc & plan Fase 4.
-- [ ] **T-401** Irama, BeatScheduler
+- [x] **T-401** Irama, BeatScheduler — SELESAI 2026-11-25 ~20:45 WIB: 12 IramaSpec (§12.3) + modeDariIrama + buatJadwal deterministik (mulberry32, RR jitter, waktu §12.1 + Bazett, event khusus §12.5: Kent/AVRT/AF/flutter/ektopik/blok). Ruling: ambang CV AF 0,2 → 0,15 (CV teoritis jitter 35% ≈ 0,202 — ambang plan flaky; dihitung seed 1 = 0,199). 14 tes baru hijau; total 365 tes (vitest 175 + jest 190).
 - [ ] **T-402** EkgSynth + EkgStrip
 - [ ] **T-403** Geometri jantung + KonduksiModel
 - [ ] **T-404** HeartView 2D (fallback permanen)
