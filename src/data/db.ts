@@ -47,6 +47,10 @@ export async function dapatkanDb(
   const db = await SQLite.openDatabaseAsync(nama);
   // Pragma koneksi di luar transaksi (panduan expo-sqlite SDK 58).
   await db.execAsync('PRAGMA foreign_keys = ON;');
+  // Skema + seed WAJIB jalan sebelum ada query apa pun — tanpa ini DB segar
+  // tidak punya tabel `users` dan gerbang sesi crash (perbaikan T-201).
+  const { inisialisasiDb } = await import('./init');
+  await inisialisasiDb(buatExecutor(db));
   dbTunggal = db;
   return db;
 }
