@@ -136,6 +136,16 @@ export class AuthService {
     role: Pengguna['role'],
   ): Promise<Pengguna> {
     const salt = this.buatSalt();
+    // DIAGNOSTIK HP (sementara — DEC-50, systematic-debugging Fase 1):
+    // penanda ini membelah jendela 'hitung' → 'hash' jadi dua: bila
+    // 'salt siap' muncul tapi 'hash' tidak, pelakunya hash; bila 'salt
+    // siap' pun tidak muncul, pelakunya getRandomBytes (panggilan native
+    // ExpoCrypto.getRandomValues — dipakai varian sync MAUPUN async).
+    // Baris kedua memeriksa apakah Hermes punya crypto global sebagai
+    // jalur acak alternatif.
+    console.log('[setup-admin] salt siap');
+    const kriptoGlobal = (globalThis as { crypto?: { getRandomValues?: unknown } }).crypto;
+    console.log('[setup-admin] crypto global:', typeof kriptoGlobal?.getRandomValues);
     // DIAGNOSTIK HP (sementara — DEC-46).
     const mulaiHash = Date.now();
     const hash = await hashSandi(sandi, salt);
