@@ -62,7 +62,7 @@ Follow-up awal fase (sebelum T-301): teks loading jujur saat hash di Setup Admin
 
 ## FASE 4: Simulasi jantung 3D + EKG
 
-- [ ] **T-400** Spike 3D (go/no-go)
+- [x] **T-400** Spike 3D (go/no-go) — SELESAI 2026-11-25 ~20:30 WIB (DEC-61): GO, 57fps di HP pemilik (screenshot 20:28 WIB; ~50fps saat zoom maksimal). three ^0.187.0 + fiber ^9.8.2 + expo-gl/expo-asset; GLB disalin dari mockup (heart 85.914 + vasculature 86.996 = 172.910 segitiga); crash three.cjs diperbaiki via resolveRequest ESM; anggaran segitiga digantikan anggaran fps. File: package.json, package-lock.json, app.json, metro.config.js, assets/heart3d/, src/types/glb.d.ts, docs/ATTRIBUTION.md, docs/DECISIONS.md + design doc & plan Fase 4.
 - [ ] **T-401** Irama, BeatScheduler
 - [ ] **T-402** EkgSynth + EkgStrip
 - [ ] **T-403** Geometri jantung + KonduksiModel

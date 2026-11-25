@@ -25,7 +25,8 @@
       ],
       "expo-sqlite",
       "expo-secure-store",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-asset"
     ],
     "scheme": "kardiologiku",
     "slug": "kardiologiku",
