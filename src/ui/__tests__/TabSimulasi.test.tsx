@@ -5,6 +5,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { KB } from '../../knowledge/seed';
+import { CIRI_IRAMA } from '../../content/ciriIrama';
 import { SIMULASI_PILIH_IRAMA } from '../../content/strings';
 import { usePengaturanGerak } from '../../store/pengaturan';
 import { useSimulasi } from '../../store/simulasi';
@@ -83,6 +84,13 @@ describe('Tab Simulasi 3D-first (T-412)', () => {
     const namaNormal = KB.hipotesis.find((h) => h.id === 'normal')?.nama ?? '';
     expect(await screen.findAllByText(namaNormal)).toHaveLength(2);
     expect(screen.getByLabelText(SIMULASI_PILIH_IRAMA)).toBeTruthy();
+  });
+
+  it('panel Apa yang terjadi: deskripsi seed + ciri mekanisme', async () => {
+    await render(<TabSimulasi />);
+    const normal = KB.hipotesis.find((h) => h.id === 'normal');
+    expect(await screen.findByText(normal?.deskripsi ?? '')).toBeTruthy();
+    expect(await screen.findByText(CIRI_IRAMA.normal)).toBeTruthy();
   });
 
   it('ketuk pemilih → 12 opsi muncul', async () => {

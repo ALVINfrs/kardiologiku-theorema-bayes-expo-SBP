@@ -1,11 +1,16 @@
 // Strip EKG nyata dari sintesisEkg (T-402): jendela berhalaman, playhead
 // menyapu kiri→kanan dalam halaman; reduceMotion ⇒ jendela awal + diam.
 // Skala DESIGN §10: 1 mV = 35dp; 25 mm/s ⇒ 25 × 3,5 = 87,5 dp/detik.
-import { useEffect, useRef, useState } from 'react';
+// T-413: kertas EKG beneran — lembar surface + kisi kecil 3,5dp & tebal
+// 17,5dp dua arah + pulsa kalibrasi 1 mV + label skala.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Text, View } from 'react-native';
 import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
 import { Canvas, Line, Path, Skia } from '@shopify/react-native-skia';
 import { sintesisEkg } from '../../sim/ekgSynth';
+import { buatJalurKalibrasi, buatJalurKisi } from '../../sim/kisiEkg';
 import type { BeatSchedule } from '../../sim/beatSchedule';
+import { SIMULASI_SKALA } from '../../content/strings';
 import { useTema } from '../useTema';
 import { useReduceMotion } from '../useReduceMotion';
 
@@ -144,7 +149,17 @@ export function EkgStrip({
   const path = Skia.Path.MakeFromSVGString(
     buatSvgPath(schedule, awal, jendelaDetik, lebar, tinggi),
   );
-  if (!path) return null;
+  // Kisi + kalibrasi dihitung sekali per ukuran (DESIGN §10: kisi di-cache,
+  // bukan per frame) — jejak saja yang dihitung ulang tiap tick.
+  const kisi = useMemo(() => buatJalurKisi(lebar, tinggi), [lebar, tinggi]);
+  const jalurKalibrasi = useMemo(() => buatJalurKalibrasi(tinggi), [tinggi]);
+  const pathKisiKecil = useMemo(() => Skia.Path.MakeFromSVGString(kisi.kecil), [kisi]);
+  const pathKisiTebal = useMemo(() => Skia.Path.MakeFromSVGString(kisi.tebal), [kisi]);
+  const pathKalibrasi = useMemo(
+    () => Skia.Path.MakeFromSVGString(jalurKalibrasi),
+    [jalurKalibrasi],
+  );
+  if (!path || !pathKisiKecil || !pathKisiTebal || !pathKalibrasi) return null;
 
   // Penanda gelombang (T-406): garis vertikal di P/QRS/T detak saat ini.
   // x hanya bila di dalam jendela (0..lebar); di luar ⇒ tidak digambar.
@@ -180,49 +195,73 @@ export function EkgStrip({
   }
 
   return (
-    <Canvas style={{ width: lebar, height: tinggi }} testID={testID ?? 'ekg-strip'}>
-      <Line
-        p1={{ x: 0, y: tinggi * 0.25 }}
-        p2={{ x: lebar, y: tinggi * 0.25 }}
-        color={warna.gridSmall}
-        strokeWidth={1}
-      />
-      <Line
-        p1={{ x: 0, y: tinggi * 0.5 }}
-        p2={{ x: lebar, y: tinggi * 0.5 }}
-        color={warna.gridSmall}
-        strokeWidth={1}
-      />
-      <Line
-        p1={{ x: 0, y: tinggi * 0.75 }}
-        p2={{ x: lebar, y: tinggi * 0.75 }}
-        color={warna.gridSmall}
-        strokeWidth={1}
-      />
-      <Path path={path} color={warna.trace} strokeWidth={2} style="stroke" />
-      {/* Playhead: Line Skia tidak menerima testID (tipenya), jadi di Jest
-          ia ikut terhitung sebagai 'skia-line' — total 4 garis (3 kisi +
-          1 playhead), ditambah penanda/kaliper bila aktif. Posisinya dari
-          shared value (lihat p1/p2). */}
-      <Line p1={p1} p2={p2} color={warna.trace} strokeWidth={1} />
-      {garisPenanda.map((g) => (
-        <Line
-          key={g.kunci}
-          p1={{ x: g.x, y: 0 }}
-          p2={{ x: g.x, y: tinggi }}
-          color={warna.trace}
-          strokeWidth={1}
-        />
-      ))}
-      {garisKaliper.map((x, i) => (
-        <Line
-          key={`kaliper-${i}`}
-          p1={{ x, y: 0 }}
-          p2={{ x, y: tinggi }}
-          color={warna.trace}
-          strokeWidth={1}
-        />
-      ))}
-    </Canvas>
+    <View>
+      {/* Lembar kertas EKG (T-413): surface putih di atas layar paper —
+          seperti kanvas mockup di atas halaman rose. */}
+      <View
+        testID={`${testID ?? 'ekg-strip'}-kertas`}
+        style={{ width: lebar, height: tinggi, backgroundColor: warna.surface }}
+      >
+        <Canvas style={{ width: lebar, height: tinggi }} testID={testID ?? 'ekg-strip'}>
+          <Path
+            testID="kisi-kecil"
+            path={pathKisiKecil}
+            color={warna.gridSmall}
+            strokeWidth={1}
+            style="stroke"
+          />
+          <Path
+            testID="kisi-tebal"
+            path={pathKisiTebal}
+            color={warna.gridBold}
+            strokeWidth={1}
+            style="stroke"
+          />
+          <Path path={path} color={warna.trace} strokeWidth={2} style="stroke" />
+          <Path
+            testID="kalibrasi-1mv"
+            path={pathKalibrasi}
+            color={warna.inkMuted}
+            strokeWidth={1.5}
+            style="stroke"
+          />
+          {/* Playhead: Line Skia tidak menerima testID (tipenya), jadi di
+              Jest ia ikut terhitung sebagai 'skia-line' — 1 garis,
+              ditambah penanda/kaliper bila aktif. Posisinya dari
+              shared value (lihat p1/p2). */}
+          <Line p1={p1} p2={p2} color={warna.trace} strokeWidth={1} />
+          {garisPenanda.map((g) => (
+            <Line
+              key={g.kunci}
+              p1={{ x: g.x, y: 0 }}
+              p2={{ x: g.x, y: tinggi }}
+              color={warna.trace}
+              strokeWidth={1}
+            />
+          ))}
+          {garisKaliper.map((x, i) => (
+            <Line
+              key={`kaliper-${i}`}
+              p1={{ x, y: 0 }}
+              p2={{ x, y: tinggi }}
+              color={warna.trace}
+              strokeWidth={1}
+            />
+          ))}
+        </Canvas>
+        <Text
+          style={{ position: 'absolute', left: 10, top: tinggi / 2 + 12 }}
+          className="font-mono text-[9px] leading-[12px] text-ink-muted"
+        >
+          1 mV
+        </Text>
+      </View>
+      <Text
+        testID="ekg-skala"
+        className="mt-1 text-center font-mono text-[11px] leading-[16px] text-ink-muted"
+      >
+        {SIMULASI_SKALA}
+      </Text>
+    </View>
   );
 }

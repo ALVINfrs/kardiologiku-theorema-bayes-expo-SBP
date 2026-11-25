@@ -65,6 +65,8 @@ export const SIMULASI_TUR_KEMBALI = 'Kembali';
 export const SIMULASI_TUR_KELUAR = 'Keluar';
 export const SIMULASI_TUR_SELESAI = 'Selesai';
 export const SIMULASI_PILIH_IRAMA = 'Pilih irama';
+/** Skala strip EKG (DESIGN §10): 25 mm/detik, 10 mm/mV. */
+export const SIMULASI_SKALA = '25 mm/s · 10 mm/mV';
 
 export const NAMA_BAGIAN_JANTUNG: Record<string, string> = {
   ventricle_l: 'Ventrikel kiri',

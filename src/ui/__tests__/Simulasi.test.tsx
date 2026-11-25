@@ -7,6 +7,7 @@ import { buatJadwal } from '../../sim/beatSchedule';
 import { posisiImpuls } from '../../sim/konduksi';
 import { iramaDariId } from '../../sim/rhythms';
 import { INFO_BAGIAN } from '../../content/infoBagian';
+import { CIRI_IRAMA } from '../../content/ciriIrama';
 import { SIMULASI_BAGIAN_TUTUP, SIMULASI_KETUK_INFO, SIMULASI_NOTE } from '../../content/strings';
 import { usePengaturanGerak } from '../../store/pengaturan';
 import { useSimulasi } from '../../store/simulasi';
@@ -108,10 +109,11 @@ describe('Simulasi (T-406)', () => {
     expect(useSimulasi.getState().kecepatan).toBe(0.5);
   });
 
-  it('panel menampilkan deskripsi seed FA + SIMULASI_NOTE', async () => {
+  it('panel menampilkan deskripsi seed FA + ciri mekanisme + SIMULASI_NOTE', async () => {
     await render(<PemutarSimulasi />);
     const fa = KB.hipotesis.find((h) => h.id === 'fibrilasi_atrium');
     await expect(screen.findByText(fa?.deskripsi ?? '')).resolves.toBeTruthy();
+    await expect(screen.findByText(CIRI_IRAMA.fibrilasi_atrium)).resolves.toBeTruthy();
     // SIMULASI_NOTE tampil 2x: di bawah strip + di panel "Apa yang terjadi?".
     await waitFor(() => expect(screen.getAllByText(SIMULASI_NOTE)).toHaveLength(2));
   });

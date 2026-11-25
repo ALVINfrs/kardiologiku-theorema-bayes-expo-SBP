@@ -13,6 +13,7 @@ import { buatJadwal, type BeatKind, type BeatSchedule } from '../../sim/beatSche
 import { faseDariJalur, posisiImpuls } from '../../sim/konduksi';
 import { iramaDariId, modeDariIrama } from '../../sim/rhythms';
 import { infoDariIdBagian } from '../../content/infoBagian';
+import { CIRI_IRAMA } from '../../content/ciriIrama';
 import {
   SIMULASI_APA_TERJADI,
   SIMULASI_BAGIAN_TUTUP,
@@ -444,6 +445,7 @@ export function PemutarSimulasi({
       <Card>
         <SectionTitle judul={SIMULASI_APA_TERJADI} />
         <Text className="font-sans text-[15px] leading-[22px] text-ink">{hipotesis.deskripsi}</Text>
+        <Text className="mt-2 font-sans text-[15px] leading-[22px] text-ink-muted">{CIRI_IRAMA[hipotesis.id]}</Text>
         <Text className="mt-2 font-sans text-[13px] leading-[18px] text-ink-muted">{SIMULASI_NOTE}</Text>
       </Card>
     </ScrollView>

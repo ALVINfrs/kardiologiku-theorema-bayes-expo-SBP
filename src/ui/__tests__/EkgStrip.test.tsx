@@ -1,9 +1,12 @@
 // T-402: EkgStrip — strip Skia dari sintesisEkg, jendela berhalaman.
-// Jest + RNTL; Skia di-mock via __mocks__/@shopify/react-native-skia.js
-// (mock meneruskan prop path); reduceMotion dipaksa via usePengaturanGerak.
+// T-413: kisi kertas EKG penuh (2 Path) — garis Line hanya playhead +
+// penanda + kaliper. Jest + RNTL; Skia di-mock via
+// __mocks__/@shopify/react-native-skia.js (mock meneruskan prop path);
+// reduceMotion dipaksa via usePengaturanGerak.
 import { render, screen } from '@testing-library/react-native';
 import { buatJadwal } from '../../sim/beatSchedule';
 import { iramaDariId } from '../../sim/rhythms';
+import { SIMULASI_SKALA } from '../../content/strings';
 import { usePengaturanGerak } from '../../store/pengaturan';
 import { EkgStrip } from '../sim/EkgStrip';
 
@@ -14,11 +17,32 @@ describe('EkgStrip (T-402)', () => {
     usePengaturanGerak.setState({ manual: null });
   });
 
-  it('render dengan jadwal normal → skia-path ada + 4 garis (3 kisi + 1 playhead)', async () => {
+  it('render dengan jadwal normal → skia-path ada + 2 path kisi + 1 garis playhead', async () => {
     await render(<EkgStrip schedule={jadwalNormal} getTime={() => 0.5} />);
     expect(await screen.findByTestId('skia-path')).toBeTruthy();
+    expect(await screen.findByTestId('kisi-kecil')).toBeTruthy();
+    expect(await screen.findByTestId('kisi-tebal')).toBeTruthy();
     const garis = await screen.findAllByTestId('skia-line');
-    expect(garis.length).toBe(4);
+    expect(garis.length).toBe(1);
+  });
+
+  it('kisi: geometri 320×140 — kecil 92+41 garis, tebal 19+9', async () => {
+    await render(<EkgStrip schedule={jadwalNormal} getTime={() => 0.5} />);
+    const kecil: string = (await screen.findByTestId('kisi-kecil')).props.path;
+    const tebal: string = (await screen.findByTestId('kisi-tebal')).props.path;
+    expect((kecil.match(/M /g) ?? []).length).toBe(92 + 41);
+    expect((tebal.match(/M /g) ?? []).length).toBe(19 + 9);
+    expect(kecil.startsWith('M 0,0 L 0,140')).toBe(true);
+    expect(tebal).toContain('M 315,0 L 315,140');
+  });
+
+  it('lembar kertas + kalibrasi 1 mV + label skala', async () => {
+    await render(<EkgStrip schedule={jadwalNormal} getTime={() => 0.5} />);
+    const kertas = await screen.findByTestId('ekg-strip-kertas');
+    expect(typeof kertas.props.style.backgroundColor).toBe('string');
+    expect(await screen.findByTestId('kalibrasi-1mv')).toBeTruthy();
+    expect(await screen.findByText('1 mV')).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_SKALA)).toBeTruthy();
   });
 
   it('getTime berubah (pindah halaman) → path berubah', async () => {
@@ -40,7 +64,7 @@ describe('EkgStrip (T-402)', () => {
     usePengaturanGerak.getState().setManual(null);
   });
 
-  it('label qrs → garis penanda QRS tampil (5 garis)', async () => {
+  it('label qrs → garis penanda QRS tampil (2 garis)', async () => {
     await render(
       <EkgStrip
         schedule={jadwalNormal}
@@ -49,10 +73,10 @@ describe('EkgStrip (T-402)', () => {
       />,
     );
     const garis = await screen.findAllByTestId('skia-line');
-    expect(garis.length).toBe(5);
+    expect(garis.length).toBe(2);
   });
 
-  it('label p+qrs+t pada getTime 1,0 → 3 penanda (7 garis)', async () => {
+  it('label p+qrs+t pada getTime 1,0 → 3 penanda (4 garis)', async () => {
     await render(
       <EkgStrip
         schedule={jadwalNormal}
@@ -61,10 +85,10 @@ describe('EkgStrip (T-402)', () => {
       />,
     );
     const garis = await screen.findAllByTestId('skia-line');
-    expect(garis.length).toBe(7);
+    expect(garis.length).toBe(4);
   });
 
-  it('label pr → garis P+QRS (6 garis pada getTime 1,0)', async () => {
+  it('label pr → garis P+QRS (3 garis pada getTime 1,0)', async () => {
     await render(
       <EkgStrip
         schedule={jadwalNormal}
@@ -73,12 +97,12 @@ describe('EkgStrip (T-402)', () => {
       />,
     );
     const garis = await screen.findAllByTestId('skia-line');
-    expect(garis.length).toBe(6);
+    expect(garis.length).toBe(3);
   });
 
-  it('kaliper → 2 garis ukur (6 garis)', async () => {
+  it('kaliper → 2 garis ukur (3 garis)', async () => {
     await render(<EkgStrip schedule={jadwalNormal} getTime={() => 0.1} caliper />);
     const garis = await screen.findAllByTestId('skia-line');
-    expect(garis.length).toBe(6);
+    expect(garis.length).toBe(3);
   });
 });
