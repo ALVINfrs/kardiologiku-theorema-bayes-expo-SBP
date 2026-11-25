@@ -50,3 +50,6 @@ example
 
 # Scratch lokal (bukan bagian repo)
 .tmp/
+
+# Git bundle (artefak transfer, bukan source)
+*.bundle

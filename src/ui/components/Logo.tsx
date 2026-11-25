@@ -25,6 +25,10 @@ const JANTUNG_D =
 const JEJAK_D = 'M6 38H26L31 38L35 26L41 50L46 34H74';
 const RASIO_TINGGI = 72 / 80;
 
+/** Ukuran wordmark splash (sama dengan lockup ukuran 28); jarak ikut aturan lockup §17. */
+const UKURAN_WORDMARK_SPLASH = 28;
+const JARAK_SPLASH = UKURAN_WORDMARK_SPLASH * RASIO_TINGGI * 0.4;
+
 export type VarianTanda = 'terang' | 'gelap' | 'mono';
 
 interface LogoMarkProps {
@@ -197,12 +201,14 @@ interface SplashProps {
 }
 
 /**
- * Splash (DESIGN §17.5, ≤ 1,6 dtk): jantung muncul + denyut pertama
- * (400–900 ms) → wordmark (900–1300 ms) → transisi fade (1300–1600 ms).
+ * Splash (DESIGN §17.5, ≤ 1,6 dtk, DEC-38): jantung muncul + denyut pertama
+ * (400–900 ms) → wordmark "Kardiologiku" saja tanpa tanda kecil
+ * (900–1300 ms) → transisi fade (1300–1600 ms).
  * reduceMotion: tampil statis 600 ms.
  */
 export function Splash({ onSelesai }: SplashProps) {
   const reduceMotion = useReduceMotion();
+  const tema = useTema();
   const [tahap, setTahap] = useState(0);
 
   useEffect(() => {
@@ -228,10 +234,21 @@ export function Splash({ onSelesai }: SplashProps) {
         alignItems: 'center',
         justifyContent: 'center',
         opacity: tahap >= 3 ? 0 : 1,
+        gap: JARAK_SPLASH,
       }}
     >
       <LogoHero tampilJantung={tahap >= 1 || reduceMotion} />
-      {(tahap >= 2 || reduceMotion) && <LogoLockup ukuran={28} vertikal />}
+      {(tahap >= 2 || reduceMotion) && (
+        <Text
+          style={{
+            fontFamily: namaFont.display,
+            fontSize: UKURAN_WORDMARK_SPLASH * 0.85,
+            color: tema.ink,
+          }}
+        >
+          Kardiologiku
+        </Text>
+      )}
     </View>
   );
 }

@@ -17,7 +17,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#FBF1EE",
-          "image": "./assets/icon-1024.png",
+          "image": "./assets/splash-hero.png",
           "imageWidth": 200
         }
       ]
@@ -26,7 +26,7 @@
     "slug": "kardiologiku",
     "splash": {
       "backgroundColor": "#FBF1EE",
-      "image": "./assets/icon-1024.png",
+      "image": "./assets/splash-hero.png",
       "resizeMode": "contain"
     },
     "userInterfaceStyle": "automatic",

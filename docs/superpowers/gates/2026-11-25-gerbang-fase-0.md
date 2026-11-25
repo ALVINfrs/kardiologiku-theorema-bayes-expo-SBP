@@ -6,8 +6,8 @@ hanya setelah disetujui).
 
 ## Commit
 
-`git log --oneline main..HEAD` — **7 commit: 6 task (T-001 s.d. T-006) +
-1 revisi T-006**, semua berawalan `T-xxx:`, tidak ada masalah:
+`git log --oneline main..HEAD` — **8 commit: 6 task (T-001 s.d. T-006) +
+2 revisi T-006**, semua berawalan `T-xxx:`, tidak ada masalah:
 
 - `e782e84` T-001: inisialisasi proyek Expo + config + docs
 - `786723a` T-002: tema NativeWind + UI kit + cek-kelas
@@ -15,8 +15,10 @@ hanya setelah disetujui).
 - `0bac630` T-004: tipe + rng + format + rbac + strings
 - `6558397` T-005: motion kit Reanimated 4 + reduceMotion
 - `6d91159` T-006: logo hero AI + jejak Skia, splash, ikon aplikasi
-- `T-006 revisi` (belum di-commit saat laporan ini diperbarui): logo hero
-  satu gambar statis (jantung + EKG nyatu), JejakEkgSkia dihapus (DEC-37)
+- `c7e58a1` T-006: logo hero satu gambar statis (jantung + EKG nyatu, DEC-37)
+- `T-006 revisi splash` (belum di-commit saat laporan ini diperbarui):
+  splash pakai jantung realistis + wordmark saja, app.json splash image →
+  `assets/splash-hero.png` (DEC-38)
 
 ## Perintah
 
@@ -99,6 +101,10 @@ hijau, verifikasi visual di HP masuk E2E di atas.
 - DEC-37 (25 Nov 11:04 WIB): logo hero final = **satu gambar statis hasil
   AI** (jantung + EKG nyatu di dalam gambar); jejak Skia dicopot dari hero
   (DEC-35 batal). Pemilik memilih opsi "Satu gambar jadi, EKG nyatu".
+- DEC-38 (25 Nov 11:10 WIB): splash memakai jantung realistis hasil AI +
+  wordmark "Kardiologiku" saja tanpa tanda kecil; `app.json` splash image →
+  `assets/splash-hero.png`. Gambar splash native hanya tampil di build,
+  bukan di Expo Go (di Expo Go yang terlihat komponen `Splash` JS).
 
 Catatan: laporan gerbang ini + baris DEC-36 di `docs/DECISIONS.md` masih
 berkas working-tree yang belum di-commit (bukan commit task — AGENTS §4a

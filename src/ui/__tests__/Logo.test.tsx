@@ -55,6 +55,8 @@ describe('Logo (DESIGN §17)', () => {
       await render(<Splash onSelesai={onSelesai} />);
       expect(screen.getByTestId('logo-hero-gambar')).toBeTruthy();
       expect(screen.getByText('Kardiologiku')).toBeTruthy();
+      // DEC-38: splash menampilkan wordmark saja, tanpa tanda kecil.
+      expect(screen.queryByTestId('logo-mark')).toBeNull();
       expect(onSelesai).not.toHaveBeenCalled();
       jest.advanceTimersByTime(600);
       expect(onSelesai).toHaveBeenCalledTimes(1);
