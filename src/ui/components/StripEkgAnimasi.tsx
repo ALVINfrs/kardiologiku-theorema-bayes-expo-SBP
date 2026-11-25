@@ -5,17 +5,20 @@
 import { useEffect } from 'react';
 import { useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Canvas, Line, Path, Skia } from '@shopify/react-native-skia';
-import { buatSvgStrip, polaStrip } from '../../sim/polaStrip';
+import { buatSvgStrip, polaStrip, type PolaStrip } from '../../sim/polaStrip';
 import { useTema } from '../useTema';
 import { useReduceMotion } from '../useReduceMotion';
 
 export function StripEkgAnimasi({
   lebar = 320,
   tinggi = 96,
+  pola = 'teratur',
   testID,
 }: {
   lebar?: number;
   tinggi?: number;
+  /** Pola strip yang digambar (T-310); default 'teratur' (T-306). */
+  pola?: PolaStrip;
   testID?: string;
 }) {
   const warna = useTema();
@@ -27,7 +30,7 @@ export function StripEkgAnimasi({
     progress.value = withRepeat(withTiming(1, { duration: 2400 }), -1, false);
   }, [progress, reduceMotion]);
 
-  const path = Skia.Path.MakeFromSVGString(buatSvgStrip(polaStrip('teratur'), lebar, tinggi));
+  const path = Skia.Path.MakeFromSVGString(buatSvgStrip(polaStrip(pola), lebar, tinggi));
   if (!path) return null;
   return (
     <Canvas style={{ width: lebar, height: tinggi }} testID={testID ?? 'strip-animasi'}>

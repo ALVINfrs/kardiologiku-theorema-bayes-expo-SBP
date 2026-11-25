@@ -8,6 +8,7 @@ import {
   DISCLAIMER_SHORT,
   EMERGENCY_BUTTON,
   HASIL_BAGAIMANA_KALAU,
+  HASIL_ILUSTRASI_POLA,
   HASIL_KENAPA,
   HASIL_LIHAT_SEMUA_12,
   HASIL_SIMULASI,
@@ -17,6 +18,7 @@ import {
   SARAN_TINGGI_JUDUL,
 } from '../../content/strings';
 import type { Bukti } from '../../engine/types';
+import { KB } from '../../knowledge/seed';
 import { DeteksiService } from '../../services/deteksi';
 import { useDeteksi } from '../../store/deteksi';
 import { useSesi } from '../../store/sesi';
@@ -69,7 +71,8 @@ describe('LayarHasil (T-109)', () => {
     await waitFor(() =>
       expect(screen.getAllByText('Perlu diperiksa')).toHaveLength(3),
     );
-    await expect(screen.findByText(SARAN_AF)).resolves.toBeTruthy();
+    // SARAN_AF muncul 2x: kartu hero + baris top-1 yang terbuka default (T-310).
+    await waitFor(() => expect(screen.getAllByText(SARAN_AF)).toHaveLength(2));
   });
 
   it('top 3 tampil; ketuk "Lihat semua 12" menampilkan 12 baris', async () => {
@@ -134,7 +137,9 @@ describe('LayarHasil (T-109)', () => {
 
   it('tekan "Kenapa hasilnya begini?" menuju /kenapa', async () => {
     await render(<LayarHasil />);
-    fireEvent.press(await screen.findByText(HASIL_KENAPA));
+    // Baris top-1 yang terbuka default (T-310) juga memakai label yang sama
+    // sebagai teks tombol — targetkan tombol daftar aksi lewat labelnya.
+    fireEvent.press(await screen.findByLabelText(HASIL_KENAPA));
     expect(mockDorong).toHaveBeenCalledWith('/kenapa');
   });
 });
@@ -168,5 +173,44 @@ describe('Kartu saran (T-307)', () => {
     aturBukti(BUKTI_G01);
     await render(<LayarHasil />);
     await expect(screen.findByText(SARAN_JUDUL)).resolves.toBeTruthy();
+  });
+});
+
+describe('Hasil visual (T-310)', () => {
+  beforeEach(() => {
+    mockDorong.mockClear();
+    mockGanti.mockClear();
+    useSesi.setState({ pengguna: null, tamu: false });
+    aturBukti(BUKTI_G01);
+  });
+
+  it('hero G01 menampilkan strip animasi + label ilustrasi pola', async () => {
+    await render(<LayarHasil />);
+    await expect(screen.findByTestId('strip-animasi')).resolves.toBeTruthy();
+    await expect(screen.findByText(HASIL_ILUSTRASI_POLA)).resolves.toBeTruthy();
+  });
+
+  it('top-1 terbuka default; menekan baris atrial_flutter membuka strip + sarannya', async () => {
+    await render(<LayarHasil />);
+    await expect(screen.findByTestId('strip-mini-irama_fa')).resolves.toBeTruthy();
+    const saranFlutter =
+      KB.hipotesis.find((h) => h.id === 'atrial_flutter')?.saran ?? '';
+    expect(saranFlutter).not.toBe('');
+    expect(screen.queryByText(saranFlutter)).toBeNull();
+    fireEvent.press(await screen.findByLabelText('hasil-irama:atrial_flutter'));
+    await expect(
+      screen.findByTestId('strip-mini-irama_flutter'),
+    ).resolves.toBeTruthy();
+    await expect(screen.findByText(saranFlutter)).resolves.toBeTruthy();
+    expect(screen.queryByTestId('strip-mini-irama_fa')).toBeNull();
+    fireEvent.press(await screen.findByLabelText('hasil-kenapa:atrial_flutter'));
+    expect(mockDorong).toHaveBeenCalledWith('/kenapa');
+  });
+
+  it('detail riwayat (hasilAwal) menampilkan strip hero dari hasil tersimpan', async () => {
+    await render(<LayarHasil hasilAwal={DeteksiService.hitung(BUKTI_G01)} />);
+    await expect(screen.findByTestId('strip-animasi')).resolves.toBeTruthy();
+    await expect(screen.findByText(HASIL_ILUSTRASI_POLA)).resolves.toBeTruthy();
+    await expect(screen.findByText('FIBRILASI ATRIUM')).resolves.toBeTruthy();
   });
 });

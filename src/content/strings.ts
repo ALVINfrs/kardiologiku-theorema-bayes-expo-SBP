@@ -140,6 +140,7 @@ export const PDF_TANPA_FLAG = 'Tidak ada tanda bahaya dari jawaban ini.';
 export const PDF_SARAN_UMUM = 'Bawa hasil ini saat konsultasi ke dokter.';
 export const HASIL_LIHAT_SEMUA_12 = 'Lihat semua 12';
 export const HASIL_LIHAT_SEDIKIT = 'Lihat lebih sedikit';
+export const HASIL_ILUSTRASI_POLA = 'Ilustrasi pola, bukan EKG pasien.';
 
 // What-if (T-302, PRD §11.4).
 export const WHATIF_JUDUL = 'Bagaimana kalau?';

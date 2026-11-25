@@ -29,3 +29,30 @@ describe('StripEkgAnimasi (T-306)', () => {
     usePengaturanGerak.getState().setManual(null);
   });
 });
+
+describe('StripEkgAnimasi pola (T-310)', () => {
+  beforeEach(() => {
+    usePengaturanGerak.setState({ manual: null });
+  });
+
+  it('prop pola="irama_fa" ⇒ path berbeda dari pola="teratur"', async () => {
+    // RNTL v14: render kedua menggantikan yang pertama di `screen`
+    // (tidak menumpuk) — jadi path kedua dibaca lewat findByTestId biasa.
+    await render(<StripEkgAnimasi pola="irama_fa" />);
+    const pathFa = await screen.findByTestId('skia-path');
+    const svgFa: string = pathFa.props.path;
+    expect(svgFa.startsWith('M ')).toBe(true);
+    await render(<StripEkgAnimasi pola="teratur" />);
+    const pathTeratur = await screen.findByTestId('skia-path');
+    const svgTeratur: string = pathTeratur.props.path;
+    expect(svgTeratur).not.toBe(svgFa);
+  });
+
+  it('pola irama + reduceMotion ⇒ jejak penuh statis (end = 1)', async () => {
+    usePengaturanGerak.getState().setManual(true);
+    await render(<StripEkgAnimasi pola="irama_vt" />);
+    const path = await screen.findByTestId('skia-path');
+    expect(path.props.end).toBe(1);
+    usePengaturanGerak.getState().setManual(null);
+  });
+});

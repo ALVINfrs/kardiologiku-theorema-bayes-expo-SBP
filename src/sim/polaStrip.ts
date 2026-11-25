@@ -20,7 +20,19 @@ export type PolaStrip =
   | 'pr_normal'
   | 'pr_panjang'
   | 'qtc_normal'
-  | 'qtc_memanjang';
+  | 'qtc_memanjang'
+  | 'irama_normal'
+  | 'irama_sinus_takikardia'
+  | 'irama_sinus_bradikardia'
+  | 'irama_fa'
+  | 'irama_flutter'
+  | 'irama_svt'
+  | 'irama_pvc'
+  | 'irama_vt'
+  | 'irama_wpw'
+  | 'irama_long_qt'
+  | 'irama_brugada'
+  | 'irama_blok_av';
 
 const JUMLAH_SAMPEL = 120;
 
@@ -42,6 +54,20 @@ const DENYUT: Record<PolaStrip, number[]> = {
   pr_panjang: [24, 64, 104],
   qtc_normal: [24, 64, 104],
   qtc_memanjang: [24, 64, 104],
+  // Pola irama (T-310) — ilustrasi pola edukasi per hipotesis, mengikuti
+  // rencana Fase 5 il_ekg_<irama>.
+  irama_normal: [24, 64, 104],
+  irama_sinus_takikardia: [16, 48, 80, 112],
+  irama_sinus_bradikardia: [24, 96],
+  irama_fa: [20, 50, 104],
+  irama_flutter: [24, 64, 104],
+  irama_svt: [12, 36, 60, 84, 108],
+  irama_pvc: [24, 54, 104],
+  irama_vt: [16, 48, 80, 112],
+  irama_wpw: [24, 64, 104],
+  irama_long_qt: [24, 64, 104],
+  irama_brugada: [24, 64, 104],
+  irama_blok_av: [24, 64, 104],
 };
 
 /** Offset gelombang P dari QRS (null = tanpa P). Default -10. */
@@ -62,6 +88,18 @@ const OFFSET_P: Record<PolaStrip, number | null> = {
   pr_panjang: -18,
   qtc_normal: -10,
   qtc_memanjang: -10,
+  irama_normal: -10,
+  irama_sinus_takikardia: -10,
+  irama_sinus_bradikardia: -10,
+  irama_fa: null,
+  irama_flutter: null,
+  irama_svt: null,
+  irama_pvc: -10,
+  irama_vt: -10,
+  irama_wpw: -10,
+  irama_long_qt: -10,
+  irama_brugada: -10,
+  irama_blok_av: -10,
 };
 
 /** Sigma QRS (lebar kompleks). Default 1,5; lebar = 4. */
@@ -82,6 +120,18 @@ const SIGMA_QRS: Record<PolaStrip, number> = {
   pr_panjang: 1.5,
   qtc_normal: 1.5,
   qtc_memanjang: 1.5,
+  irama_normal: 1.5,
+  irama_sinus_takikardia: 1.5,
+  irama_sinus_bradikardia: 1.5,
+  irama_fa: 1.5,
+  irama_flutter: 1.5,
+  irama_svt: 1.5,
+  irama_pvc: 1.5,
+  irama_vt: 4,
+  irama_wpw: 3,
+  irama_long_qt: 1.5,
+  irama_brugada: 1.5,
+  irama_blok_av: 1.5,
 };
 
 /** Offset gelombang T dari QRS. Default +16; memanjang = +26. */
@@ -102,7 +152,62 @@ const OFFSET_T: Record<PolaStrip, number> = {
   pr_panjang: 16,
   qtc_normal: 16,
   qtc_memanjang: 26,
+  irama_normal: 16,
+  irama_sinus_takikardia: 16,
+  irama_sinus_bradikardia: 16,
+  irama_fa: 16,
+  irama_flutter: 16,
+  irama_svt: 16,
+  irama_pvc: 16,
+  irama_vt: 16,
+  irama_wpw: 16,
+  irama_long_qt: 26,
+  irama_brugada: 16,
+  irama_blok_av: 16,
 };
+
+/** Pola yang memakai gigi gergaji (flutter) di sepanjang strip. */
+const GERGAJI = new Set<PolaStrip>(['gergaji', 'irama_flutter']);
+
+/** Pola dengan gelombang delta sebelum QRS (WPW): Gaussian kecil di qrs−4. */
+const DELTA = new Set<PolaStrip>(['irama_wpw']);
+
+/** Pola dengan dataran ST terangkat setelah QRS (Brugada): Gaussian di qrs+6. */
+const ST_PLATEAU = new Set<PolaStrip>(['irama_brugada']);
+
+/**
+ * Indeks denyut yang QRS-nya dihilangkan (Blok AV: P ada, QRS tak mengikuti;
+ * gelombang T ikut hilang — tanpa depolarisasi ventrikel tak ada
+ * repolarisasi).
+ */
+const QRS_HILANG: Partial<Record<PolaStrip, number[]>> = {
+  irama_blok_av: [1],
+};
+
+/** Sigma QRS per denyut (PVC: denyut tengah lebar, sisanya sempit). */
+const SIGMA_QRS_KHUSUS: Partial<Record<PolaStrip, Record<number, number>>> = {
+  irama_pvc: { 1: 4 },
+};
+
+/** Pemetaan id hipotesis → pola strip irama (T-310); id tak dikenal ⇒ normal. */
+const PETA_IRAMA: Record<string, PolaStrip> = {
+  normal: 'irama_normal',
+  sinus_takikardia: 'irama_sinus_takikardia',
+  sinus_bradikardia: 'irama_sinus_bradikardia',
+  fibrilasi_atrium: 'irama_fa',
+  atrial_flutter: 'irama_flutter',
+  svt: 'irama_svt',
+  pvc: 'irama_pvc',
+  vt: 'irama_vt',
+  wpw: 'irama_wpw',
+  long_qt: 'irama_long_qt',
+  brugada: 'irama_brugada',
+  blok_av: 'irama_blok_av',
+};
+
+export function polaIrama(hipotesisId: string): PolaStrip {
+  return PETA_IRAMA[hipotesisId] ?? 'irama_normal';
+}
 
 function gauss(x: number, tengah: number, sigma: number, amplitudo: number): number {
   const d = (x - tengah) / sigma;
@@ -117,16 +222,26 @@ export function polaStrip(pola: PolaStrip): number[] {
   const nilai: number[] = [];
   for (let i = 0; i < JUMLAH_SAMPEL; i++) {
     let y = 0;
-    for (const qrs of denyut) {
-      // Gelombang P — tidak ada pada 'tidak_ada' (tanpa P) dan 'gergaji'
-      // (diganti gigi gergaji).
+    denyut.forEach((qrs, idx) => {
+      // Gelombang P — tidak ada pada 'tidak_ada' (tanpa P), 'gergaji', dan
+      // pola irama tanpa P (fa/flutter/svt).
       if (offsetP !== null) {
         y += gauss(i, qrs + offsetP, 3, 0.15);
       }
-      y += gauss(i, qrs, sigmaQrs, 1); // QRS (puncak R)
-      y += gauss(i, qrs + offsetT, 5, 0.25); // Gelombang T
-    }
-    if (pola === 'gergaji') {
+      const hilang = QRS_HILANG[pola]?.includes(idx) ?? false;
+      if (!hilang) {
+        const sigma = SIGMA_QRS_KHUSUS[pola]?.[idx] ?? sigmaQrs;
+        y += gauss(i, qrs, sigma, 1); // QRS (puncak R)
+        y += gauss(i, qrs + offsetT, 5, 0.25); // Gelombang T
+      }
+      if (DELTA.has(pola)) {
+        y += gauss(i, qrs - 4, 3, 0.2); // Gelombang delta (WPW)
+      }
+      if (ST_PLATEAU.has(pola)) {
+        y += gauss(i, qrs + 6, 4, 0.3); // Dataran ST terangkat (Brugada)
+      }
+    });
+    if (GERGAJI.has(pola)) {
       // Gigi gergaji: naik-turun cepat (flutter) di sepanjang strip.
       const fase = (i % 5) / 5;
       y += 0.2 * (1 - Math.abs(fase * 2 - 1));

@@ -52,7 +52,7 @@ Centang saat task **selesai dan DoD terpenuhi**. Format catatan: `YYYY-MM-DD, 1-
 - [x] **T-307** Saran tindakan di Hasil (ringkas kenapa + saran deterministik + peringatan; tanpa nama obat spesifik, DEC-52) — SELESAI 25 Nov 2026 (commit T-307; `saranUntuk` + kartu saran di LayarHasil, 297 tes hijau)
 - [x] **T-308** Tap Nadi visual + cerita penilaian (ekstensi, DEC-56) — SELESAI 25 Nov 2026 (commit T-308; `stripKetukan` + `ceritaTapNadi` + `StripEkgKetukan` + ilustrasi tap-nadi.webp 71 KB + titik denyut Reanimated, 309 tes hijau)
 - [x] **T-309** Wizard interaktif maksimal (ekstensi, DEC-56) — SELESAI 25 Nov 2026 (commit T-309; 10 pola strip baru + `POLA_NILAI` + 6 ilustrasi gejala + VisualLangkah di mode adaptif, 317 tes hijau)
-- [ ] **T-310** Hasil visual interaktif — strip 12 irama (ekstensi, DEC-56)
+- [x] **T-310** Hasil visual interaktif — strip 12 irama (ekstensi, DEC-56) — SELESAI 25 Nov 2026 (commit T-310; 12 pola strip irama + `polaIrama` + strip hero + top-3 bisa diketuk, 333 tes hijau)
 - [ ] **T-311** Kenapa: cerita lengkap (ekstensi, DEC-56)
 - [ ] **T-312** What-if diperdetail (ekstensi, DEC-56)
 

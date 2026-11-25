@@ -4,7 +4,7 @@
 // hitung ulang dan tanpa simpan lagi) + simpan otomatis sekali bila login
 // + catatan tamu.
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   BANNER_DATA_ESTIMASI,
@@ -15,6 +15,7 @@ import {
   EMERGENCY_BUTTON,
   HASIL_BAGAIMANA_KALAU,
   HASIL_EKSPOR_PDF,
+  HASIL_ILUSTRASI_POLA,
   HASIL_KENAPA,
   HASIL_LIHAT_SEDIKIT,
   HASIL_LIHAT_SEMUA_12,
@@ -36,6 +37,7 @@ import * as layananEkspor from '../../services/export';
 import * as layananRiwayat from '../../services/riwayat';
 import type { HasilDeteksi } from '../../services/deteksi';
 import { bukaDarurat } from '../../lib/tautan';
+import { polaIrama } from '../../sim/polaStrip';
 import { useDeteksi } from '../../store/deteksi';
 import { useSesi } from '../../store/sesi';
 import { Banner, type VarianBanner } from './Banner';
@@ -44,6 +46,8 @@ import { Card } from './Card';
 import { Dialog } from './Dialog';
 import { ProbBar } from './ProbBar';
 import { SeverityBadge } from './SeverityBadge';
+import { StripEkgAnimasi } from './StripEkgAnimasi';
+import { StripEkgMini } from './StripEkgMini';
 
 const VARIAN_FLAG: Record<RedFlag['tingkat'], VarianBanner> = {
   darurat: 'danger',
@@ -87,6 +91,9 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
   const hip = KB.hipotesis.find((h) => h.id === teratas.id);
   const flagDarurat = hasilTampil.flags.find((f) => f.tingkat === 'darurat');
   const barisTampil = tampilkanSemua ? daftar : daftar.slice(0, 3);
+  // Baris irama yang dibuka (T-310): top-1 terbuka default; ketuk baris lain
+  // menutup yang lama dan membuka yang baru (satu terbuka dalam satu waktu).
+  const [iramaTerbuka, setIramaTerbuka] = useState<string | null>(teratas.id);
   // Saran tindakan (T-307): deterministik dari hasil tampil — berlaku juga
   // untuk detail riwayat; tamu tetap melihatnya (bukan data tersimpan).
   const saran = saranUntuk(KB, hasilTampil);
@@ -120,19 +127,47 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
             <Text className="mt-3 font-sans text-[15px] leading-[22px] text-ink-muted">
               {hip?.saran ?? ''}
             </Text>
+            <View className="mt-3">
+              <StripEkgAnimasi pola={polaIrama(teratas.id)} />
+              <Text className="mt-1 font-sans text-[12px] leading-[16px] text-ink-muted">
+                {HASIL_ILUSTRASI_POLA}
+              </Text>
+            </View>
           </Card>
 
           <View className="gap-3">
             {barisTampil.map((baris) => {
               const keparahan =
                 KB.hipotesis.find((h) => h.id === baris.id)?.keparahan ?? 'rendah';
+              const hipBaris = KB.hipotesis.find((h) => h.id === baris.id);
+              const terbuka = iramaTerbuka === baris.id;
               return (
-                <ProbBar
+                <Pressable
                   key={baris.id}
-                  nama={baris.nama}
-                  persen={baris.posterior * 100}
-                  keparahan={keparahan}
-                />
+                  accessibilityLabel={`hasil-irama:${baris.id}`}
+                  accessibilityRole="button"
+                  onPress={() => setIramaTerbuka(terbuka ? null : baris.id)}
+                >
+                  <ProbBar
+                    nama={baris.nama}
+                    persen={baris.posterior * 100}
+                    keparahan={keparahan}
+                  />
+                  {terbuka ? (
+                    <View className="mt-2 gap-2">
+                      <StripEkgMini pola={polaIrama(baris.id)} />
+                      <Text className="font-sans text-[14px] leading-[20px] text-ink-muted">
+                        {hipBaris?.saran ?? ''}
+                      </Text>
+                      <Button
+                        label={HASIL_KENAPA}
+                        varian="ghost"
+                        accessibilityLabel={`hasil-kenapa:${baris.id}`}
+                        onPress={() => push('/kenapa')}
+                      />
+                    </View>
+                  ) : null}
+                </Pressable>
               );
             })}
             <Button
