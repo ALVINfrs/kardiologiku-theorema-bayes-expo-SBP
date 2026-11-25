@@ -15,7 +15,7 @@ Centang saat task **selesai dan DoD terpenuhi**. Format catatan: `YYYY-MM-DD, 1-
 
 ## FASE 1: Deteksi inti
 
-- [ ] **T-101** Modul seed KB + validator
+- [x] **T-101** Modul seed KB + validator — 2026-11-25, `KB`/`VERSI_KB` dari `docs/kb-seed.v0.1.json` (satu sumber, tanpa salinan) + skema zod v4 + `validasiBasisPengetahuan` (port acuan + zod); validator `[]` untuk seed, 12 hipotesis/24 variabel, prior = 1; 45 tes hijau total (vitest 18 + jest 27), export Android sukses (Metro membundel JSON seed). File: src/knowledge/{seed,validate}.ts, src/knowledge/__tests__/seed.test.ts, vitest.config.mts.
 - [ ] **T-102** SQLite, migrasi, seeding
 - [ ] **T-103** Repository
 - [ ] **T-104** Mesin inferensi Bayes

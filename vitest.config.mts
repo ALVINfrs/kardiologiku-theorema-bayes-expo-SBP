@@ -10,6 +10,7 @@ export default defineConfig({
     globals: true,
     include: [
       'src/engine/**/*.test.ts',
+      'src/knowledge/**/*.test.ts',
       'src/sim/**/*.test.ts',
       'src/data/**/*.test.ts',
       'src/services/**/*.test.ts',
