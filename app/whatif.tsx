@@ -1,15 +1,18 @@
 // Layar Bagaimana kalau? (T-302, PRD §11.4): pilih satu jawaban yang sudah
 // diisi, lalu lihat bagaimana top 3 berubah bila jawabannya diganti.
 // Murni menghitung ulang infer — tidak menulis riwayat.
+// T-312: ringkasan perubahan paling besar + top-3 awal untuk perbandingan.
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { hitungWhatIf } from '../src/engine/whatif';
+import { infer } from '../src/engine/bayes';
+import { hitungWhatIf, palingBerpengaruh } from '../src/engine/whatif';
 import { KB } from '../src/knowledge/seed';
 import { useDeteksi } from '../src/store/deteksi';
 import {
   WHATIF_JUDUL,
   WHATIF_KOSONG,
   WHATIF_PILIH,
+  WHATIF_RINGKASAN,
 } from '../src/content/strings';
 import { Chip } from '../src/ui/components/Chip';
 import { SectionTitle } from '../src/ui/components/SectionTitle';
@@ -35,6 +38,10 @@ export default function LayarWhatIf() {
   }
 
   const baris = hitungWhatIf(KB, bukti, variabel.id);
+  const top3Awal = infer(KB, bukti)
+    .daftar.slice(0, 3)
+    .map((d) => ({ id: d.id, posterior: d.posterior }));
+  const berpengaruh = palingBerpengaruh(baris);
   return (
     <ScrollView className="flex-1 bg-paper px-4 pt-4">
       <View className="gap-4 pb-6">
@@ -53,7 +60,23 @@ export default function LayarWhatIf() {
             />
           ))}
         </View>
-        <TabelWhatIf baris={baris} nilaiSaatIni={bukti[variabel.id] ?? null} />
+        {berpengaruh ? (
+          <Text
+            testID="whatif-ringkasan"
+            className="font-sans-medium text-[15px] leading-[22px] text-ink"
+          >
+            {WHATIF_RINGKASAN.replace('{pertanyaan}', variabel.pertanyaan).replace(
+              '{label}',
+              berpengaruh.label,
+            )}
+          </Text>
+        ) : null}
+        <TabelWhatIf
+          baris={baris}
+          nilaiSaatIni={bukti[variabel.id] ?? null}
+          variabelId={variabel.id}
+          top3Awal={top3Awal}
+        />
       </View>
     </ScrollView>
   );

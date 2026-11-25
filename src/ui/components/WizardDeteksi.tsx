@@ -104,8 +104,8 @@ const ILUSTRASI_GEJALA: Partial<
   },
 };
 
-/** Pola strip per nilai kategori (T-309); ritme + gelombang_p memakai id nilai langsung. */
-const POLA_NILAI: Record<string, PolaStrip> = {
+/** Pola strip per nilai kategori (T-309); dipakai juga TabelWhatIf (T-312). */
+export const POLA_NILAI: Record<string, PolaStrip> = {
   'bpm:kurang_60': 'bpm_lambat',
   'bpm:normal_60_100': 'bpm_normal',
   'bpm:lebih_100': 'bpm_cepat',
@@ -116,6 +116,12 @@ const POLA_NILAI: Record<string, PolaStrip> = {
   'pr:panjang': 'pr_panjang',
   'qtc:normal': 'qtc_normal',
   'qtc:memanjang': 'qtc_memanjang',
+  'ritme:teratur': 'teratur',
+  'ritme:loncat': 'loncat',
+  'ritme:tidak_teratur': 'tidak_teratur',
+  'gelombang_p:normal': 'normal',
+  'gelombang_p:tidak_ada': 'tidak_ada',
+  'gelombang_p:gergaji': 'gergaji',
 };
 
 /** Visual langkah kelompok: ilustrasi (denyut/gejala/risiko) atau strip animasi (ekg). */

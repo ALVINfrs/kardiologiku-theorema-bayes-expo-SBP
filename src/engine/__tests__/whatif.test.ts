@@ -1,7 +1,7 @@
 // T-302: bagaimana kalau? (what-if, PRD §11.4).
 // Vitest; globals (tanpa import 'vitest'); KB asli.
 import { infer } from '../bayes';
-import { hitungWhatIf } from '../whatif';
+import { hitungWhatIf, palingBerpengaruh } from '../whatif';
 import type { Bukti } from '../types';
 import { KB } from '../../knowledge/seed';
 import { RiwayatRepositorySqlite } from '../../data/repositories/riwayat';
@@ -74,5 +74,38 @@ describe('what-if (T-302)', () => {
 
   it('variabel tak dikenal melempar galat', () => {
     expect(() => hitungWhatIf(KB, G01, 'tidak_ada')).toThrow();
+  });
+});
+
+describe('what-if narasi (T-312)', () => {
+  it('ritme:teratur ⇒ narasi menyebut top-1 baru + top-1 awal + pp', () => {
+    const baris = hitungWhatIf(KB, G01, 'ritme');
+    const teratur = baris.find((b) => b.nilai === 'teratur')!;
+    expect(teratur.narasi).toContain('Sinus Takikardia');
+    expect(teratur.narasi).toContain('Fibrilasi Atrium');
+    expect(teratur.narasi).toContain('pp');
+  });
+
+  it('bpm:kurang_60 ⇒ narasi SAMA (top-1 tetap FA)', () => {
+    const baris = hitungWhatIf(KB, G01, 'bpm');
+    const kurang = baris.find((b) => b.nilai === 'kurang_60')!;
+    expect(kurang.peringkatBerubah).toBe(false);
+    expect(kurang.narasi).toContain('tetap di peringkat 1');
+    expect(kurang.narasi).toContain('Fibrilasi Atrium');
+  });
+
+  it('"Tidak tahu" pada bukti satu-satunya ⇒ kembali ke prior + narasi menyebut normal', () => {
+    const bukti: Bukti = { berdebar: true };
+    const baris = hitungWhatIf(KB, bukti, 'berdebar');
+    const hapus = baris.find((b) => b.nilai === null)!;
+    expect(hapus.top3[0].id).toBe('normal');
+    expect(hapus.top3[0].posterior).toBeCloseTo(0.3, 9);
+    expect(hapus.narasi).toContain('Irama Sinus Normal');
+  });
+
+  it('palingBerpengaruh G01/ritme ⇒ baris teratur; kosong ⇒ null', () => {
+    const baris = hitungWhatIf(KB, G01, 'ritme');
+    expect(palingBerpengaruh(baris)?.nilai).toBe('teratur');
+    expect(palingBerpengaruh([])).toBeNull();
   });
 });

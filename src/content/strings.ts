@@ -164,6 +164,14 @@ export const WHATIF_KOSONG = 'Jawab dulu di Deteksi, lalu coba ubah jawabanmu di
 export const WHATIF_PILIH = 'Pilih jawaban yang mau diubah';
 export const WHATIF_PERINGKAT_BERUBAH = 'Peringkat 1 berubah';
 export const WHATIF_SAAT_INI = 'Saat ini';
+// Narasi per baris (T-312) — kalimat dihitung dari infer ulang, tanpa klaim baru.
+export const WHATIF_NARASI_BERUBAH =
+  'Kalau {pertanyaan} jadi {label}, {topBaru} {arah} dari {x}% ke {y}% (selisih {z} pp), karena jawaban ini {efek} {topAwal}.';
+export const WHATIF_NARASI_SAMA =
+  'Kalau {pertanyaan} jadi {label}, {topAwal} tetap di peringkat 1, dari {x}% ke {y}%.';
+export const WHATIF_RINGKASAN = 'Perubahan paling besar: {pertanyaan} jadi {label}.';
+export const WHATIF_SEBELUM = 'Sebelum';
+export const WHATIF_SESUDAH = 'Sesudah';
 export const BANNER_DATA_ESTIMASI_JUDUL = 'Data estimasi';
 export const DIALOG_MENGERTI = 'Mengerti';
 export const DIALOG_TUTUP = 'Tutup';
