@@ -44,3 +44,6 @@ export const LABEL_KELOMPOK: Record<Kelompok, string> = {
   risiko: 'Risiko',
   ekg: 'EKG',
 };
+
+// Panel probabilitas live (T-108).
+export const PELUANG_LIVE_JUDUL = 'Peluang sementara (live)';

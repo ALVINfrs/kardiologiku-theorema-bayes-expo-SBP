@@ -1,6 +1,15 @@
+// T-002: bar probabilitas. Lebar menganimasikan pegas saat persen berubah (T-108).
+import { useEffect } from 'react';
 import { Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { formatPersen, formatPersenAngka } from '../../lib/format';
+import { PEGAS_BAR } from '../motion';
 import { petaKeparahan, type Keparahan } from '../theme';
+import { useReduceMotion } from '../useReduceMotion';
 
 interface ProbBarProps {
   nama: string;
@@ -17,6 +26,15 @@ const KELAS_ISI: Record<Keparahan, string> = {
 
 export function ProbBar({ nama, persen, keparahan }: ProbBarProps) {
   const labelPersen = formatPersen(persen);
+  const reduceMotion = useReduceMotion();
+  const lebar = useSharedValue(persen);
+
+  useEffect(() => {
+    lebar.value = reduceMotion ? persen : withSpring(persen, PEGAS_BAR);
+  }, [persen, reduceMotion, lebar]);
+
+  const gayaIsi = useAnimatedStyle(() => ({ width: `${lebar.value}%` }));
+
   return (
     <View
       accessibilityLabel={`${nama}, ${formatPersenAngka(persen)} persen`}
@@ -32,9 +50,9 @@ export function ProbBar({ nama, persen, keparahan }: ProbBarProps) {
         </Text>
       </View>
       <View className="mt-1 h-3 overflow-hidden rounded-bar bg-grid-small">
-        <View
+        <Animated.View
           testID="probbar-isi"
-          style={{ width: `${persen}%` }}
+          style={gayaIsi}
           className={`h-full rounded-bar ${KELAS_ISI[keparahan]}`}
         />
       </View>

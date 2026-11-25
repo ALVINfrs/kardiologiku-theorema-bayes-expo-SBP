@@ -21,6 +21,7 @@ import { useDeteksi } from '../../store/deteksi';
 import { Button } from './Button';
 import { Card } from './Card';
 import { Chip } from './Chip';
+import { PeluangLive } from './PeluangLive';
 import { SectionTitle } from './SectionTitle';
 import { Stepper } from './Stepper';
 import { Toast } from './Toast';
@@ -150,7 +151,7 @@ export function WizardDeteksi() {
         </View>
         <Button label={WIZARD_CUKUP} onPress={cukup} />
       </View>
-      {/* T-108: PeluangLive di sini */}
+      <PeluangLive />
       <Toast pesan={pesan} terlihat={pesan !== ''} />
     </View>
   );
