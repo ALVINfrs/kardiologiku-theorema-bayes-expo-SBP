@@ -5,17 +5,25 @@
 // vi.mock di Vitest, jest.mock di Jest) agar `eksporPdf` bisa dites di
 // kedua runner.
 // Layout mengikuti token DESIGN (light).
-// Follow-up T-305 (DEC-57, dikoreksi DEC-58): berkas hasil print hidup
-// di cache mentah aplikasi (cacheDir/Print) — di Expo Go expo-sharing
-// TIDAK boleh membacanya ("Not allowed to read file under given URL",
-// log Metro 25 Nov 2026). DEC-57 memindah ke Paths.cache — ternyata
-// itu pohon cache mentah yang sama, tetap ditolak di HP pemilik.
-// DEC-58: PDF dipindah dulu dengan expo-file-system ke dokumen
-// experience (Paths.document = appContext.persistentFilesDirectory —
-// di Expo Go itulah direktori experience yang diizinkan
-// FilePermissionService), dengan nama file PRD
+// Follow-up T-305 (DEC-57, dikoreksi DEC-58, dikoreksi lagi DEC-59):
+// berkas hasil print hidup di cache mentah aplikasi (cacheDir/Print) —
+// di Expo Go expo-sharing TIDAK boleh membacanya ("Not allowed to read
+// file under given URL", log Metro 25 Nov 2026). DEC-57 memindah ke
+// Paths.cache — ternyata itu pohon cache mentah yang sama, tetap
+// ditolak di HP pemilik. DEC-58 memindah ke Paths.document —
+// FileSystemFile.move JUGA ditolak di HP pemilik ("Missing 'READ'
+// permission for accessing the file", log Metro 25 Nov 2026): setiap
+// operasi FileSystemFile memvalidasi izin via FilePermissionService,
+// dan membaca sumber di cacheDir/Print di luar lingkup experience.
+// DEC-59: eksporPdf TIDAK membaca berkas print sama sekali. Ia minta
+// base64 dari printToFileAsync (dikembalikan lewat bridge JS, tanpa
+// lewat pemeriksaan izin berkas), lalu menulis ulang base64 itu ke
+// dokumen experience (Paths.document — di Expo Go itulah direktori
+// experience yang diizinkan) dengan nama file PRD
 // (kardiologiku-YYYYMMDD-HHmm.pdf), baru dibagikan dari sana.
 // Ini sekaligus menutup butir nama-file DEC-54 yang sempat ditunda.
+// Berkas print yang tertinggal di cacheDir/Print dibiarkan (cache —
+// sistem boleh menghapusnya; menghapusnya pun butuh izin yang sama).
 import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
@@ -174,14 +182,17 @@ ${seksiReferensi}
 export async function eksporPdf(input: EksporPdfInput): Promise<void> {
   const tanggal = input.tanggal ?? new Date();
   const html = buatHtmlPdf({ ...input, tanggal });
-  const { uri } = await Print.printToFileAsync({ html });
   const nama = namaFilePdf(tanggal);
-  // Pindah ke dokumen experience (DEC-58): berkas hasil print di
-  // cacheDir/Print tidak boleh dibaca expo-sharing di Expo Go — dan
-  // Paths.cache adalah pohon cache yang sama, jadi bukan tujuan yang
-  // benar; yang diizinkan adalah direktori dokumen experience.
+  // DEC-59: jangan baca berkas hasil print (move/copy ditolak di Expo
+  // Go — "Missing 'READ' permission" — karena cacheDir/Print di luar
+  // lingkup experience). Minta base64 dari print, tulis ulang ke
+  // dokumen experience, lalu bagikan dari sana.
+  const { base64 } = await Print.printToFileAsync({ html, base64: true });
+  if (!base64) {
+    throw new Error('printToFileAsync tidak mengembalikan base64');
+  }
   const tujuan = new File(Paths.document, nama);
-  await new File(uri).move(tujuan, { overwrite: true });
+  await tujuan.write(base64, { encoding: 'base64' });
   await Sharing.shareAsync(tujuan.uri, {
     mimeType: 'application/pdf',
     dialogTitle: nama,

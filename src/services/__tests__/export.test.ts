@@ -19,7 +19,10 @@ const G01 = { bpm: 'lebih_100', ritme: 'tidak_teratur', berdebar: true } as cons
 const TANGGAL = new Date(2026, 10, 25, 14, 30);
 
 vi.mock('expo-print', () => ({
-  printToFileAsync: vi.fn(async () => ({ uri: 'file:///tmp/kardiologiku.pdf' })),
+  printToFileAsync: vi.fn(async () => ({
+    uri: 'file:///tmp/kardiologiku.pdf',
+    base64: 'JVBERi0xLjQK',
+  })),
 }));
 
 vi.mock('expo-sharing', () => ({
@@ -28,12 +31,16 @@ vi.mock('expo-sharing', () => ({
 
 // File hasil print hidup di cache mentah aplikasi (cacheDir/Print) —
 // di Expo Go expo-sharing tidak boleh membacanya (T-305 follow-up:
-// "Not allowed to read file under given URL"). Mock meniru API baru
-// expo-file-system: File punya uri + move, Paths.document direktori
-// dokumen experience (bukan cache mentah — DEC-58: Paths.cache ternyata
-// pohon cache yang sama, tetap ditolak di Expo Go).
-const mockPindah = vi.fn(async () => undefined);
-const mockSalinan: { dari: string; ke: string }[] = [];
+// "Not allowed to read file under given URL"). DEC-58 memindah berkas
+// ke Paths.document — ternyata FileSystemFile.move DITOLAK di Expo Go
+// ("Missing 'READ' permission") karena membaca sumber di cacheDir/Print
+// juga di luar lingkup experience (log Metro 25 Nov 2026, DEC-59).
+// Karena itu eksporPdf TIDAK membaca berkas print sama sekali: ia minta
+// base64 dari print, lalu menulis ulang ke dokumen experience.
+// Mock meniru API baru expo-file-system: File punya uri + write,
+// Paths.document direktori dokumen experience.
+const mockTulis = vi.fn(async () => undefined);
+const mockTulisan: { uri: string; isi: string; encoding?: string }[] = [];
 
 vi.mock('expo-file-system', () => {
   class Berkas {
@@ -46,9 +53,9 @@ vi.mock('expo-file-system', () => {
         .map((t, i) => (i === 0 ? t.replace(/\/+$/, '') : t.replace(/^\/+|\/+$/g, '')))
         .join('/');
     }
-    async move(tujuan: Berkas): Promise<void> {
-      mockSalinan.push({ dari: this.uri, ke: tujuan.uri });
-      await mockPindah();
+    async write(isi: string, opsi?: { encoding?: string }): Promise<void> {
+      mockTulisan.push({ uri: this.uri, isi, encoding: opsi?.encoding });
+      await mockTulis();
     }
   }
   return { File: Berkas, Paths: { document: { uri: 'file:///document/' } } };
@@ -120,8 +127,8 @@ describe('ekspor PDF (T-305)', () => {
     expect(html).not.toContain('<b>Alvin</b>');
   });
 
-  it('eksporPdf: print, pindah ke dokumen experience, lalu share dari sana (nama file PRD)', async () => {
-    mockSalinan.length = 0;
+  it('eksporPdf: print (base64), tulis ke dokumen experience, lalu share dari sana (nama file PRD)', async () => {
+    mockTulisan.length = 0;
     const deteksi = DeteksiService.hitung({ ...G01 });
     await eksporPdf({
       hasil: deteksi,
@@ -131,14 +138,18 @@ describe('ekspor PDF (T-305)', () => {
       tanggal: TANGGAL,
     });
     expect(vi.mocked(Print.printToFileAsync)).toHaveBeenCalledWith(
-      expect.objectContaining({ html: expect.stringContaining('Fibrilasi Atrium') }),
+      expect.objectContaining({
+        html: expect.stringContaining('Fibrilasi Atrium'),
+        base64: true,
+      }),
     );
-    // Berkas hasil print DIPINDAH (bukan dibagikan langsung) ke dokumen
-    // experience dengan nama file PRD.
-    expect(mockSalinan).toEqual([
+    // Berkas hasil print TIDAK dibaca/dipindah — base64-nya ditulis ulang
+    // ke dokumen experience dengan nama file PRD.
+    expect(mockTulisan).toEqual([
       {
-        dari: 'file:///tmp/kardiologiku.pdf',
-        ke: 'file:///document/kardiologiku-20261125-1430.pdf',
+        uri: 'file:///document/kardiologiku-20261125-1430.pdf',
+        isi: 'JVBERi0xLjQK',
+        encoding: 'base64',
       },
     ]);
     expect(vi.mocked(Sharing.shareAsync)).toHaveBeenCalledWith(
@@ -150,8 +161,8 @@ describe('ekspor PDF (T-305)', () => {
     );
   });
 
-  it('eksporPdf: gagal pindah ⇒ menolak (UI menampilkan pesan galat)', async () => {
-    mockPindah.mockRejectedValueOnce(new Error('gagal pindah'));
+  it('eksporPdf: gagal tulis ⇒ menolak (UI menampilkan pesan galat)', async () => {
+    mockTulis.mockRejectedValueOnce(new Error('gagal tulis'));
     const deteksi = DeteksiService.hitung({ ...G01 });
     await expect(
       eksporPdf({
@@ -161,7 +172,24 @@ describe('ekspor PDF (T-305)', () => {
         namaPengguna: 'Alvin',
         tanggal: TANGGAL,
       }),
-    ).rejects.toThrow('gagal pindah');
+    ).rejects.toThrow('gagal tulis');
+    expect(vi.mocked(Sharing.shareAsync)).not.toHaveBeenCalled();
+  });
+
+  it('eksporPdf: print tanpa base64 ⇒ menolak (jangan tulis undefined)', async () => {
+    vi.mocked(Print.printToFileAsync).mockResolvedValueOnce({
+      uri: 'file:///tmp/kardiologiku.pdf',
+    } as never);
+    const deteksi = DeteksiService.hitung({ ...G01 });
+    await expect(
+      eksporPdf({
+        hasil: deteksi,
+        bukti: { ...G01 },
+        mode: 'awam',
+        namaPengguna: 'Alvin',
+        tanggal: TANGGAL,
+      }),
+    ).rejects.toThrow('base64');
     expect(vi.mocked(Sharing.shareAsync)).not.toHaveBeenCalled();
   });
 });
