@@ -7,7 +7,9 @@
         "monochromeImage": "./assets/icon-monochrome-1024.png"
       }
     },
-    "experiments": { "typedRoutes": true },
+    "experiments": {
+      "typedRoutes": true
+    },
     "icon": "./assets/icon-1024.png",
     "name": "Kardiologiku",
     "orientation": "portrait",
@@ -20,7 +22,8 @@
           "image": "./assets/splash-hero.png",
           "imageWidth": 200
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "scheme": "kardiologiku",
     "slug": "kardiologiku",

@@ -16,7 +16,7 @@ Centang saat task **selesai dan DoD terpenuhi**. Format catatan: `YYYY-MM-DD, 1-
 ## FASE 1: Deteksi inti
 
 - [x] **T-101** Modul seed KB + validator — 2026-11-25, `KB`/`VERSI_KB` dari `docs/kb-seed.v0.1.json` (satu sumber, tanpa salinan) + skema zod v4 + `validasiBasisPengetahuan` (port acuan + zod); validator `[]` untuk seed, 12 hipotesis/24 variabel, prior = 1; 45 tes hijau total (vitest 18 + jest 27), export Android sukses (Metro membundel JSON seed). File: src/knowledge/{seed,validate}.ts, src/knowledge/__tests__/seed.test.ts, vitest.config.mts.
-- [ ] **T-102** SQLite, migrasi, seeding
+- [x] **T-102** SQLite, migrasi, seeding — 2026-11-25, `SqlExecutor` + `dapatkanDb` (dynamic import expo-sqlite 58.0.18) + migrasi #1 (DDL §10.2 verbatim, `user_version` = 1) + `seedKbIfNeeded` (upsert, hormat `diubah_pakar`, `kb_versi` tercatat); tes via adapter `node:sqlite` in-memory; 49 tes hijau total (vitest 22 + jest 27). File: src/data/{db,migrations,seed}.ts, src/data/__tests__/{bantuanNode,migrasi.test}.ts.
 - [ ] **T-103** Repository
 - [ ] **T-104** Mesin inferensi Bayes
 - [ ] **T-105** Evaluator red flag
