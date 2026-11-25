@@ -60,6 +60,18 @@ unit dicatat di bawah sebagai bukti parsial — bukan "lulus".
 | Hasil top-1 + Darurat tel:119 | TIDAK DIJALANKAN | Tes unit: bukaDarurat() memanggil Linking.openURL('tel:119') 1x (T-109). Perilaku dialer nyata hanya bisa dites di HP. |
 | Tema Sistem/Terang/Gelap bekerja | TIDAK DIJALANKAN | Tes unit: lihat butir (11). |
 
+## Addendum E2E HP (25 Nov ~14:00 WIB, setelah gerbang ditutup)
+
+Pemilik mengetes E2E Fase 1 di HP-nya via link Expo Go dan menyatakan
+(chat utama, 25 Nov ~14:00 WIB): "Fase 1 tadi e2e gua test di hp aman sihh".
+
+**Verdict umum: LULUS di HP** berdasarkan pernyataan pemilik tersebut.
+Catatan jujur: pemilik tidak melaporkan hasil per butir satu per satu, jadi
+tabel di atas TIDAK diubah per butir — butir yang tadinya TIDAK DIJALANKAN
+tetap tercatat begitu (dengan bukti tes unitnya), dan kelulusan ini adalah
+verdict umum pemilik atas alur E2E, bukan bukti per butir. Bila nanti
+ditemukan masalah khusus HP, diperbaiki sebagai revisi di fase berjalan.
+
 ## Matriks DoD
 
 DoD per task (PRD §16) + DoD global (§16.0). "Sebagian" berarti bukti
@@ -82,9 +94,10 @@ lokal hijau, verifikasi visual di HP masuk E2E di atas.
 
 ## Temuan/risiko
 
-- **Tunnel Expo Go mati; E2E HP belum bisa dijalankan.** Tiga opsi
-  (serve dari PC pemilik / build APK / coba zrok) menunggu jawaban pemilik
-  sejak 25 Nov 12:51 WIB. Server Metro LAN tetap jalan di VM.
+- **E2E HP (dulu tertunda karena tunnel mati) sudah dites pemilik ~14:00 WIB
+  dan lulus umum ("aman")** — lihat Addendum E2E HP di atas. Tunnel Expo Go
+  yang dipakai: `exp://tldwk5s-anonymous-8082.exp.direct:80` (nyala 13:36 WIB).
+  Catatan: `tel:119` dan font 1.3x tetap belum terbukti per butir di HP.
 - **Push GitHub ditunda pemilik** — c62a65d + gate-close Fase 0 + tag
   `fase-0-selesai` ikut bundle berikutnya; bundle Fase 1 nanti otomatis
   membawa semuanya (Fase 0 + Fase 1).
@@ -117,4 +130,5 @@ dicatat sebagai DEC-41 di `docs/DECISIONS.md`.
 
 **DITUTUP** — merge `fase-1-deteksi-inti` → `main` + tag `fase-1-selesai`
 dilakukan 25 Nov 2026 atas persetujuan pemilik; E2E HP belum dijalankan
-(lihat Penutupan gerbang).
+saat penutupan (lihat Penutupan gerbang), lalu **lulus umum di HP**
+berdasarkan tes pemilik ~14:00 WIB (lihat Addendum E2E HP).
