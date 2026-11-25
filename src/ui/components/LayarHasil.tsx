@@ -23,8 +23,12 @@ import {
   HASIL_ULANGI,
   LABEL_HASIL_UTAMA,
   RIWAYAT_TAMU,
+  SARAN_JUDUL,
+  SARAN_KENAPA_LABEL,
+  SARAN_TELEPON,
 } from '../../content/strings';
 import type { RedFlag } from '../../engine/types';
+import { saranUntuk } from '../../engine/saran';
 import { KB } from '../../knowledge/seed';
 import { formatPersen } from '../../lib/format';
 import { can } from '../../lib/rbac';
@@ -83,6 +87,9 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
   const hip = KB.hipotesis.find((h) => h.id === teratas.id);
   const flagDarurat = hasilTampil.flags.find((f) => f.tingkat === 'darurat');
   const barisTampil = tampilkanSemua ? daftar : daftar.slice(0, 3);
+  // Saran tindakan (T-307): deterministik dari hasil tampil — berlaku juga
+  // untuk detail riwayat; tamu tetap melihatnya (bukan data tersimpan).
+  const saran = saranUntuk(KB, hasilTampil);
 
   return (
     <View className="flex-1 bg-paper">
@@ -143,9 +150,49 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
             />
           ) : null}
 
-          <Text className="font-sans text-[13px] leading-[18px] text-ink-muted">
-            {DISCLAIMER_SHORT}
-          </Text>
+          <Card>
+            <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
+              {SARAN_JUDUL}
+            </Text>
+            <Text className="mt-3 font-sans-medium text-[15px] leading-[22px] text-ink">
+              {SARAN_KENAPA_LABEL}
+            </Text>
+            {saran.kenapa.map((k) => (
+              <Text
+                key={k.variabelId}
+                testID={`saran-kenapa-${k.variabelId}`}
+                className="mt-1 font-sans text-[14px] leading-[20px] text-ink-muted"
+              >
+                {k.pertanyaan}: {k.nilaiLabel}
+              </Text>
+            ))}
+            <Text className="mt-3 font-sans-bold text-[15px] leading-[22px] text-ink">
+              {saran.judul}
+            </Text>
+            <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink">
+              {saran.isi}
+            </Text>
+            <Text className="mt-2 font-sans text-[14px] leading-[20px] text-ink-muted">
+              {saran.pengingatObat}
+            </Text>
+            <View className="mt-3 rounded-card border-[1.5px] border-warn bg-warn-bg p-3">
+              <Text className="font-sans-medium text-[14px] leading-[20px] text-ink">
+                {DISCLAIMER_SHORT}
+              </Text>
+            </View>
+            {saran.teleponDarurat ? (
+              <View className="mt-3">
+                <Button
+                  label={SARAN_TELEPON}
+                  varian="danger"
+                  accessibilityLabel="saran-telepon-darurat"
+                  onPress={() => {
+                    void bukaDarurat();
+                  }}
+                />
+              </View>
+            ) : null}
+          </Card>
 
           {!pengguna && !hasilAwal ? (
             <Text className="font-sans text-[13px] leading-[18px] text-ink-muted">

@@ -11,10 +11,15 @@ import {
   HASIL_KENAPA,
   HASIL_LIHAT_SEMUA_12,
   HASIL_SIMULASI,
+  SARAN_DARURAT_JUDUL,
+  SARAN_JUDUL,
+  SARAN_PENGINGAT_OBAT,
+  SARAN_TINGGI_JUDUL,
 } from '../../content/strings';
 import type { Bukti } from '../../engine/types';
 import { DeteksiService } from '../../services/deteksi';
 import { useDeteksi } from '../../store/deteksi';
+import { useSesi } from '../../store/sesi';
 import { LayarHasil } from '../components/LayarHasil';
 import * as tautan from '../../lib/tautan';
 
@@ -131,5 +136,37 @@ describe('LayarHasil (T-109)', () => {
     await render(<LayarHasil />);
     fireEvent.press(await screen.findByText(HASIL_KENAPA));
     expect(mockDorong).toHaveBeenCalledWith('/kenapa');
+  });
+});
+
+describe('Kartu saran (T-307)', () => {
+  beforeEach(() => {
+    useSesi.setState({ pengguna: null, tamu: false });
+  });
+
+  it('darurat (G07): kartu saran + tombol telepon darurat ⇒ bukaDarurat', async () => {
+    aturBukti(BUKTI_G07);
+    await render(<LayarHasil />);
+    await expect(screen.findByText(SARAN_JUDUL)).resolves.toBeTruthy();
+    await expect(screen.findByText(SARAN_DARURAT_JUDUL)).resolves.toBeTruthy();
+    // Kenapa: pendorong teratas G07 adalah qrs lebar.
+    await expect(screen.findByTestId('saran-kenapa-qrs')).resolves.toBeTruthy();
+    await expect(screen.findByText(SARAN_PENGINGAT_OBAT)).resolves.toBeTruthy();
+    fireEvent.press(await screen.findByLabelText('saran-telepon-darurat'));
+    expect(mockBukaDarurat).toHaveBeenCalledTimes(1);
+  });
+
+  it('tinggi (G01): kartu saran tanpa tombol telepon darurat', async () => {
+    aturBukti(BUKTI_G01);
+    await render(<LayarHasil />);
+    await expect(screen.findByText(SARAN_TINGGI_JUDUL)).resolves.toBeTruthy();
+    expect(screen.queryByLabelText('saran-telepon-darurat')).toBeNull();
+  });
+
+  it('tamu tetap melihat kartu saran', async () => {
+    useSesi.setState({ pengguna: null, tamu: true });
+    aturBukti(BUKTI_G01);
+    await render(<LayarHasil />);
+    await expect(screen.findByText(SARAN_JUDUL)).resolves.toBeTruthy();
   });
 });

@@ -80,6 +80,22 @@ export const HASIL_EKSPOR_PDF = 'Ekspor PDF';
 export const HASIL_ULANGI = 'Ulangi';
 export const HASIL_SEGERA = 'segera';
 
+// Saran tindakan di Hasil (T-307, DEC-52) — deterministik dari keparahan +
+// red flag; tanpa angka klinis baru dan tanpa nama obat spesifik.
+export const SARAN_JUDUL = 'Saran & Tindakan Selanjutnya';
+export const SARAN_DARURAT_JUDUL = 'Segera ke IGD';
+export const SARAN_DARURAT_ISI = 'Segera ke IGD atau hubungi 119.';
+export const SARAN_TINGGI_JUDUL = 'Konsultasi dokter jantung segera';
+export const SARAN_TINGGI_ISI = 'Segera konsultasi ke dokter jantung untuk pemeriksaan lanjutan.';
+export const SARAN_SEDANG_JUDUL = 'Konsultasi dokter';
+export const SARAN_SEDANG_ISI = 'Konsultasi ke dokter untuk pemeriksaan lanjutan.';
+export const SARAN_RENDAH_JUDUL = 'Pantau dan konsultasi bila perlu';
+export const SARAN_RENDAH_ISI = 'Pantau gejalamu; konsultasi ke dokter bila gejala menetap atau memburuk.';
+export const SARAN_PENGINGAT_OBAT =
+  'Minum obat sesuai resep dokter yang merawatmu; bawa hasil ini saat kontrol.';
+export const SARAN_TELEPON = 'Hubungi 119 sekarang';
+export const SARAN_KENAPA_LABEL = 'Yang paling memengaruhi hasil';
+
 // Ekspor PDF (T-305, PRD §11.7).
 export const PDF_JUDUL = 'Hasil Deteksi Kardiologiku';
 export const PDF_JAWABAN = 'Jawaban';
