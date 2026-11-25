@@ -9,7 +9,7 @@ import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
 import { buatExecutor, dapatkanDb, type SqlExecutor } from '../data/db';
 import { UserRepositorySqlite, type Pengguna, type UserRepository } from '../data/repositories/user';
-import { AUTH_ADMIN_SUDAH_ADA, AUTH_EMAIL_SUDAH_ADA, AUTH_GAGAL, AUTH_TERKUNCI } from '../content/strings';
+import { AUTH_ADMIN_SUDAH_ADA, AUTH_EMAIL_SUDAH_ADA, AUTH_GAGAL, AUTH_SANDI_LAMA_SALAH, AUTH_TERKUNCI } from '../content/strings';
 import { useSesi } from '../store/sesi';
 import { formatKdf, hashSandi, keHex, verifikasiSandi } from './kataSandi';
 
@@ -204,6 +204,29 @@ export class AuthService {
   async logout(): Promise<void> {
     await this.sesi.hapus();
     useSesi.getState().bersihkan();
+  }
+
+  /** Ganti kata sandi pengguna saat ini (verifikasi sandi lama dulu). */
+  async gantiSandi(sandiLama: string, sandiBaru: string): Promise<void> {
+    const pengguna = useSesi.getState().pengguna;
+    if (!pengguna) throw new Error(AUTH_GAGAL);
+    const cocok = await verifikasiSandi(sandiLama, pengguna.salt, pengguna.passwordHash);
+    if (!cocok) throw new Error(AUTH_SANDI_LAMA_SALAH);
+    const salt = await this.buatSalt();
+    await this.repo.perbaruiSandi(
+      pengguna.id,
+      await hashSandi(sandiBaru, salt),
+      keHex(salt),
+      formatKdf(),
+    );
+  }
+
+  /** Hapus akun pengguna saat ini (cascade FK menghapus riwayat + skor). */
+  async hapusAkun(): Promise<void> {
+    const pengguna = useSesi.getState().pengguna;
+    if (!pengguna) throw new Error(AUTH_GAGAL);
+    await this.repo.hapus(pengguna.id);
+    await this.logout();
   }
 
   /** Sesi tersimpan yang masih berlaku (null bila tidak ada/kedaluwarsa). */

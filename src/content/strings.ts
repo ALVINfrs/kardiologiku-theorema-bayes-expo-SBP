@@ -112,6 +112,7 @@ export const AUTH_EMAIL_SUDAH_ADA = 'Email sudah terdaftar.';
 export const AUTH_ADMIN_SUDAH_ADA = 'Admin sudah dibuat.';
 
 // Validasi form auth (T-201, dipakai ulang T-203).
+export const AUTH_SANDI_LAMA_SALAH = 'Kata sandi lama salah.';
 export const AUTH_NAMA_KOSONG = 'Nama wajib diisi.';
 export const AUTH_EMAIL_TIDAK_VALID = 'Format email tidak valid.';
 export const AUTH_SANDI_PENDEK = 'Kata sandi minimal 8 karakter.';
@@ -141,6 +142,25 @@ export const AUTH_SANDI_SEDANG = 'Sedang';
 export const AUTH_SANDI_KUAT = 'Kuat';
 export const AUTH_TAMPIL_SANDI = 'Tampilkan kata sandi';
 export const AUTH_SEMBUNYI_SANDI = 'Sembunyikan kata sandi';
+
+// Profil (T-206).
+export const PROFIL_JUDUL = 'Profil';
+export const PROFIL_PERAN_USER = 'Pengguna';
+export const PROFIL_PERAN_PAKAR = 'Pakar';
+export const PROFIL_PERAN_ADMIN = 'Admin';
+export const PROFIL_GANTI_SANDI = 'Ganti Kata Sandi';
+export const PROFIL_SANDI_LAMA = 'Kata sandi lama';
+export const PROFIL_SANDI_BARU = 'Kata sandi baru';
+export const PROFIL_KONFIRMASI_SANDI = 'Ulangi kata sandi baru';
+export const PROFIL_SANDI_BERHASIL = 'Kata sandi berhasil diganti.';
+export const PROFIL_HAPUS_AKUN = 'Hapus Akun';
+export const PROFIL_HAPUS_JUDUL = 'Hapus akun?';
+export const PROFIL_HAPUS_ISI =
+  'Akun dan seluruh riwayat deteksi Anda akan dihapus permanen dan tidak bisa dikembalikan.';
+export const PROFIL_KELUAR = 'Keluar';
+export const PROFIL_TAMU = 'Anda masuk sebagai tamu. Daftar untuk menyimpan riwayat.';
+export const PROFIL_MODE_PAKAR = 'Mode Pakar';
+export const PROFIL_KELOLA_PENGGUNA = 'Kelola Pengguna';
 
 // Riwayat (T-205).
 export const RIWAYAT_JUDUL = 'Riwayat';

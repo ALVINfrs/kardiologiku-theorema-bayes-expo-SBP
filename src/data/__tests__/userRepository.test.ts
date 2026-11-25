@@ -59,6 +59,19 @@ describe('UserRepositorySqlite', () => {
     tutup();
   });
 
+  it('perbaruiSandi mengganti hash/salt/kdf (T-206)', async () => {
+    const { executor, tutup } = buatDbMemori();
+    await jalankanMigrasi(executor);
+    const repo = new UserRepositorySqlite(executor);
+    await repo.buat(penggunaBaru('u1', 'a@contoh.id'));
+    await repo.perbaruiSandi('u1', 'hashbaru', 'saltbaru', 'pbkdf2-sha256:100000:32');
+    const sesudah = await repo.cariBerdasarkanId('u1');
+    expect(sesudah?.passwordHash).toBe('hashbaru');
+    expect(sesudah?.salt).toBe('saltbaru');
+    expect(sesudah?.kdf).toBe('pbkdf2-sha256:100000:32');
+    tutup();
+  });
+
   it('nonaktifkan mengubah flag disabled', async () => {
     const { executor, tutup } = buatDbMemori();
     await jalankanMigrasi(executor);

@@ -1,5 +1,5 @@
-import { LayarPlaceholder } from '../../src/ui/components/LayarPlaceholder';
+import { Profil } from '../../src/ui/components/Profil';
 
 export default function Layar() {
-  return <LayarPlaceholder judul="Profil" />;
+  return <Profil />;
 }

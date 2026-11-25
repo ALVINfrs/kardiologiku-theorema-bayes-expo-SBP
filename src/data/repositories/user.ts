@@ -35,6 +35,8 @@ export interface UserRepository {
   hitung(): Promise<number>;
   hapus(id: string): Promise<void>;
   perbaruiLoginTerakhir(id: string): Promise<void>;
+  /** Ganti hash/salt/kdf pengguna (T-206 ganti sandi). */
+  perbaruiSandi(id: string, hash: string, salt: string, kdf: string): Promise<void>;
 }
 
 interface BarisPengguna {
@@ -131,5 +133,12 @@ export class UserRepositorySqlite implements UserRepository {
       new Date().toISOString(),
       id,
     ]);
+  }
+
+  async perbaruiSandi(id: string, hash: string, salt: string, kdf: string): Promise<void> {
+    await this.ex.runAsync(
+      'UPDATE users SET password_hash = ?, salt = ?, kdf = ? WHERE id = ?',
+      [hash, salt, kdf, id],
+    );
   }
 }

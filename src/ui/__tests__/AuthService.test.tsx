@@ -76,6 +76,10 @@ function buatRepoPalsu(): UserRepository & { semua: Map<string, Pengguna> } {
       const p = semua.get(id);
       if (p) semua.set(id, { ...p, lastLoginAt: new Date().toISOString() });
     },
+    async perbaruiSandi(id, hash, salt, kdf) {
+      const p = semua.get(id);
+      if (p) semua.set(id, { ...p, passwordHash: hash, salt, kdf });
+    },
   };
 }
 
