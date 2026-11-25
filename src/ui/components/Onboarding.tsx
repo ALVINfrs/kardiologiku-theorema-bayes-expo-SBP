@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Check } from 'lucide-react-native';
+import { buatAuthService } from '../../services/auth';
 import { simpanSetelan } from '../../services/setelan';
 import {
   DISCLAIMER_SHORT,
@@ -39,7 +40,11 @@ export function Onboarding() {
       return;
     }
     await simpanSetelan({ onboardingSelesai: true });
-    router.replace('/(tabs)');
+    // Tujuan selesai bergantung sesi (T-201): sudah masuk (mis. baru
+    // selesai Setup Admin) ⇒ tab; tanpa sesi ⇒ login.
+    const auth = await buatAuthService();
+    const sesi = await auth.sesiAktif();
+    router.replace(sesi ? '/(tabs)' : '/(auth)/login');
   };
 
   return (

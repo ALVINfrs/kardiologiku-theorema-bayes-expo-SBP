@@ -97,6 +97,11 @@ export class AuthService {
     private readonly kunci: PenyimpananKunci,
   ) {}
 
+  /** Jumlah pengguna terdaftar (dipakai gerbang T-201: "users kosong?"). */
+  async hitungPengguna(): Promise<number> {
+    return this.repo.hitung();
+  }
+
   /** Sisa detik jendela kunci untuk email (0 bila tidak terkunci). */
   async sisaDetikKunci(email: string): Promise<number> {
     const hingga = await this.kunci.bacaKunci(email);

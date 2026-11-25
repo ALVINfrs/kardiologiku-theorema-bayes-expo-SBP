@@ -1,5 +1,6 @@
-import { LayarPlaceholder } from '../../src/ui/components/LayarPlaceholder';
+// Route Setup Admin (T-201): pembungkus tipis komponen SetupAdmin.
+import { SetupAdmin } from '../../src/ui/components/SetupAdmin';
 
-export default function Layar() {
-  return <LayarPlaceholder judul="Setup Admin" />;
+export default function LayarSetupAdmin() {
+  return <SetupAdmin />;
 }

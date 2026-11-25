@@ -10,6 +10,7 @@ import {
   ONBOARDING_LEWATI,
 } from '../../content/strings';
 import { Onboarding } from '../components/Onboarding';
+import * as auth from '../../services/auth';
 import * as setelan from '../../services/setelan';
 
 const mockDorong = jest.fn();
@@ -32,11 +33,29 @@ const mockSimpan = jest
   .spyOn(setelan, 'simpanSetelan')
   .mockResolvedValue(undefined);
 
+// Tujuan selesai onboarding bergantung sesi (T-201): sesi aktif ⇒ tab,
+// tanpa sesi ⇒ login. Sesi palsu diubah per tes lewat variabel ini.
+let sesiPalsu: unknown = { id: 'u1' };
+jest.spyOn(auth, 'buatAuthService').mockImplementation(
+  async () =>
+    ({
+      sesiAktif: async () => sesiPalsu,
+    }) as never,
+);
+
+// expo-crypto diimpor statis oleh services/auth; mock agar impor modul
+// aman di Jest (pola DEC-40).
+jest.mock('expo-crypto', () => ({
+  __esModule: true,
+  getRandomBytesAsync: jest.fn(async (n: number) => new Uint8Array(n).fill(9)),
+}));
+
 describe('Onboarding (T-111)', () => {
   beforeEach(() => {
     mockDorong.mockClear();
     mockGanti.mockClear();
     mockSimpan.mockClear();
+    sesiPalsu = { id: 'u1' };
   });
 
   it('slide 1 menampilkan logo hero', async () => {
@@ -79,5 +98,24 @@ describe('Onboarding (T-111)', () => {
       expect(mockSimpan).toHaveBeenCalledWith({ onboardingSelesai: true }),
     );
     await waitFor(() => expect(mockGanti).toHaveBeenCalledWith('/(tabs)'));
+  });
+
+  it('selesai tanpa sesi ⇒ /(auth)/login (T-201)', async () => {
+    sesiPalsu = null;
+    await render(<Onboarding />);
+    fireEvent.press(await screen.findByText(ONBOARDING_LANJUT));
+    fireEvent.press(await screen.findByText(ONBOARDING_LANJUT));
+    await expect(screen.findByText(DISCLAIMER_SHORT)).resolves.toBeTruthy();
+    fireEvent.press(screen.getByLabelText('persetujuan'));
+    // Tunggu tombol aktif dulu: setuju mendarat async (React 19 + RNTL),
+    // tekan sebelum itu diabaikan karena tombol masih nonaktif.
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText(ONBOARDING_LANJUT).props.accessibilityState
+          ?.disabled,
+      ).toBeFalsy(),
+    );
+    fireEvent.press(screen.getByLabelText(ONBOARDING_LANJUT));
+    await waitFor(() => expect(mockGanti).toHaveBeenCalledWith('/(auth)/login'));
   });
 });

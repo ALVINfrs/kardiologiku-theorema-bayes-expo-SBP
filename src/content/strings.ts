@@ -110,3 +110,18 @@ export const AUTH_GAGAL = 'Email atau kata sandi salah.';
 export const AUTH_TERKUNCI = 'Terlalu banyak percobaan. Coba lagi dalam {detik} detik.';
 export const AUTH_EMAIL_SUDAH_ADA = 'Email sudah terdaftar.';
 export const AUTH_ADMIN_SUDAH_ADA = 'Admin sudah dibuat.';
+
+// Validasi form auth (T-201, dipakai ulang T-203).
+export const AUTH_NAMA_KOSONG = 'Nama wajib diisi.';
+export const AUTH_EMAIL_TIDAK_VALID = 'Format email tidak valid.';
+export const AUTH_SANDI_PENDEK = 'Kata sandi minimal 8 karakter.';
+
+// Setup Admin (T-201).
+export const SETUP_ADMIN_JUDUL = 'Buat Admin Pertama';
+export const SETUP_ADMIN_SUBJUDUL = 'Akun admin pertama untuk mengelola aplikasi ini.';
+export const SETUP_ADMIN_NAMA = 'Nama';
+export const SETUP_ADMIN_EMAIL = 'Email';
+export const SETUP_ADMIN_SANDI = 'Kata sandi';
+export const SETUP_ADMIN_KONFIRMASI = 'Ulangi kata sandi';
+export const SETUP_ADMIN_KONFIRMASI_BEDA = 'Konfirmasi kata sandi tidak sama.';
+export const SETUP_ADMIN_BUAT = 'Buat Admin';
