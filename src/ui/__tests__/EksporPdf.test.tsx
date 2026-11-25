@@ -79,6 +79,20 @@ describe('Tombol Ekspor PDF di LayarHasil (T-305)', () => {
     expect(screen.queryByText(HASIL_EKSPOR_PDF)).toBeNull();
   });
 
+  it('ekspor gagal ⇒ galat dicatat ke console untuk diagnosis', async () => {
+    useSesi.setState({ pengguna: penggunaU1(), tamu: false });
+    const spyLog = jest.spyOn(console, 'log').mockImplementation(() => {});
+    spyEkspor.mockRejectedValueOnce(new Error('Not allowed to read file'));
+    await render(<LayarHasil />);
+    fireEvent.press(await screen.findByText(HASIL_EKSPOR_PDF));
+    await screen.findByText(PDF_GAGAL);
+    expect(spyLog).toHaveBeenCalledWith(
+      '[ekspor-pdf] galat:',
+      'Not allowed to read file',
+    );
+    spyLog.mockRestore();
+  });
+
   it('ekspor gagal ⇒ Toast pesan galat tampil, tanpa redbox', async () => {
     useSesi.setState({ pengguna: penggunaU1(), tamu: false });
     spyEkspor.mockRejectedValueOnce(new Error('Not allowed to read file'));

@@ -99,8 +99,10 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
   // Saran tindakan (T-307): deterministik dari hasil tampil — berlaku juga
   // untuk detail riwayat; tamu tetap melihatnya (bukan data tersimpan).
   const saran = saranUntuk(KB, hasilTampil);
-  // Ekspor PDF (T-305 follow-up, DEC-57): galat ditangkap dan ditampilkan
-  // sebagai Toast — jangan biarkan janji ditolak tanpa tangkapan (redbox).
+  // Ekspor PDF (T-305 follow-up, DEC-57/DEC-58): galat ditangkap dan
+  // ditampilkan sebagai Toast — jangan biarkan janji ditolak tanpa
+  // tangkapan (redbox). Pesan galat asli juga dicatat ke console (log
+  // perangkat sampai ke Metro) agar langkah yang gagal ketahuan.
   const [pesanEkspor, setPesanEkspor] = useState('');
   const ekspor = async () => {
     try {
@@ -110,7 +112,8 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
         mode,
         namaPengguna: pengguna?.nama,
       });
-    } catch {
+    } catch (e) {
+      console.log('[ekspor-pdf] galat:', e instanceof Error ? e.message : String(e));
       setPesanEkspor(PDF_GAGAL);
     }
   };

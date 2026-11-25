@@ -5,12 +5,16 @@
 // vi.mock di Vitest, jest.mock di Jest) agar `eksporPdf` bisa dites di
 // kedua runner.
 // Layout mengikuti token DESIGN (light).
-// Follow-up T-305 (DEC-57): berkas hasil print hidup di cache mentah
-// aplikasi (cacheDir/Print) — di Expo Go expo-sharing TIDAK boleh
-// membacanya ("Not allowed to read file under given URL", log Metro
-// 25 Nov 2026). Karena itu PDF dipindah dulu dengan expo-file-system ke
-// cache experience (Paths.cache) — tempat yang diizinkan — dengan nama
-// file PRD (kardiologiku-YYYYMMDD-HHmm.pdf), baru dibagikan dari sana.
+// Follow-up T-305 (DEC-57, dikoreksi DEC-58): berkas hasil print hidup
+// di cache mentah aplikasi (cacheDir/Print) — di Expo Go expo-sharing
+// TIDAK boleh membacanya ("Not allowed to read file under given URL",
+// log Metro 25 Nov 2026). DEC-57 memindah ke Paths.cache — ternyata
+// itu pohon cache mentah yang sama, tetap ditolak di HP pemilik.
+// DEC-58: PDF dipindah dulu dengan expo-file-system ke dokumen
+// experience (Paths.document = appContext.persistentFilesDirectory —
+// di Expo Go itulah direktori experience yang diizinkan
+// FilePermissionService), dengan nama file PRD
+// (kardiologiku-YYYYMMDD-HHmm.pdf), baru dibagikan dari sana.
 // Ini sekaligus menutup butir nama-file DEC-54 yang sempat ditunda.
 import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
@@ -172,9 +176,11 @@ export async function eksporPdf(input: EksporPdfInput): Promise<void> {
   const html = buatHtmlPdf({ ...input, tanggal });
   const { uri } = await Print.printToFileAsync({ html });
   const nama = namaFilePdf(tanggal);
-  // Pindah ke cache experience (DEC-57): berkas hasil print di
-  // cacheDir/Print tidak boleh dibaca expo-sharing di Expo Go.
-  const tujuan = new File(Paths.cache, nama);
+  // Pindah ke dokumen experience (DEC-58): berkas hasil print di
+  // cacheDir/Print tidak boleh dibaca expo-sharing di Expo Go — dan
+  // Paths.cache adalah pohon cache yang sama, jadi bukan tujuan yang
+  // benar; yang diizinkan adalah direktori dokumen experience.
+  const tujuan = new File(Paths.document, nama);
   await new File(uri).move(tujuan, { overwrite: true });
   await Sharing.shareAsync(tujuan.uri, {
     mimeType: 'application/pdf',

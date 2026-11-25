@@ -29,7 +29,9 @@ vi.mock('expo-sharing', () => ({
 // File hasil print hidup di cache mentah aplikasi (cacheDir/Print) —
 // di Expo Go expo-sharing tidak boleh membacanya (T-305 follow-up:
 // "Not allowed to read file under given URL"). Mock meniru API baru
-// expo-file-system: File punya uri + move, Paths.cache direktori cache.
+// expo-file-system: File punya uri + move, Paths.document direktori
+// dokumen experience (bukan cache mentah — DEC-58: Paths.cache ternyata
+// pohon cache yang sama, tetap ditolak di Expo Go).
 const mockPindah = vi.fn(async () => undefined);
 const mockSalinan: { dari: string; ke: string }[] = [];
 
@@ -49,7 +51,7 @@ vi.mock('expo-file-system', () => {
       await mockPindah();
     }
   }
-  return { File: Berkas, Paths: { cache: { uri: 'file:///cache/' } } };
+  return { File: Berkas, Paths: { document: { uri: 'file:///document/' } } };
 });
 
 describe('ekspor PDF (T-305)', () => {
@@ -118,7 +120,7 @@ describe('ekspor PDF (T-305)', () => {
     expect(html).not.toContain('<b>Alvin</b>');
   });
 
-  it('eksporPdf: print, pindah ke cache, lalu share dari sana (nama file PRD)', async () => {
+  it('eksporPdf: print, pindah ke dokumen experience, lalu share dari sana (nama file PRD)', async () => {
     mockSalinan.length = 0;
     const deteksi = DeteksiService.hitung({ ...G01 });
     await eksporPdf({
@@ -131,16 +133,16 @@ describe('ekspor PDF (T-305)', () => {
     expect(vi.mocked(Print.printToFileAsync)).toHaveBeenCalledWith(
       expect.objectContaining({ html: expect.stringContaining('Fibrilasi Atrium') }),
     );
-    // Berkas hasil print DIPINDAH (bukan dibagikan langsung) ke cache
+    // Berkas hasil print DIPINDAH (bukan dibagikan langsung) ke dokumen
     // experience dengan nama file PRD.
     expect(mockSalinan).toEqual([
       {
         dari: 'file:///tmp/kardiologiku.pdf',
-        ke: 'file:///cache/kardiologiku-20261125-1430.pdf',
+        ke: 'file:///document/kardiologiku-20261125-1430.pdf',
       },
     ]);
     expect(vi.mocked(Sharing.shareAsync)).toHaveBeenCalledWith(
-      'file:///cache/kardiologiku-20261125-1430.pdf',
+      'file:///document/kardiologiku-20261125-1430.pdf',
       expect.objectContaining({
         mimeType: 'application/pdf',
         dialogTitle: 'kardiologiku-20261125-1430.pdf',
