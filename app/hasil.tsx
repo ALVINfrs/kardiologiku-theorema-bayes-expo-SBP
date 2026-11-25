@@ -1,5 +1,5 @@
-import { LayarPlaceholder } from '../src/ui/components/LayarPlaceholder';
+import { LayarHasil } from '../src/ui/components/LayarHasil';
 
-export default function Layar() {
-  return <LayarPlaceholder judul="Hasil Deteksi" />;
+export default function LayarHasilRoute() {
+  return <LayarHasil />;
 }

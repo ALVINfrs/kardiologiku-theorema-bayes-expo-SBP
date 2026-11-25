@@ -1,0 +1,129 @@
+// T-109: layar Hasil — hero, top 3/12, banner estimasi + disclaimer,
+// Darurat tel:119, dialog darurat, tombol segera, redirect bila tanpa bukti.
+// Jest + RNTL; render async. Lihat catatan T-107/T-108: query UI async
+// (findBy*), set store langsung TANPA act(), re-query setelah render ulang.
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import {
+  BANNER_DATA_ESTIMASI,
+  DISCLAIMER_SHORT,
+  EMERGENCY_BUTTON,
+  HASIL_BAGAIMANA_KALAU,
+  HASIL_EKSPOR_PDF,
+  HASIL_KENAPA,
+  HASIL_LIHAT_SEMUA_12,
+  HASIL_SIMULASI,
+} from '../../content/strings';
+import type { Bukti } from '../../engine/types';
+import { DeteksiService } from '../../services/deteksi';
+import { useDeteksi } from '../../store/deteksi';
+import { LayarHasil } from '../components/LayarHasil';
+import * as tautan from '../../lib/tautan';
+
+const mockDorong = jest.fn();
+const mockGanti = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockDorong, replace: mockGanti }),
+}));
+
+// jest.mock factory untuk modul lokal TIDAK jalan di repo ini (named import
+// jadi undefined — terbukti di probe; mock paket CJS seperti expo-router
+// jalan). Pakai jest.spyOn pada namespace import: Babel mengakses properti
+// ekspor saat dipanggil, jadi komponen ikut melihat spy ini.
+const mockBukaDarurat = jest
+  .spyOn(tautan, 'bukaDarurat')
+  .mockResolvedValue(undefined);
+
+const BUKTI_G01: Bukti = { bpm: 'lebih_100', ritme: 'tidak_teratur', berdebar: true };
+const BUKTI_G07: Bukti = { bpm: 'lebih_100', qrs: 'lebar', pingsan: true };
+const SARAN_AF = 'Segera periksakan ke dokter untuk EKG dan penilaian risiko stroke.';
+
+/** Isi store langsung TANPA act() (catatan T-107/T-108). */
+const aturBukti = (bukti: Bukti) => {
+  useDeteksi.setState({
+    mode: 'awam',
+    langkah: 0,
+    bukti,
+    hasil: DeteksiService.hitung(bukti),
+  });
+};
+
+describe('LayarHasil (T-109)', () => {
+  beforeEach(() => {
+    mockDorong.mockClear();
+    mockGanti.mockClear();
+    mockBukaDarurat.mockClear();
+    aturBukti(BUKTI_G01);
+  });
+
+  it('hero G01: nama besar + persen + badge keparahan + saran', async () => {
+    await render(<LayarHasil />);
+    await expect(screen.findByText('FIBRILASI ATRIUM')).resolves.toBeTruthy();
+    // '81,9%' muncul 2x: persen hero + label ProbBar top-1.
+    await waitFor(() => expect(screen.getAllByText('81,9%')).toHaveLength(2));
+    // 'Perlu diperiksa' muncul 3x: badge hero + label ProbBar FA & Flutter
+    // (keduanya keparahan tinggi).
+    await waitFor(() =>
+      expect(screen.getAllByText('Perlu diperiksa')).toHaveLength(3),
+    );
+    await expect(screen.findByText(SARAN_AF)).resolves.toBeTruthy();
+  });
+
+  it('top 3 tampil; ketuk "Lihat semua 12" menampilkan 12 baris', async () => {
+    await render(<LayarHasil />);
+    await expect(screen.findByText('Atrial Flutter')).resolves.toBeTruthy();
+    expect(screen.getAllByTestId('probbar-isi')).toHaveLength(3);
+    fireEvent.press(await screen.findByText(HASIL_LIHAT_SEMUA_12));
+    await waitFor(() =>
+      expect(screen.getAllByTestId('probbar-isi')).toHaveLength(12),
+    );
+  });
+
+  it('banner data estimasi + disclaimer tampil (seed estimasi)', async () => {
+    await render(<LayarHasil />);
+    await expect(screen.findByText(BANNER_DATA_ESTIMASI)).resolves.toBeTruthy();
+    await expect(screen.findByText(DISCLAIMER_SHORT)).resolves.toBeTruthy();
+  });
+
+  it('tekan Darurat memanggil bukaDarurat 1 kali', async () => {
+    await render(<LayarHasil />);
+    fireEvent.press(await screen.findByText(EMERGENCY_BUTTON));
+    expect(mockBukaDarurat).toHaveBeenCalledTimes(1);
+  });
+
+  it('flag darurat (G07) menampilkan Dialog dengan judul flag', async () => {
+    aturBukti(BUKTI_G07);
+    await render(<LayarHasil />);
+    // Judul flag muncul 2x: Banner + Dialog; tombol Mengerti hanya di Dialog.
+    await waitFor(() =>
+      expect(
+        screen.getAllByText('Pingsan dengan denyut sangat cepat'),
+      ).toHaveLength(2),
+    );
+    await expect(screen.findByText('Mengerti')).resolves.toBeTruthy();
+  });
+
+  it('tombol fase berikut nonaktif berlabel "segera"', async () => {
+    await render(<LayarHasil />);
+    for (const label of [HASIL_BAGAIMANA_KALAU, HASIL_SIMULASI, HASIL_EKSPOR_PDF]) {
+      await expect(screen.findByText(label)).resolves.toBeTruthy();
+      const tombol = screen.getByLabelText(label);
+      expect(tombol.props.accessibilityState?.disabled).toBe(true);
+    }
+    expect(screen.getAllByText('segera')).toHaveLength(3);
+  });
+
+  it('tanpa bukti kembali ke wizard (replace sekali)', async () => {
+    aturBukti({});
+    await render(<LayarHasil />);
+    await waitFor(() =>
+      expect(mockGanti).toHaveBeenCalledWith('/(tabs)/deteksi'),
+    );
+    expect(mockGanti).toHaveBeenCalledTimes(1);
+  });
+
+  it('tekan "Kenapa hasilnya begini?" menuju /kenapa', async () => {
+    await render(<LayarHasil />);
+    fireEvent.press(await screen.findByText(HASIL_KENAPA));
+    expect(mockDorong).toHaveBeenCalledWith('/kenapa');
+  });
+});

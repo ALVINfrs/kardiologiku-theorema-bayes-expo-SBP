@@ -47,3 +47,16 @@ export const LABEL_KELOMPOK: Record<Kelompok, string> = {
 
 // Panel probabilitas live (T-108).
 export const PELUANG_LIVE_JUDUL = 'Peluang sementara (live)';
+
+// Layar Hasil (T-109).
+export const HASIL_KENAPA = 'Kenapa hasilnya begini?';
+export const HASIL_BAGAIMANA_KALAU = 'Bagaimana kalau?';
+export const HASIL_SIMULASI = 'Simulasi';
+export const HASIL_EKSPOR_PDF = 'Ekspor PDF';
+export const HASIL_ULANGI = 'Ulangi';
+export const HASIL_SEGERA = 'segera';
+export const HASIL_LIHAT_SEMUA_12 = 'Lihat semua 12';
+export const HASIL_LIHAT_SEDIKIT = 'Lihat lebih sedikit';
+export const BANNER_DATA_ESTIMASI_JUDUL = 'Data estimasi';
+export const DIALOG_MENGERTI = 'Mengerti';
+export const DIALOG_TUTUP = 'Tutup';
