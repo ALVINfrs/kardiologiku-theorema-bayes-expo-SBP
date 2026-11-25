@@ -80,6 +80,9 @@ function buatRepoPalsu(): UserRepository & { semua: Map<string, Pengguna> } {
       const p = semua.get(id);
       if (p) semua.set(id, { ...p, passwordHash: hash, salt, kdf });
     },
+    async daftarSemua() {
+      return [...semua.values()];
+    },
   };
 }
 

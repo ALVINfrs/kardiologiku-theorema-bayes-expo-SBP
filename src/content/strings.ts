@@ -143,6 +143,19 @@ export const AUTH_SANDI_KUAT = 'Kuat';
 export const AUTH_TAMPIL_SANDI = 'Tampilkan kata sandi';
 export const AUTH_SEMBUNYI_SANDI = 'Sembunyikan kata sandi';
 
+// Kelola pengguna (T-207).
+export const ADMIN_JUDUL = 'Kelola Pengguna';
+export const ADMIN_TERAKHIR = 'Tidak dapat dilakukan: ini satu-satunya admin.';
+export const ADMIN_NONAKTIF = 'Nonaktif';
+export const ADMIN_AKTIFKAN = 'Aktifkan';
+export const ADMIN_NONAKTIFKAN = 'Nonaktifkan';
+export const ADMIN_HAPUS = 'Hapus';
+export const ADMIN_HAPUS_JUDUL = 'Hapus pengguna?';
+export const ADMIN_HAPUS_ISI =
+  'Pengguna {nama} dan seluruh riwayatnya akan dihapus permanen.';
+export const ADMIN_KOSONG = 'Belum ada pengguna.';
+export const ADMIN_GAGAL = 'Aksi gagal. Coba lagi.';
+
 // Profil (T-206).
 export const PROFIL_JUDUL = 'Profil';
 export const PROFIL_PERAN_USER = 'Pengguna';

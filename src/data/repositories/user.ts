@@ -37,6 +37,8 @@ export interface UserRepository {
   perbaruiLoginTerakhir(id: string): Promise<void>;
   /** Ganti hash/salt/kdf pengguna (T-206 ganti sandi). */
   perbaruiSandi(id: string, hash: string, salt: string, kdf: string): Promise<void>;
+  /** Semua pengguna, urut dibuat paling awal (T-207 kelola pengguna). */
+  daftarSemua(): Promise<Pengguna[]>;
 }
 
 interface BarisPengguna {
@@ -140,5 +142,12 @@ export class UserRepositorySqlite implements UserRepository {
       'UPDATE users SET password_hash = ?, salt = ?, kdf = ? WHERE id = ?',
       [hash, salt, kdf, id],
     );
+  }
+
+  async daftarSemua(): Promise<Pengguna[]> {
+    const baris = await this.ex.getAllAsync<BarisPengguna>(
+      'SELECT * FROM users ORDER BY created_at ASC',
+    );
+    return baris.map(petakan);
   }
 }

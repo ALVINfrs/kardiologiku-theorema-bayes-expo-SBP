@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import LayarPakar from '../../../app/pakar/index';
 import LayarPengguna from '../../../app/admin/pengguna';
 import { RequireRole } from '../components/RequireRole';
+import * as layananAdmin from '../../services/admin';
+import { ADMIN_JUDUL } from '../../content/strings';
 import type { Pengguna } from '../../data/repositories/user';
 import type { Role } from '../../engine/types';
 import { useSesi } from '../../store/sesi';
@@ -47,6 +49,7 @@ function aturSesi(role: Role | 'tamu' | null) {
 describe('RequireRole (T-204)', () => {
   beforeEach(() => {
     mockRedirect.mockClear();
+    jest.restoreAllMocks();
     useSesi.setState({ pengguna: null, tamu: false });
   });
 
@@ -129,14 +132,20 @@ describe('RequireRole (T-204)', () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  it('guard admin: pakar dialihkan, admin melihat placeholder', async () => {
+  it('guard admin: pakar dialihkan, admin melihat layar kelola pengguna', async () => {
+    // Layar admin kini layar nyata (T-207), bukan placeholder: repo di-spy
+    // supaya tes guard tidak membuka DB asli (dynamic import expo-sqlite
+    // tidak jalan di Jest).
+    jest
+      .spyOn(layananAdmin, 'buatUserRepository')
+      .mockResolvedValue({ daftarSemua: async () => [] } as never);
     aturSesi('pakar');
     await render(<LayarPengguna />);
     await waitFor(() => expect(mockRedirect).toHaveBeenCalledWith('/(tabs)'));
     mockRedirect.mockClear();
     aturSesi('admin');
     await render(<LayarPengguna />);
-    expect(await screen.findByText('Pengguna')).toBeTruthy();
+    expect(await screen.findByText(ADMIN_JUDUL)).toBeTruthy();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 });
