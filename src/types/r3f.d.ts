@@ -11,6 +11,10 @@ declare module '@react-three/fiber' {
     directionalLight: ThreeElement<typeof THREE.DirectionalLight> & {
       testID?: string;
     };
+    // T-431: testID pada ambient light (pola yang sama).
+    ambientLight: ThreeElement<typeof THREE.AmbientLight> & {
+      testID?: string;
+    };
     color: ThreeElement<typeof THREE.Color> & { testID?: string };
   }
 }

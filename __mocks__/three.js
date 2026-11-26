@@ -148,9 +148,23 @@ class Group {
 
 const DoubleSide = 2;
 const FrontSide = 0;
+const RGBAFormat = 1023;
 const MathUtils = {
   clamp: (v, a, b) => Math.min(Math.max(v, a), b),
 };
+
+// T-431: DataTexture (tekstur gradasi panggung) — menyimpan data +
+// ukuran + format agar tes bisa memeriksa; flipY/needsUpdate
+// properti biasa seperti three asli.
+class DataTexture {
+  constructor(data, width, height, format) {
+    this.image = { data, width, height };
+    this.format = format;
+    this.flipY = false;
+    this.needsUpdate = false;
+  }
+  dispose() {}
+}
 
 module.exports = {
   Vector3,
@@ -165,5 +179,7 @@ module.exports = {
   Group,
   DoubleSide,
   FrontSide,
+  RGBAFormat,
+  DataTexture,
   MathUtils,
 };

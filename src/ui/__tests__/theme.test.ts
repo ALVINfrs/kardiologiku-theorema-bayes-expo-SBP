@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { WARNA_LABEL_CHIP, tema, warnaSimulasi } from '../theme';
+import { WARNA_GRADASI_PANGGUNG, WARNA_LABEL_CHIP, tema, warnaSimulasi } from '../theme';
 
 const KUNCI_TOKEN = [
   'paper',
@@ -98,6 +98,14 @@ describe('theme.ts — satu-satunya sumber hex (DESIGN §3, §15.1)', () => {
     expect(WARNA_LABEL_CHIP.teks).toBe('#FFE9E4');
     // T-427: garis penunjuk label (mockup leaderSvg).
     expect(WARNA_LABEL_CHIP.penunjuk).toBe('rgba(255,224,190,0.55)');
+  });
+
+  it('warna gradasi panggung mengikuti .heart-stage mockup (T-431)', () => {
+    expect([...WARNA_GRADASI_PANGGUNG]).toEqual([
+      '#4A2A30',
+      '#2A171C',
+      '#1B0F13',
+    ]);
   });
 
   it('tidak ada hex di luar theme.ts (src/ dan app/)', () => {

@@ -1,7 +1,7 @@
 // HeartView 3D (T-405): struktur, mode, label, tap, fallback — Jest.
 // R3F di-mock (Canvas → View; useFrame no-op); GLB dimuat lewat hook
 // useMuatGlb yang di-spyOn. Animasi useFrame TIDAK diamati di Jest.
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { MeshStandardMaterial } from 'three';
 import { buatJadwal } from '../../sim/beatSchedule';
 import { iramaDariId } from '../../sim/rhythms';
@@ -19,7 +19,7 @@ import {
   JARI_HALO_IMPULS,
   JEJAK_IMPULS,
 } from '../../sim/konduksi';
-import { HeartView3D } from '../sim/HeartView3D';
+import { HeartView3D, LapisanLabel } from '../sim/HeartView3D';
 
 jest.mock('@react-three/fiber/native', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- require di dalam factory mock
@@ -31,12 +31,21 @@ jest.mock('@react-three/fiber/native', () => {
       children,
       testID,
       frameloop,
+      gl,
+      onCreated,
     }: {
       children?: unknown;
       testID?: string;
       frameloop?: string;
+      gl?: unknown;
+      onCreated?: unknown;
     }) => (
-      <View testID={testID ?? 'r3f-canvas'} frameloop={frameloop}>
+      <View
+        testID={testID ?? 'r3f-canvas'}
+        frameloop={frameloop}
+        gl={gl as never}
+        onCreated={onCreated as never}
+      >
         {children as never}
       </View>
     ),
@@ -977,6 +986,51 @@ describe('Jantung kelihatan di panggung gelap (T-426)', () => {
   });
 });
 
+describe('Warna panggung ala mockup (T-431)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  async function renderWarna() {
+    mockMuat(DATA_PALSU);
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+        onPilihBagian={() => {}}
+      />,
+    );
+  }
+
+  it('ambient + key persis mockup (bukan 0.7 putih / 0.9 — itu yang memucatkan merah)', async () => {
+    await renderWarna();
+    const sekitar = await screen.findByTestId('cahaya-sekitar');
+    expect(sekitar.props.intensity).toBe(0.5);
+    expect(sekitar.props.color).toBe('#FFE9E2');
+    const utama = await screen.findByTestId('cahaya-utama');
+    expect(utama.props.position).toEqual([2.5, 3, 4]);
+    expect(utama.props.intensity).toBe(1.15);
+  });
+
+  it('Canvas antialias + onCreated mengatur exposure 1.12', async () => {
+    await renderWarna();
+    const kanvas = await screen.findByTestId('canvas-3d');
+    expect(kanvas.props.gl).toEqual({ antialias: true });
+    const palsu = { toneMappingExposure: 1 };
+    (kanvas.props.onCreated as (s: unknown) => void)({ gl: palsu });
+    expect(palsu.toneMappingExposure).toBe(1.12);
+  });
+
+  it('bidang latar gradasi ada di belakang jantung (z -2.5)', async () => {
+    await renderWarna();
+    const latar = await screen.findByTestId('latar-gradasi');
+    expect(latar.props.position).toEqual([0, 0.3, -2.5]);
+  });
+});
+
 describe('Label anti-tabrakan + garis penunjuk (T-427)', () => {
   afterEach(() => {
     jest.restoreAllMocks();
@@ -1006,13 +1060,19 @@ describe('Label anti-tabrakan + garis penunjuk (T-427)', () => {
 
   it('garis penunjuk tampil untuk label yang tergeser', async () => {
     await renderLabel();
-    // Nodus SA/AV, Cabang berkas, Serabut Purkinje terdorong > 22 px
-    // dari jangkarnya (PATH_OFF + menjauhi pusat) — masing-masing punya
-    // garis penunjuk; Berkas His hampir tidak bergeser (tanpa garis).
-    for (const id of ['nodus-sa', 'nodus-av', 'cabang-berkas', 'serabut-purkinje']) {
+    // T-431: sapuan vertikal mockup menyebar klaster pusat (11 label di
+    // panggung 320 px) — Berkas His ikut terdorong > 22 px dari
+    // jangkarnya (dulu hampir tidak bergeser di resolusi 2D), jadi
+    // garis penunjuknya tampil seperti label jalur lainnya.
+    for (const id of [
+      'nodus-sa',
+      'nodus-av',
+      'berkas-his',
+      'cabang-berkas',
+      'serabut-purkinje',
+    ]) {
       expect(await screen.findByTestId(`garis-${id}`)).toBeTruthy();
     }
-    expect(screen.queryByTestId('garis-berkas-his')).toBeNull();
   });
 });
 
@@ -1065,3 +1125,107 @@ describe('Bola impuls besar + jejak (T-428)', () => {
     expect(screen.queryAllByTestId(/^jejak-impuls-/)).toHaveLength(6);
   });
 });
+
+describe('Label melayang mengikuti putaran + warna mockup (T-431)', () => {
+  it('label pembuluh Aorta + Arteri pulmonal tampil di mode realistis', async () => {
+    // Fixture DATA_PALSU tidak punya mesh pulmonary trunk — tambah satu
+    // di sini (isolasi: MESH_PEMBULUH tidak diubah).
+    const dataPembuluh: GlbTermuat = {
+      ...DATA_PALSU,
+      pembuluh: {
+        mesh: [
+          ...MESH_PEMBULUH,
+          {
+            nama: 'VH_F_pulmonary_trunk',
+            geometri: {} as never,
+            material: {} as never,
+            pusat: [-0.5, 0.9, 0.1],
+          },
+        ],
+      },
+    };
+    mockMuat(dataPembuluh);
+    const pilih = jest.fn();
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel
+        tampilkanPembuluh
+        tembusPandang={false}
+        onPilihBagian={pilih}
+      />,
+    );
+    const aorta = await screen.findByTestId('label-aorta');
+    expect(aorta.props.accessibilityLabel).toBe('Aorta');
+    // Id pembuluh memakai kunci INFO_BAGIAN (arteri_pulmonal — garis
+    // bawah, seperti ventricle_l/atrium_l), bukan kebab.
+    expect(
+      await screen.findByTestId('label-arteri_pulmonal'),
+    ).toBeTruthy();
+    fireEvent.press(aorta);
+    expect(pilih).toHaveBeenCalledWith('aorta');
+  });
+
+  it('LapisanLabel mengikuti proyeksi (versi naik → chip pindah, sembunyi hilang)', async () => {
+    const ref: {
+      current: {
+        versi: number;
+        pusat: { x: number; y: number };
+        label: {
+          id: string;
+          ax: number;
+          ay: number;
+          sembunyi: boolean;
+          redup: boolean;
+        }[];
+      } | null;
+    } = { current: null };
+    await render(
+      <LapisanLabel
+        masuk={[
+          {
+            id: 'ventrikel-kiri',
+            teks: 'Ventrikel kiri',
+            x: 30,
+            y: 60,
+            jalur: false,
+            jenis: 'bagian',
+            jangkar: [0.3, -0.47, -0.05],
+          },
+          {
+            id: 'atrium-kiri',
+            teks: 'Atrium kiri',
+            x: 65,
+            y: 30,
+            jalur: false,
+            jenis: 'bagian',
+            jangkar: [0.36, 0.58, -0.22],
+          },
+        ]}
+        proyeksiRef={ref}
+        ukuran={{ lebar: 328, tinggi: 320 }}
+        onPilihBagian={() => {}}
+      />,
+    );
+    const chip = await screen.findByTestId('label-ventrikel-kiri');
+    const kiriStatis = chip.props.style.left;
+    // Proyeksi baru: ventrikel bergeser (simulasi putaran), atrium
+    // membelakangi kamera (sembunyi — aturan facing mockup).
+    ref.current = {
+      versi: 1,
+      pusat: { x: 164, y: 160 },
+      label: [
+        { id: 'ventrikel-kiri', ax: 250, ay: 200, sembunyi: false, redup: false },
+        { id: 'atrium-kiri', ax: 80, ay: 100, sembunyi: true, redup: false },
+      ],
+    };
+    await waitFor(() => {
+      const kini = screen.getByTestId('label-ventrikel-kiri');
+      expect(kini.props.style.left).not.toBe(kiriStatis);
+    });
+    expect(screen.queryByTestId('label-atrium-kiri')).toBeNull();
+  });
+});
+

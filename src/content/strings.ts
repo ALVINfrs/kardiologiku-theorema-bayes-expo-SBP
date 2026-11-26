@@ -143,6 +143,10 @@ export const NAMA_BAGIAN_JANTUNG: Record<string, string> = {
   katup_aorta: 'Katup aorta',
   katup_pulmonal: 'Katup pulmonal',
   otot_papilaris: 'Otot papilaris',
+  // T-431: label pembuluh (mockup realistis) — tanpa ini chip memakai
+  // id mentah ('aorta'/'arteri_pulmonal') sebagai teks.
+  aorta: 'Aorta',
+  arteri_pulmonal: 'Arteri pulmonal',
 };
 
 export const EMERGENCY_BUTTON = 'Darurat: hubungi 119/112';

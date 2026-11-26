@@ -21,6 +21,17 @@ export const WARNA_LABEL_CHIP = {
   penunjuk: 'rgba(255,224,190,0.55)',
 } as const;
 
+// Warna gradasi panggung 3D — dari .heart-stage mockup web (bukan token
+// tema light/dark; panggung selalu gelap di kedua tema). Urutan:
+// tengah (0%), tengah-gelap (58%), tepi (100%). Dipakai
+// src/sim/gradasiPanggung.ts (tekstur latar) — satu-satunya sumber
+// hex gradasi (DESIGN §3: hex hanya di theme.ts).
+export const WARNA_GRADASI_PANGGUNG = [
+  '#4A2A30',
+  '#2A171C',
+  '#1B0F13',
+] as const;
+
 export interface TokenWarna {
   paper: string;
   gridSmall: string;
@@ -123,6 +134,9 @@ export interface WarnaSimulasi {
   // butuh cahaya dari tiga arah agar terbaca di panggung gelap.
   cahayaIsi: string;
   cahayaTepi: string;
+  // T-431: ambient light mockup (0xffe9e2) — ambient putih 0.7 membuat
+  // merah GLB pucat; mockup pakai 0.5 hangat.
+  cahayaSekitar: string;
 }
 
 export const warnaSimulasi: WarnaSimulasi = {
@@ -149,6 +163,8 @@ export const warnaSimulasi: WarnaSimulasi = {
   // T-426: fill + rim light mockup (0xffd9c4 / 0xff9d8a).
   cahayaIsi: '#FFD9C4',
   cahayaTepi: '#FF9D8A',
+  // T-431: ambient light mockup (0xffe9e2, intensitas 0.5).
+  cahayaSekitar: '#FFE9E2',
 };
 
 export type Keparahan = 'rendah' | 'sedang' | 'tinggi' | 'darurat';

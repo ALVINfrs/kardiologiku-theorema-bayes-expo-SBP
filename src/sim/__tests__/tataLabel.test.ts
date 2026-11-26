@@ -75,6 +75,87 @@ describe('tataLabel — set Realistis (screenshot 26 Nov 12:34 WIB)', () => {
   });
 });
 
+describe('tataLabel — jangkar proyeksi + sapuan vertikal (T-431)', () => {
+  // Jangkar proyeksi (px) set Realistis + 2 pembuluh — 11 label seperti
+  // screenshot mockup (Aorta + Arteri pulmonal di atas).
+  const SET_PROYEKSI: LabelTataMasuk[] = [
+    { id: 'aorta', teks: 'Aorta', x: 0, y: 0, ax: 190, ay: 30, jalur: false, jenis: 'bagian' },
+    { id: 'arteri-pulmonal', teks: 'Arteri pulmonal', x: 0, y: 0, ax: 130, ay: 55, jalur: false, jenis: 'bagian' },
+    { id: 'nodus-sa', teks: 'Nodus SA', x: 0, y: 0, ax: 110, ay: 75, jalur: true, jenis: 'jalur' },
+    { id: 'atrium-kiri', teks: 'Atrium kiri', x: 0, y: 0, ax: 230, ay: 100, jalur: false, jenis: 'bagian' },
+    { id: 'atrium-kanan', teks: 'Atrium kanan', x: 0, y: 0, ax: 90, ay: 120, jalur: false, jenis: 'bagian' },
+    { id: 'nodus-av', teks: 'Nodus AV', x: 0, y: 0, ax: 165, ay: 130, jalur: true, jenis: 'jalur' },
+    { id: 'berkas-his', teks: 'Berkas His', x: 0, y: 0, ax: 175, ay: 150, jalur: true, jenis: 'jalur' },
+    { id: 'ventrikel-kanan', teks: 'Ventrikel kanan', x: 0, y: 0, ax: 110, ay: 180, jalur: false, jenis: 'bagian' },
+    { id: 'ventrikel-kiri', teks: 'Ventrikel kiri', x: 0, y: 0, ax: 220, ay: 195, jalur: false, jenis: 'bagian' },
+    { id: 'cabang-berkas', teks: 'Cabang berkas', x: 0, y: 0, ax: 160, ay: 210, jalur: true, jenis: 'jalur' },
+    { id: 'serabut-purkinje', teks: 'Serabut Purkinje', x: 0, y: 0, ax: 210, ay: 240, jalur: true, jenis: 'jalur' },
+  ];
+
+  it('11 label muat di panggung 320 px — tidak tumpuk, semua di dalam', () => {
+    const hasil = tataLabel(SET_PROYEKSI, LEBAR, TINGGI);
+    expect(hasil).toHaveLength(11);
+    for (let i = 0; i < hasil.length; i++) {
+      for (let j = i + 1; j < hasil.length; j++) {
+        expect(bersinggungan(hasil[i], hasil[j])).toBe(false);
+      }
+      expect(hasil[i].ly - hasil[i].h / 2).toBeGreaterThanOrEqual(0);
+      expect(hasil[i].ly + hasil[i].h / 2).toBeLessThanOrEqual(TINGGI);
+      expect(hasil[i].lx - hasil[i].w / 2).toBeGreaterThanOrEqual(0);
+      expect(hasil[i].lx + hasil[i].w / 2).toBeLessThanOrEqual(LEBAR);
+    }
+  });
+
+  it('sapuan vertikal menyebar chip sepanjang panggung (bukan menumpuk tengah)', () => {
+    const hasil = tataLabel(SET_PROYEKSI, LEBAR, TINGGI);
+    const lys = hasil.map((c) => c.ly).sort((a, b) => a - b);
+    // Chip teratas di sepertiga atas, terbawah di sepertiga bawah.
+    expect(lys[0]).toBeLessThan(TINGGI / 3);
+    expect(lys[lys.length - 1]).toBeGreaterThan((2 * TINGGI) / 3);
+    // Jarak vertikal antar chip berurutan = h + celah (>= 24 + 2).
+    for (let i = 1; i < lys.length; i++) {
+      expect(lys[i] - lys[i - 1]).toBeGreaterThanOrEqual(24);
+    }
+  });
+
+  it('jangkar proyeksi dipakai langsung (bukan persen)', () => {
+    const hasil = tataLabel(
+      [{ id: 'a', teks: 'A', x: 90, y: 90, ax: 100, ay: 60, jalur: false, jenis: 'bagian' }],
+      LEBAR,
+      TINGGI,
+    );
+    // Jangkar (100, 60), bukan (90%, 90%) = (295, 288).
+    expect(hasil[0].ax).toBe(100);
+    expect(hasil[0].ay).toBe(60);
+  });
+
+  it('label sembunyi dibuang; label redup opacity 0.55', () => {
+    const hasil = tataLabel(
+      [
+        { id: 'depan', teks: 'Depan', x: 30, y: 30, jalur: false, jenis: 'bagian' },
+        { id: 'belakang', teks: 'Belakang', x: 50, y: 50, jalur: false, jenis: 'bagian', sembunyi: true },
+        { id: 'miring', teks: 'Miring', x: 70, y: 70, jalur: false, jenis: 'bagian', redup: true },
+      ],
+      LEBAR,
+      TINGGI,
+    );
+    expect(hasil.map((c) => c.id)).toEqual(['depan', 'miring']);
+    expect(hasil.find((c) => c.id === 'miring')?.opacity).toBe(0.55);
+    expect(hasil.find((c) => c.id === 'depan')?.opacity).toBe(1);
+  });
+
+  it('pusat dorong dari proyeksi (bukan tengah panggung bila jantung bergeser)', () => {
+    const hasil = tataLabel(
+      [{ id: 'a', teks: 'A', x: 0, y: 0, ax: 200, ay: 160, jalur: false, jenis: 'bagian' }],
+      LEBAR,
+      TINGGI,
+      { x: 200, y: 160 },
+    );
+    // Jangkar TEPAT di pusat ⇒ didorong menyamping 64 px (bukan 30 px).
+    expect(Math.abs(hasil[0].lx - 200)).toBeGreaterThanOrEqual(40);
+  });
+});
+
 describe('tataLabel — kasus tepi', () => {
   it('label di pojok kanan-bawah digeser keluar zona zoom', () => {
     const hasil = tataLabel(
