@@ -14,6 +14,7 @@ import { faseDariJalur, posisiImpuls } from '../../sim/konduksi';
 import { iramaDariId, modeDariIrama } from '../../sim/rhythms';
 import { infoDariIdBagian } from '../../content/infoBagian';
 import { CIRI_IRAMA } from '../../content/ciriIrama';
+import { MEKANISME_IRAMA } from '../../content/mekanismeIrama';
 import {
   SIMULASI_APA_TERJADI,
   SIMULASI_BAGIAN_TUTUP,
@@ -43,6 +44,9 @@ import {
   SIMULASI_LEGENDA_OTOT,
   SIMULASI_LEGENDA_PILIH,
   SIMULASI_LEGENDA_VEN,
+  SIMULASI_MEKA_ANGKA,
+  SIMULASI_MEKA_EKG,
+  SIMULASI_MEKA_JALUR,
   SIMULASI_MODE_KATUP_JELAS,
   SIMULASI_MODE_KONDUKSI_JELAS,
   SIMULASI_MODE_REALISTIS_JELAS,
@@ -494,6 +498,25 @@ export function PemutarSimulasi({
         <SectionTitle judul={SIMULASI_APA_TERJADI} />
         <Text className="font-sans text-[15px] leading-[22px] text-ink">{hipotesis.deskripsi}</Text>
         <Text className="mt-2 font-sans text-[15px] leading-[22px] text-ink-muted">{CIRI_IRAMA[hipotesis.id]}</Text>
+        {/* T-419: penjelasan mekanisme super detail (seed + PRD §12). */}
+        <Text className="mt-4 font-sans-medium text-[15px] leading-[22px] text-ink">
+          {SIMULASI_MEKA_JALUR}
+        </Text>
+        <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
+          {MEKANISME_IRAMA[hipotesis.id].jalur}
+        </Text>
+        <Text className="mt-4 font-sans-medium text-[15px] leading-[22px] text-ink">
+          {SIMULASI_MEKA_EKG}
+        </Text>
+        <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
+          {MEKANISME_IRAMA[hipotesis.id].ekg}
+        </Text>
+        <Text className="mt-4 font-sans-medium text-[15px] leading-[22px] text-ink">
+          {SIMULASI_MEKA_ANGKA}
+        </Text>
+        <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
+          {MEKANISME_IRAMA[hipotesis.id].angka}
+        </Text>
         <Text className="mt-2 font-sans text-[13px] leading-[18px] text-ink-muted">{SIMULASI_NOTE}</Text>
       </Card>
     </ScrollView>

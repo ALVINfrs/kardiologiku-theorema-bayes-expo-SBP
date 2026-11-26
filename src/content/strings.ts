@@ -30,6 +30,9 @@ export const SIMULASI_MODE_KATUP_JELAS =
   'Potongan jantung memperlihatkan katup, septum, dan otot papilaris di dalamnya.';
 export const SIMULASI_ZOOM_MASUK = 'Perbesar';
 export const SIMULASI_ZOOM_KELUAR = 'Perkecil';
+export const SIMULASI_MEKA_ANGKA = 'Kenapa angkanya begitu';
+export const SIMULASI_MEKA_EKG = 'Kenapa EKG-nya begitu';
+export const SIMULASI_MEKA_JALUR = 'Jalur impuls';
 export const SIMULASI_MEMUAT = 'Memuat jantung 3D…';
 // T-418: sub-teks status memuat (terlihat, bukan hanya spinner).
 export const SIMULASI_MEMUAT_SUB = 'Model jantung dan pembuluh sedang dimuat dari perangkat.';

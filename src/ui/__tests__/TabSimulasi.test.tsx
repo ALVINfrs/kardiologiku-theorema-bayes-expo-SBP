@@ -5,8 +5,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { KB } from '../../knowledge/seed';
 import { CIRI_IRAMA } from '../../content/ciriIrama';
+import { MEKANISME_IRAMA } from '../../content/mekanismeIrama';
 import {
   SIMULASI_KONDUKSI,
+  SIMULASI_MEKA_ANGKA,
+  SIMULASI_MEKA_EKG,
+  SIMULASI_MEKA_JALUR,
   SIMULASI_MODE_KATUP_JELAS,
   SIMULASI_MODE_KONDUKSI_JELAS,
   SIMULASI_MODE_REALISTIS_JELAS,
@@ -97,6 +101,16 @@ describe('Tab Simulasi 3D-first (T-412)', () => {
     const normal = KB.hipotesis.find((h) => h.id === 'normal');
     expect(await screen.findByText(normal?.deskripsi ?? '')).toBeTruthy();
     expect(await screen.findByText(CIRI_IRAMA.normal)).toBeTruthy();
+  });
+
+  it('panel mekanisme: 3 seksi tampil untuk normal (T-419)', async () => {
+    await render(<TabSimulasi />);
+    expect(await screen.findByText(SIMULASI_MEKA_JALUR)).toBeTruthy();
+    expect(await screen.findByText(MEKANISME_IRAMA.normal.jalur)).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_MEKA_EKG)).toBeTruthy();
+    expect(await screen.findByText(MEKANISME_IRAMA.normal.ekg)).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_MEKA_ANGKA)).toBeTruthy();
+    expect(await screen.findByText(MEKANISME_IRAMA.normal.angka)).toBeTruthy();
   });
 
   it('ketuk pemilih → 12 opsi muncul', async () => {

@@ -8,6 +8,7 @@ import { posisiImpuls } from '../../sim/konduksi';
 import { iramaDariId } from '../../sim/rhythms';
 import { INFO_BAGIAN } from '../../content/infoBagian';
 import { CIRI_IRAMA } from '../../content/ciriIrama';
+import { MEKANISME_IRAMA } from '../../content/mekanismeIrama';
 import { SIMULASI_BAGIAN_TUTUP, SIMULASI_JEDA, SIMULASI_KETUK_INFO, SIMULASI_NOTE } from '../../content/strings';
 import { usePengaturanGerak } from '../../store/pengaturan';
 import { useSimulasi } from '../../store/simulasi';
@@ -114,6 +115,10 @@ describe('Simulasi (T-406)', () => {
     const fa = KB.hipotesis.find((h) => h.id === 'fibrilasi_atrium');
     await expect(screen.findByText(fa?.deskripsi ?? '')).resolves.toBeTruthy();
     await expect(screen.findByText(CIRI_IRAMA.fibrilasi_atrium)).resolves.toBeTruthy();
+    // T-419: 3 seksi mekanisme FA tampil.
+    await expect(screen.findByText(MEKANISME_IRAMA.fibrilasi_atrium.jalur)).resolves.toBeTruthy();
+    await expect(screen.findByText(MEKANISME_IRAMA.fibrilasi_atrium.ekg)).resolves.toBeTruthy();
+    await expect(screen.findByText(MEKANISME_IRAMA.fibrilasi_atrium.angka)).resolves.toBeTruthy();
     // SIMULASI_NOTE tampil 2x: di bawah strip + di panel "Apa yang terjadi?".
     await waitFor(() => expect(screen.getAllByText(SIMULASI_NOTE)).toHaveLength(2));
   });
