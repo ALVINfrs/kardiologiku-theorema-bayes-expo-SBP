@@ -4,15 +4,21 @@
 // T-413: kertas EKG beneran — lembar surface + kisi kecil 3,5dp & tebal
 // 17,5dp dua arah + pulsa kalibrasi 1 mV + label skala.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
 import { Canvas, Line, Path, Skia } from '@shopify/react-native-skia';
 import { sintesisEkg } from '../../sim/ekgSynth';
+import { penandaDetak, waktuDariX } from '../../sim/ekgInteraktif';
 import { buatJalurKalibrasi, buatJalurKisi } from '../../sim/kisiEkg';
 import type { BeatSchedule } from '../../sim/beatSchedule';
-import { SIMULASI_SKALA } from '../../content/strings';
+import { SIMULASI_KETUK_STRIP, SIMULASI_SKALA } from '../../content/strings';
 import { useTema } from '../useTema';
+import { warnaSimulasi } from '../theme';
 import { useReduceMotion } from '../useReduceMotion';
+
+// T-424: penandaDetak tinggal di src/sim/ekgInteraktif (logika murni);
+// di-re-export agar impor lama tetap jalan.
+export { penandaDetak } from '../../sim/ekgInteraktif';
 
 const DP_PER_MV = 35;
 const DP_PER_DETIK = 87.5;
@@ -20,10 +26,6 @@ const FREKUENSI_CUPLIK_HZ = 250;
 const INTERVAL_TICK_MS = 32;
 /** Jarak garis kaliper dari playhead (200 ms × 87,5 dp/detik). */
 const JARAK_KALIPER_DP = 17.5;
-/** Puncak P berada 40 ms setelah ATRIA_START (T-409, sama seperti sintesisEkg). */
-const PUNCAK_P_SETELAH_ATRIA_MS = 40;
-/** Jarak garis P dari QRS bila detak tanpa ATRIA_START (ektopik). */
-const JARAK_P_QRS_MS = 200;
 
 /** Toggle penanda gelombang pada strip (T-406): pr = garis P+QRS, qt = garis QRS+T. */
 export interface LabelStrip {
@@ -37,38 +39,9 @@ export interface LabelStrip {
 export const LABEL_MATI: LabelStrip = { p: false, qrs: false, t: false, pr: false, qt: false };
 
 /**
- * Waktu penanda detak saat ini (ms): QRS = VENT_START terbesar ≤ tMs
- * (atau pertama bila belum ada detak); P = ATRIA_START terbesar ≤ QRS
- * + 40 ms (T-409; bila detak tanpa ATRIA_START — ektopik — pakai
- * QRS − 200 ms); T = REPOL_PEAK pertama setelah QRS itu.
- * null bila jadwal tanpa VENT_START.
+ * Waktu penanda detak saat ini — lihat src/sim/ekgInteraktif.ts
+ * (dipindah ke sana T-424; di sini hanya re-export di atas).
  */
-export function penandaDetak(
-  schedule: BeatSchedule,
-  tMs: number,
-): { p: number; qrs: number; t: number | null } | null {
-  let vent: number | undefined;
-  let ventBerikut: number | undefined;
-  for (const e of schedule.events) {
-    if (e.kind !== 'VENT_START') continue;
-    if (e.tMs <= tMs) vent = e.tMs;
-    else if (ventBerikut === undefined) ventBerikut = e.tMs;
-  }
-  const acuan = vent ?? ventBerikut;
-  if (acuan === undefined) return null;
-  let atria: number | undefined;
-  for (const e of schedule.events) {
-    if (e.kind === 'ATRIA_START' && e.tMs <= acuan) atria = e.tMs;
-  }
-  const p = atria !== undefined ? atria + PUNCAK_P_SETELAH_ATRIA_MS : acuan - JARAK_P_QRS_MS;
-  let repol: number | undefined;
-  for (const e of schedule.events) {
-    if (e.kind === 'REPOL_PEAK' && e.tMs > acuan && (repol === undefined || e.tMs < repol)) {
-      repol = e.tMs;
-    }
-  }
-  return { p, qrs: acuan, t: repol ?? null };
-}
 
 function bulatkan1(n: number): number {
   return Math.round(n * 10) / 10;
@@ -103,6 +76,10 @@ export function EkgStrip({
   testID,
   label = LABEL_MATI,
   caliper = false,
+  // T-424: ketuk strip → lompat ke titik itu (pemutar yang menangani
+  // jeda + kartu info); sorot = marker gelombang yang disorot emas.
+  onKetuk,
+  sorot = null,
 }: {
   schedule: BeatSchedule;
   getTime: () => number;
@@ -111,6 +88,8 @@ export function EkgStrip({
   testID?: string;
   label?: LabelStrip;
   caliper?: boolean;
+  onKetuk?: (tMs: number) => void;
+  sorot?: 'P' | 'QRS' | 'T' | null;
 }) {
   const warna = useTema();
   const reduceMotion = useReduceMotion();
@@ -163,27 +142,29 @@ export function EkgStrip({
 
   // Penanda gelombang (T-406): garis vertikal di P/QRS/T detak saat ini.
   // x hanya bila di dalam jendela (0..lebar); di luar ⇒ tidak digambar.
+  // T-424: P dilewati bila penanda.p null (detak ektopik tanpa ATRIA_START);
+  // garis yang disorot (sorot) tampil emas tebal 2.
   const penanda = penandaDetak(schedule, tKini * 1000);
   const xDari = (tMs: number): number | null => {
     const x = (tMs / 1000 - awal) * DP_PER_DETIK;
     return x >= 0 && x <= lebar ? x : null;
   };
-  const garisPenanda: { x: number; kunci: string }[] = [];
+  const garisPenanda: { x: number; kunci: string; sorot: boolean }[] = [];
   if (penanda) {
     const mauP = label.p || label.pr;
     const mauQrs = label.qrs || label.pr || label.qt;
     const mauT = label.t || label.qt;
-    if (mauP) {
+    if (mauP && penanda.p !== null) {
       const x = xDari(penanda.p);
-      if (x !== null) garisPenanda.push({ x, kunci: 'penanda-p' });
+      if (x !== null) garisPenanda.push({ x, kunci: 'penanda-p', sorot: sorot === 'P' });
     }
     if (mauQrs) {
       const x = xDari(penanda.qrs);
-      if (x !== null) garisPenanda.push({ x, kunci: 'penanda-qrs' });
+      if (x !== null) garisPenanda.push({ x, kunci: 'penanda-qrs', sorot: sorot === 'QRS' });
     }
     if (mauT && penanda.t !== null) {
       const x = xDari(penanda.t);
-      if (x !== null) garisPenanda.push({ x, kunci: 'penanda-t' });
+      if (x !== null) garisPenanda.push({ x, kunci: 'penanda-t', sorot: sorot === 'T' });
     }
   }
   // Kaliper (T-406): garis di playhead + 200 ms setelahnya.
@@ -194,15 +175,14 @@ export function EkgStrip({
     if (x0 + JARAK_KALIPER_DP <= lebar) garisKaliper.push(x0 + JARAK_KALIPER_DP);
   }
 
-  return (
-    <View>
-      {/* Lembar kertas EKG (T-413): surface putih di atas layar paper —
-          seperti kanvas mockup di atas halaman rose. */}
-      <View
-        testID={`${testID ?? 'ekg-strip'}-kertas`}
-        style={{ width: lebar, height: tinggi, backgroundColor: warna.surface }}
-      >
-        <Canvas style={{ width: lebar, height: tinggi }} testID={testID ?? 'ekg-strip'}>
+  // T-424: kertas dibungkus Pressable hanya bila onKetuk ada — tanpa
+  // onKetuk, struktur lama utuh (pemakaian lain tidak berubah).
+  const kertas = (
+    <View
+      testID={`${testID ?? 'ekg-strip'}-kertas`}
+      style={{ width: lebar, height: tinggi, backgroundColor: warna.surface }}
+    >
+      <Canvas style={{ width: lebar, height: tinggi }} testID={testID ?? 'ekg-strip'}>
           <Path
             testID="kisi-kecil"
             path={pathKisiKecil}
@@ -235,8 +215,8 @@ export function EkgStrip({
               key={g.kunci}
               p1={{ x: g.x, y: 0 }}
               p2={{ x: g.x, y: tinggi }}
-              color={warna.trace}
-              strokeWidth={1}
+              color={g.sorot ? warnaSimulasi.impulse : warna.trace}
+              strokeWidth={g.sorot ? 2 : 1}
             />
           ))}
           {garisKaliper.map((x, i) => (
@@ -256,6 +236,25 @@ export function EkgStrip({
           1 mV
         </Text>
       </View>
+    );
+  return (
+    <View>
+      {/* Lembar kertas EKG (T-413): surface putih di atas layar paper —
+          seperti kanvas mockup di atas halaman rose. */}
+      {onKetuk ? (
+        <Pressable
+          testID={`${testID ?? 'ekg-strip'}-ketuk`}
+          accessibilityLabel={SIMULASI_KETUK_STRIP}
+          accessibilityRole="button"
+          onPress={(e) =>
+            onKetuk(waktuDariX(e.nativeEvent.locationX, lebar, awal, jendelaDetik))
+          }
+        >
+          {kertas}
+        </Pressable>
+      ) : (
+        kertas
+      )}
       <Text
         testID="ekg-skala"
         className="mt-1 text-center font-mono text-[11px] leading-[16px] text-ink-muted"

@@ -43,6 +43,22 @@ export const SIMULASI_MEKA_ANGKA = 'Kenapa angkanya begitu';
 export const SIMULASI_MEKA_EKG = 'Kenapa EKG-nya begitu';
 export const SIMULASI_MEKA_JALUR = 'Jalur impuls';
 export const SIMULASI_MEMUAT = 'Memuat jantung 3D…';
+// T-424: EKG interaktif — info titik ketuk + petunjuk seksi mekanisme.
+// Makna 1 kalimat dari §12.2/mekanisme (P = atrium, QRS = ventrikel,
+// T = pemulihan ventrikel); tanpa angka medis baru.
+export const SIMULASI_KETUK_STRIP = 'Ketuk strip EKG untuk melihat gelombang di titik itu';
+export const SIMULASI_KETUK_P = 'Gelombang P';
+export const SIMULASI_KETUK_QRS = 'Kompleks QRS';
+export const SIMULASI_KETUK_T = 'Gelombang T';
+export const SIMULASI_KETUK_LAIN = 'Di antara gelombang';
+export const SIMULASI_KETUK_P_MAKNA = 'Atrium berkontraksi — darah mengalir ke ventrikel.';
+export const SIMULASI_KETUK_QRS_MAKNA =
+  'Ventrikel berkontraksi — darah dipompa ke seluruh tubuh.';
+export const SIMULASI_KETUK_T_MAKNA = 'Ventrikel memulihkan diri setelah berkontraksi.';
+export const SIMULASI_KETUK_LAIN_MAKNA = 'Garis datar — jantung menunggu detak berikut.';
+export const SIMULASI_KETUK_TUTUP = 'Tutup';
+export const SIMULASI_MEKA_PETUNJUK =
+  'Ketuk judul bagian untuk melompat ke momennya di jantung dan EKG.';
 // T-423: teks muat per berkas + persen byte nyata (pola mockup:
 // 'Memuat model GLB anatomi asli… X% dari berkas lokal assets/heart.glb').
 // {persen} diganti angka 0–100 di komponen; status per berkas di bawahnya.

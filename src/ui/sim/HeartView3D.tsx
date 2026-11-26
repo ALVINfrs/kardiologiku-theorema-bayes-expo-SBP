@@ -1602,11 +1602,14 @@ export function HeartView3D({
             );
           })}
         {/* T-414: label jalur (PATH_LABELS mockup) — chip non-tappable,
-            posisi dari titik E.3 + offset grup 0.3. */}
+            posisi dari titik E.3 + offset grup 0.3. T-424: label bagian
+            terpilih berbingkai emas (ala label bagian T-411) — dipakai
+            sorotan seksi mekanisme 'Jalur impuls' (bagianDipilih 'nodus-sa'). */}
         {tampilkanLabel &&
           tampilkanJalur &&
           LABEL_JALUR.map((l) => {
             const pos = labelPos(l.posisi[0], l.posisi[1] + 0.3);
+            const dipilih = bagianDipilih === l.id;
             return (
               <View
                 key={l.id}
@@ -1616,8 +1619,8 @@ export function HeartView3D({
                   left: pos.left as never,
                   top: pos.top as never,
                   backgroundColor: WARNA_LABEL_CHIP.latar,
-                  borderWidth: 1,
-                  borderColor: WARNA_LABEL_CHIP.garis,
+                  borderWidth: dipilih ? 2 : 1,
+                  borderColor: dipilih ? warnaSimulasi.impulse : WARNA_LABEL_CHIP.garis,
                   borderRadius: 999,
                   paddingHorizontal: 10,
                   paddingVertical: 6,

@@ -10,7 +10,8 @@ import { ChevronDown } from 'lucide-react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { KB } from '../../knowledge/seed';
 import { buatJadwal, type BeatKind, type BeatSchedule } from '../../sim/beatSchedule';
-import { teksFaseImpuls } from '../../sim/konduksi';
+import { infoKetuk, penandaDetak, type GelombangKetuk, type InfoKetuk } from '../../sim/ekgInteraktif';
+import { detakKini, teksFaseImpuls } from '../../sim/konduksi';
 import { iramaDariId, modeDariIrama } from '../../sim/rhythms';
 import { infoDariIdBagian, type ModeTampilan } from '../../content/infoBagian';
 import { CIRI_IRAMA } from '../../content/ciriIrama';
@@ -34,6 +35,15 @@ import {
   SIMULASI_KALIPER_NILAI,
   SIMULASI_KECEPATAN,
   SIMULASI_KETUK_INFO,
+  SIMULASI_KETUK_LAIN,
+  SIMULASI_KETUK_LAIN_MAKNA,
+  SIMULASI_KETUK_P,
+  SIMULASI_KETUK_P_MAKNA,
+  SIMULASI_KETUK_QRS,
+  SIMULASI_KETUK_QRS_MAKNA,
+  SIMULASI_KETUK_T,
+  SIMULASI_KETUK_T_MAKNA,
+  SIMULASI_KETUK_TUTUP,
   SIMULASI_KONDUKSI,
   SIMULASI_LABEL_MATI,
   SIMULASI_LABEL_NYALA,
@@ -57,6 +67,7 @@ import {
   SIMULASI_MEKA_ANGKA,
   SIMULASI_MEKA_EKG,
   SIMULASI_MEKA_JALUR,
+  SIMULASI_MEKA_PETUNJUK,
   SIMULASI_MODE_KATUP_JELAS,
   SIMULASI_MODE_KONDUKSI_JELAS,
   SIMULASI_MODE_REALISTIS_JELAS,
@@ -109,6 +120,20 @@ const LEGENDA: { label: string; warna: string }[] = [
 function formatKecepatan(k: KecepatanSimulasi): string {
   return `${String(k).replace('.', ',')}×`;
 }
+
+// T-424: judul + makna 1 kalimat kartu info titik ketuk, per gelombang.
+const JUDUL_KETUK: Record<GelombangKetuk, string> = {
+  P: SIMULASI_KETUK_P,
+  QRS: SIMULASI_KETUK_QRS,
+  T: SIMULASI_KETUK_T,
+  lain: SIMULASI_KETUK_LAIN,
+};
+const MAKNA_KETUK: Record<GelombangKetuk, string> = {
+  P: SIMULASI_KETUK_P_MAKNA,
+  QRS: SIMULASI_KETUK_QRS_MAKNA,
+  T: SIMULASI_KETUK_T_MAKNA,
+  lain: SIMULASI_KETUK_LAIN_MAKNA,
+};
 
 // T-408: apakah satu tick jam melewati VENT_START (detak ventrikel)?
 // Langkah ≤16 ms ⇒ paling banyak satu VENT_START per tick; baru bisa
@@ -258,6 +283,9 @@ export function PemutarSimulasi({
   const [glbGagal, setGlbGagal] = useState(false);
   const [label, setLabel] = useState<LabelStrip>({ p: false, qrs: false, t: false, pr: false, qt: false });
   const [caliper, setCaliper] = useState(false);
+  // T-424: info titik ketuk strip + marker gelombang yang disorot emas.
+  const [ketukan, setKetukan] = useState<InfoKetuk | null>(null);
+  const [sorotGelombang, setSorotGelombang] = useState<'P' | 'QRS' | 'T' | null>(null);
   const [resetSignal, setResetSignal] = useState(0);
   const [bagianDipilih, setBagianDipilih] = useState<string | null>(null);
   // T-412: pemilih irama (dropdown ala `rhythmSelect` mockup).
@@ -284,6 +312,44 @@ export function PemutarSimulasi({
   const pindahKe = (tMs: number): void => {
     waktu.value = tMs;
     setLangkah((n) => n + 1);
+  };
+
+  // T-424: ketuk strip → lompat ke titik itu + JEDA supaya bisa diperiksa
+  // + kartu info gelombang di titik itu; sorot seksi dibersihkan.
+  const tanganiKetukStrip = (tMs: number): void => {
+    pindahKe(tMs);
+    setBerjalan(false);
+    setSorotGelombang(null);
+    setKetukan(infoKetuk(jadwal, tMs));
+  };
+
+  // T-424: seksi mekanisme bisa diketuk (brief: 3 seksi interaktif).
+  // 'Jalur impuls' → awal detak kini (nodus SA menembak) + kartu nodus SA
+  // + jeda; 'Kenapa EKG-nya begitu' → marker P/QRS/T menyala di strip;
+  // 'Kenapa angkanya begitu' → QRS (PR/QRS/QT diukur di sekitarnya) +
+  // marker QRS disorot emas + kartu info QRS. Seret/scrub TIDAK dibuat
+  // (brief: ketuk saja + catat) — tiap gerak seret akan me-render ulang
+  // seluruh pemutar, terlalu berat untuk nilai tambahnya.
+  const ketukMekaJalur = (): void => {
+    const mulai = detakKini(jadwal, waktu.value).mulaiMs;
+    pindahKe(mulai);
+    setBerjalan(false);
+    // Id label jalur ('nodus-sa', kebab) — dipetakan ke INFO_BAGIAN via
+    // PEMETA_BAGIAN_APP (T-424) + label jalurnya berbingkai emas.
+    setBagianDipilih('nodus-sa');
+  };
+  const ketukMekaEkg = (): void => {
+    setLabel((l) => ({ ...l, p: true, qrs: true, t: true }));
+    setSorotGelombang(null);
+  };
+  const ketukMekaAngka = (): void => {
+    const penanda = penandaDetak(jadwal, waktu.value);
+    if (!penanda) return;
+    pindahKe(penanda.qrs);
+    setBerjalan(false);
+    setLabel((l) => ({ ...l, qrs: true }));
+    setSorotGelombang('QRS');
+    setKetukan(infoKetuk(jadwal, penanda.qrs));
   };
 
   // Ganti irama → jam kembali ke 0 (mockup: simTime = 0), tetapi
@@ -601,7 +667,39 @@ export function PemutarSimulasi({
         </View>
       </Card>
 
-      <EkgStrip schedule={jadwal} getTime={getTime} lebar={lebarStrip} label={label} caliper={caliper} testID="ekg-strip-simulasi" />
+      <EkgStrip
+        schedule={jadwal}
+        getTime={getTime}
+        lebar={lebarStrip}
+        label={label}
+        caliper={caliper}
+        testID="ekg-strip-simulasi"
+        onKetuk={tanganiKetukStrip}
+        sorot={sorotGelombang}
+      />
+      {/* T-424: kartu info titik ketuk strip (atau lompatan seksi Angka). */}
+      {ketukan ? (
+        <Card>
+          <View testID="info-ketuk">
+            <Text className="font-serif text-[18px] leading-[24px] text-ink">
+              {JUDUL_KETUK[ketukan.gelombang]}
+            </Text>
+            <Text className="mt-1 font-mono text-[15px] leading-[22px] text-ink">
+              {`${ketukan.mV >= 0 ? '+' : ''}${ketukan.mV.toFixed(2)} mV · ${(ketukan.tMs / 1000).toFixed(1)} dtk`}
+            </Text>
+            <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
+              {MAKNA_KETUK[ketukan.gelombang]}
+            </Text>
+            <View className="mt-3">
+              <Button
+                label={SIMULASI_KETUK_TUTUP}
+                varian="secondary"
+                onPress={() => setKetukan(null)}
+              />
+            </View>
+          </View>
+        </Card>
+      ) : null}
       <Text className="text-center font-sans text-[13px] leading-[18px] text-ink-muted">{SIMULASI_NOTE}</Text>
       {caliper ? (
         <Text className="text-center font-sans-medium text-[13px] leading-[18px] text-ink">
@@ -658,25 +756,50 @@ export function PemutarSimulasi({
         <SectionTitle judul={SIMULASI_APA_TERJADI} />
         <Text className="font-sans text-[15px] leading-[22px] text-ink">{hipotesis.deskripsi}</Text>
         <Text className="mt-2 font-sans text-[15px] leading-[22px] text-ink-muted">{CIRI_IRAMA[hipotesis.id]}</Text>
-        {/* T-419: penjelasan mekanisme super detail (seed + PRD §12). */}
-        <Text className="mt-4 font-sans-medium text-[15px] leading-[22px] text-ink">
-          {SIMULASI_MEKA_JALUR}
+        {/* T-419: penjelasan mekanisme super detail (seed + PRD §12).
+            T-424: ketiga seksi bisa diketuk (lihat ketukMeka* di atas). */}
+        <Text className="mt-2 font-sans text-[13px] leading-[18px] text-ink-muted">
+          {SIMULASI_MEKA_PETUNJUK}
         </Text>
-        <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
-          {MEKANISME_IRAMA[hipotesis.id].jalur}
-        </Text>
-        <Text className="mt-4 font-sans-medium text-[15px] leading-[22px] text-ink">
-          {SIMULASI_MEKA_EKG}
-        </Text>
-        <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
-          {MEKANISME_IRAMA[hipotesis.id].ekg}
-        </Text>
-        <Text className="mt-4 font-sans-medium text-[15px] leading-[22px] text-ink">
-          {SIMULASI_MEKA_ANGKA}
-        </Text>
-        <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
-          {MEKANISME_IRAMA[hipotesis.id].angka}
-        </Text>
+        <Pressable
+          testID="meka-jalur"
+          accessibilityLabel={SIMULASI_MEKA_JALUR}
+          accessibilityRole="button"
+          onPress={ketukMekaJalur}
+        >
+          <Text className="mt-4 font-sans-medium text-[15px] leading-[22px] text-ink">
+            {SIMULASI_MEKA_JALUR}
+          </Text>
+          <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
+            {MEKANISME_IRAMA[hipotesis.id].jalur}
+          </Text>
+        </Pressable>
+        <Pressable
+          testID="meka-ekg"
+          accessibilityLabel={SIMULASI_MEKA_EKG}
+          accessibilityRole="button"
+          onPress={ketukMekaEkg}
+        >
+          <Text className="mt-4 font-sans-medium text-[15px] leading-[22px] text-ink">
+            {SIMULASI_MEKA_EKG}
+          </Text>
+          <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
+            {MEKANISME_IRAMA[hipotesis.id].ekg}
+          </Text>
+        </Pressable>
+        <Pressable
+          testID="meka-angka"
+          accessibilityLabel={SIMULASI_MEKA_ANGKA}
+          accessibilityRole="button"
+          onPress={ketukMekaAngka}
+        >
+          <Text className="mt-4 font-sans-medium text-[15px] leading-[22px] text-ink">
+            {SIMULASI_MEKA_ANGKA}
+          </Text>
+          <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
+            {MEKANISME_IRAMA[hipotesis.id].angka}
+          </Text>
+        </Pressable>
         <Text className="mt-2 font-sans text-[13px] leading-[18px] text-ink-muted">{SIMULASI_NOTE}</Text>
       </Card>
     </ScrollView>

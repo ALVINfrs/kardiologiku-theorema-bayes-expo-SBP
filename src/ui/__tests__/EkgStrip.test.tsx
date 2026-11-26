@@ -3,11 +3,12 @@
 // penanda + kaliper. Jest + RNTL; Skia di-mock via
 // __mocks__/@shopify/react-native-skia.js (mock meneruskan prop path);
 // reduceMotion dipaksa via usePengaturanGerak.
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { buatJadwal } from '../../sim/beatSchedule';
 import { iramaDariId } from '../../sim/rhythms';
 import { SIMULASI_SKALA } from '../../content/strings';
 import { usePengaturanGerak } from '../../store/pengaturan';
+import { warnaSimulasi } from '../theme';
 import { EkgStrip } from '../sim/EkgStrip';
 
 const jadwalNormal = buatJadwal(iramaDariId('normal'), 10000, 1);
@@ -104,5 +105,40 @@ describe('EkgStrip (T-402)', () => {
     await render(<EkgStrip schedule={jadwalNormal} getTime={() => 0.1} caliper />);
     const garis = await screen.findAllByTestId('skia-line');
     expect(garis.length).toBe(3);
+  });
+});
+
+describe('EkgStrip interaktif (T-424)', () => {
+  it('ketuk strip → onKetuk dipanggil dengan tMs dari x (lebar 320, awal 0)', async () => {
+    const ketuk = jest.fn();
+    await render(
+      <EkgStrip schedule={jadwalNormal} getTime={() => 0.5} onKetuk={ketuk} />,
+    );
+    // x=160 (tengah strip) → (0 + 0,5 × 320/87,5) dtk = 1829 ms.
+    fireEvent.press(await screen.findByTestId('ekg-strip-ketuk'), {
+      nativeEvent: { locationX: 160 },
+    });
+    expect(ketuk).toHaveBeenCalledWith(1829);
+  });
+
+  it('tanpa onKetuk → tidak ada Pressable ketuk (perilaku lama utuh)', async () => {
+    await render(<EkgStrip schedule={jadwalNormal} getTime={() => 0.5} />);
+    expect(screen.queryByTestId('ekg-strip-ketuk')).toBeNull();
+  });
+
+  it('sorot QRS → garis QRS emas tebal 2 (bukan trace biasa)', async () => {
+    await render(
+      <EkgStrip
+        schedule={jadwalNormal}
+        getTime={() => 0.1}
+        label={{ p: false, qrs: true, t: false, pr: false, qt: false }}
+        sorot="QRS"
+      />,
+    );
+    const garis = await screen.findAllByTestId('skia-line');
+    expect(garis.length).toBe(2);
+    expect(
+      garis.some((g) => g.props.color === warnaSimulasi.impulse && g.props.strokeWidth === 2),
+    ).toBe(true);
   });
 });

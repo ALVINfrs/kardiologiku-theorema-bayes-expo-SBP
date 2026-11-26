@@ -18,6 +18,7 @@ import {
 } from '../../content/strings';
 import { usePengaturanGerak } from '../../store/pengaturan';
 import { useSimulasi } from '../../store/simulasi';
+import { warnaSimulasi } from '../theme';
 import * as MuatGlb from '../sim/muatGlb';
 import type { GlbTermuat } from '../sim/muatGlb';
 import PemutarSimulasi from '../../../app/simulasi/[irama]';
@@ -252,6 +253,72 @@ describe('Autoplay (T-416)', () => {
   });
 });
 
+describe('EKG interaktif + mekanisme (T-424)', () => {
+  beforeEach(() => {
+    mockIrama.value = 'normal';
+    useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false, progres: 0, fase: 'jantung' });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('ketuk strip di QRS → kartu info gelombang tampil (Kompleks QRS)', async () => {
+    // QRS pertama normal di 160 ms → x = 160/1000 × 87,5 dp/detik = 14.
+    const jadwal = buatJadwal(iramaDariId('normal'), 30000, 1);
+    const vent = jadwal.events.find((e) => e.kind === 'VENT_START')?.tMs ?? 160;
+    const x = (vent / 1000) * 87.5;
+    await render(<PemutarSimulasi />);
+    fireEvent.press(await screen.findByTestId('ekg-strip-simulasi-ketuk'), {
+      nativeEvent: { locationX: x },
+    });
+    expect(await screen.findByTestId('info-ketuk')).toBeTruthy();
+    expect(await screen.findByText('Kompleks QRS')).toBeTruthy();
+    expect(await screen.findByText('Ventrikel berkontraksi — darah dipompa ke seluruh tubuh.')).toBeTruthy();
+  });
+
+  it('ketuk seksi Jalur impuls → kartu nodus SA terbuka + jeda (tombol Putar)', async () => {
+    await render(<PemutarSimulasi />);
+    fireEvent.press(await screen.findByText(SIMULASI_PUTAR));
+    expect(await screen.findByText(SIMULASI_JEDA)).toBeTruthy();
+    fireEvent.press(await screen.findByTestId('meka-jalur'));
+    expect(await screen.findByText(SIMULASI_PUTAR)).toBeTruthy();
+    expect(await screen.findByText(INFO_BAGIAN.nodus_sa.desk)).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_BAGIAN_TUTUP)).toBeTruthy();
+    // Sorotan: label jalur Nodus SA berbingkai emas (border 2).
+    await waitFor(() =>
+      expect(screen.getByTestId('label-jalur-nodus-sa').props.style.borderWidth).toBe(2),
+    );
+  });
+
+  it('ketuk seksi Kenapa EKG-nya begitu → chip P/QRS/T aktif', async () => {
+    await render(<PemutarSimulasi />);
+    fireEvent.press(await screen.findByTestId('meka-ekg'));
+    // Re-render pemutar tidak ter-flush sinkron oleh fireEvent.press di
+    // sini (pelajaran T-421: tunggu flush sebelum membaca tree).
+    await waitFor(() => {
+      expect(screen.getByLabelText('P').props.accessibilityState.selected).toBe(true);
+      expect(screen.getByLabelText('QRS').props.accessibilityState.selected).toBe(true);
+      expect(screen.getByLabelText('T').props.accessibilityState.selected).toBe(true);
+    });
+  });
+
+  it('ketuk seksi Kenapa angkanya begitu → sorot QRS emas + kartu info QRS', async () => {
+    await render(<PemutarSimulasi />);
+    fireEvent.press(await screen.findByTestId('meka-angka'));
+    await waitFor(() => {
+      expect(screen.getByLabelText('QRS').props.accessibilityState.selected).toBe(true);
+      const garis = screen.getAllByTestId('skia-line');
+      expect(
+        garis.some((g) => g.props.color === warnaSimulasi.impulse && g.props.strokeWidth === 2),
+      ).toBe(true);
+    });
+    expect(await screen.findByTestId('info-ketuk')).toBeTruthy();
+    expect(await screen.findByText('Kompleks QRS')).toBeTruthy();
+  });
+});
+
 describe('Haptic + reduceMotion (T-408)', () => {
   beforeEach(() => {
     mockIrama.value = 'fibrilasi_atrium';
@@ -320,3 +387,4 @@ describe('Haptic + reduceMotion (T-408)', () => {
     expect(Haptics.impactAsync).not.toHaveBeenCalled();
   });
 });
+

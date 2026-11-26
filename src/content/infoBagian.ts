@@ -311,6 +311,11 @@ export const PEMETA_BAGIAN_APP: Record<string, keyof typeof INFO_BAGIAN> = {
   katup_pulmonal: 'katup_pulmonal',
   septum: 'septum',
   otot_papilaris: 'otot_papilaris',
+  // T-424: label jalur 'nodus-sa' (LABEL_JALUR HeartView3D) → kartu nodus
+  // SA dibuka dari seksi mekanisme 'Jalur impuls'. Jalur lain
+  // (nodus-av, berkas-his, cabang-berkas, serabut-purkinje) tetap tak
+  // terjangkau — labelnya non-tappable dan belum ada fitur yang memakainya.
+  'nodus-sa': 'nodus_sa',
 };
 
 // T-421: kunci pembuluh E.2 (PEMBULUH heartGeometry.ts) → kunci info.
@@ -324,9 +329,10 @@ export const PETA_PEMBULUH_PAHATAN: Record<string, keyof typeof INFO_BAGIAN> = {
 /**
  * Info untuk id bagian apa pun yang dikirim onPilihBagian: id pasti dulu,
  * lalu nama mesh pembuluh GLB (regex = kelompokPembuluh HeartView3D).
- * Entri tanpa mesh di app (apeks, lemak, nodus, ...) tetap ada di
+ * Entri tanpa mesh di app (apeks, lemak, nodus lain, ...) tetap ada di
  * INFO_BAGIAN sebagai cermin mockup, tapi tak terjangkau — kembalikan
- * undefined untuk id yang tidak dikenal.
+ * undefined untuk id yang tidak dikenal. Pengecualian T-424: 'nodus-sa'
+ * terjangkau lewat seksi mekanisme (lihat PEMETA_BAGIAN_APP).
  */
 export function infoDariIdBagian(id: string): InfoBagian | undefined {
   const kunci = PEMETA_BAGIAN_APP[id];
