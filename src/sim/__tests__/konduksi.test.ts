@@ -3,6 +3,7 @@ import { buatJadwal } from '../beatSchedule';
 import { iramaDariId } from '../rhythms';
 import type { BeatSchedule } from '../beatSchedule';
 import {
+  detakKini,
   faseDariJalur,
   jendelaDelta,
   jendelaEktopik,
@@ -286,5 +287,49 @@ describe('skalaNodus + skalaHalo (T-416)', () => {
   it('halo: 1 saat t=0, ~1,3 saat sin mencapai puncak', () => {
     expect(skalaHalo(0)).toBe(1);
     expect(skalaHalo(157)).toBeCloseTo(1.3, 2);
+  });
+});
+
+// T-420: detak kini (ikuti-impuls berakhir setelah satu detak RR).
+describe('detakKini (T-420)', () => {
+  it('normal 75 bpm: di tengah detak kedua → awal detak kedua + RR-nya', () => {
+    const j = jadwal('normal');
+    const awal = j.events
+      .filter((e) => e.kind === 'ATRIA_START')
+      .map((e) => e.tMs)
+      .sort((a, b) => a - b);
+    const d = detakKini(j, 850);
+    expect(d.mulaiMs).toBe(awal[1]);
+    expect(d.rrMs).toBe(awal[2] - awal[1]);
+    // RR normal ≈ 800 ms (± jitter kecil).
+    expect(d.rrMs).toBeGreaterThan(700);
+    expect(d.rrMs).toBeLessThan(900);
+  });
+
+  it('normal: sebelum detak pertama → detak pertama', () => {
+    const j = jadwal('normal');
+    const awal = j.events
+      .filter((e) => e.kind === 'ATRIA_START')
+      .map((e) => e.tMs)
+      .sort((a, b) => a - b);
+    const d = detakKini(j, 0);
+    expect(d.mulaiMs).toBe(awal[0]);
+    expect(d.rrMs).toBe(awal[1] - awal[0]);
+  });
+
+  it('FA: RR dari event nyata (jitter), mulai <= tMs', () => {
+    const j = jadwal('fibrilasi_atrium');
+    const d = detakKini(j, 5000);
+    expect(d.mulaiMs).toBeLessThanOrEqual(5000);
+    expect(d.rrMs).toBeGreaterThan(0);
+    const awal = j.events.filter((e) => e.kind === 'ATRIA_START').map((e) => e.tMs);
+    expect(awal).toContain(d.mulaiMs);
+  });
+
+  it('jadwal tanpa ATRIA_START → fallback 0 / 800', () => {
+    expect(detakKini({ ...jadwal('normal'), events: [] }, 100)).toEqual({
+      mulaiMs: 0,
+      rrMs: 800,
+    });
   });
 });

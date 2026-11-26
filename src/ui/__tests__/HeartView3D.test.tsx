@@ -571,20 +571,23 @@ describe('Kamera (T-415)', () => {
     expect(kanvas.props.frameloop).toBe('always');
   });
 
-  it('tekan zoom-masuk / zoom-keluar / reset-kamera → onAkhiriIkuti dipanggil (endFollow mockup)', async () => {
+  it('tekan zoom-masuk / zoom-keluar → onAkhiriIkuti dipanggil (endFollow mockup)', async () => {
     const panggilan: number[] = [];
     await render415({ onAkhiriIkuti: () => panggilan.push(1) });
     fireEvent.press(await screen.findByTestId('zoom-masuk'));
     fireEvent.press(await screen.findByTestId('zoom-keluar'));
-    fireEvent.press(await screen.findByTestId('reset-kamera'));
-    expect(panggilan.length).toBe(3);
+    expect(panggilan.length).toBe(2);
   });
 
-  it('tombol zoom/reset bisa dipencet tanpa onAkhiriIkuti (prop opsional)', async () => {
+  it('tombol zoom bisa dipencet tanpa onAkhiriIkuti (prop opsional)', async () => {
     await render415({});
     fireEvent.press(await screen.findByTestId('zoom-masuk'));
-    fireEvent.press(await screen.findByTestId('reset-kamera'));
     expect(await screen.findByTestId('canvas-3d')).toBeTruthy();
+  });
+
+  it('T-420: overlay panggung hanya zoom +/− (reset pindah ke kontrol pemutar)', async () => {
+    await render415({});
+    expect(screen.queryByTestId('reset-kamera')).toBeNull();
   });
 });
 

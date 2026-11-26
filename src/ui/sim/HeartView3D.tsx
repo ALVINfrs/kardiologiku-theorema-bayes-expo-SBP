@@ -46,6 +46,7 @@ import {
 import type { BagianJantung, Titik3 } from '../../sim/heartGeometry';
 import {
   bagianAktif,
+  detakKini,
   jendelaDelta,
   jendelaEktopik,
   jendelaNodus,
@@ -57,6 +58,8 @@ import {
   skalaHalo,
   skalaNodus,
 } from '../../sim/konduksi';
+import { ikutiSelesai, posisiKameraIkuti } from '../../sim/ikuti';
+import { arahLedak, langkahLedak, offsetLedak } from '../../sim/ledakan';
 import type { BeatKind, BeatSchedule } from '../../sim/beatSchedule';
 import type { ModeSimulasi } from '../../sim/rhythms';
 import { buatPenjagaFps } from '../../sim/fpsPenjaga';
@@ -78,7 +81,6 @@ import {
   SIMULASI_2D_GAGAL_SUB,
   SIMULASI_MEMUAT,
   SIMULASI_MEMUAT_SUB,
-  SIMULASI_RESET_KAMERA,
   SIMULASI_ZOOM_KELUAR,
   SIMULASI_ZOOM_MASUK,
 } from '../../content/strings';
@@ -199,6 +201,8 @@ export interface HeartView3DProps {
   bagianDipilih?: string | null;
   /** T-415: dipanggil tombol zoom/reset — akhiri ikuti-impuls (endFollow mockup). */
   onAkhiriIkuti?: () => void;
+  /** T-420: ledakkan bagian (mockup btnExplode) — true = bagian menjauh. */
+  ledakkan?: boolean;
 }
 
 interface Putaran {
@@ -232,6 +236,8 @@ function Adegan3D({
   berjalan = true,
   bagianDipilih,
   data,
+  ledakkan,
+  onAkhiriIkuti,
 }: HeartView3DProps & {
   putaran: React.MutableRefObject<Putaran>;
   data: NonNullable<ReturnType<typeof useMuatGlb>['data']>;
@@ -271,6 +277,36 @@ function Adegan3D({
     ven: MeshPhysicalMaterial;
     cor: MeshStandardMaterial;
   } | null>(null);
+  // T-420: ikuti-impuls (mockup btnFollow) — snapshot kamera awal + detak
+  // awal/RR saat mulai; pulihkan kamera saat berakhir (satu detak RR /
+  // 7 detik) atau saat dimatikan dari luar. Follow HANYA menggerakkan
+  // kamera — putaran tidak disentuh, jadi reset kamera tidak bentrok
+  // dengan pemulihan (reset mengatur putaran, useFrame mengatur z).
+  const ikutiRef = useRef<{
+    kameraAwal: Titik3;
+    beatStartMs: number;
+    beatRRMs: number;
+    t0Ms: number;
+  } | null>(null);
+  // T-420: ledakkan bagian — mesh bilik/katup/septum/papilaris + pusat
+  // ternormalisasi tiap bagian (sekali, dari data GLB).
+  const meshLedakRef = useRef(new Map<string, THREE.Mesh>());
+  const ledakCurRef = useRef(0);
+  const pusatBilik = useMemo(() => {
+    const keluar = new Map<string, Titik3>();
+    const c = data.jantung.pusat;
+    const s = data.jantung.skala;
+    for (const m of data.jantung.mesh) {
+      const k = klasifikasiMesh(m.nama);
+      if (k.jenis === 'lain') continue;
+      keluar.set(k.id, [
+        (m.pusat[0] - c[0]) * s,
+        (m.pusat[1] - c[1]) * s + 0.3,
+        (m.pusat[2] - c[2]) * s,
+      ]);
+    }
+    return keluar;
+  }, [data]);
 
   const { jantung, pembuluh } = data;
   const tampilKent = mode === 'wpw' || mode === 'avrt';
@@ -547,8 +583,21 @@ function Adegan3D({
       grup.rotation.y = putaran.current.y;
       grup.rotation.x = putaran.current.x;
       if (kamera) {
-        kamera.position.z = putaran.current.z;
         if (ikutiImpuls) {
+          // T-420: ikuti-impuls ala mockup (btnFollow) — mulai: snapshot
+          // kamera + detak kini; tiap frame: lerp 0,10 ke impuls dunia +
+          // offset (0,55; 0,35; 2,1), lookAt impuls; berakhir setelah
+          // satu detak RR penuh ATAU 7 detik → pulihkan kamera.
+          if (!ikutiRef.current) {
+            const detak = detakKini(schedule, tMs);
+            ikutiRef.current = {
+              kameraAwal: [kamera.position.x, kamera.position.y, kamera.position.z],
+              beatStartMs: detak.mulaiMs,
+              beatRRMs: detak.rrMs,
+              t0Ms: Date.now(),
+            };
+          }
+          const f = ikutiRef.current;
           if (pImpuls) {
             // T-414: jalur kini di dalam grup putar — lookAt memakai titik
             // dunia (rotasi + offset grup), bukan koordinat E.3 mentah.
@@ -557,11 +606,43 @@ function Adegan3D({
               putaran.current.x,
               putaran.current.y,
             );
+            const baru = posisiKameraIkuti(dunia, [
+              kamera.position.x,
+              kamera.position.y,
+              kamera.position.z,
+            ]);
+            kamera.position.set(baru[0], baru[1], baru[2]);
             kamera.lookAt(dunia[0], dunia[1], dunia[2]);
-          } else kamera.lookAt(0, 0.3, 0);
+          }
+          if (f && ikutiSelesai(tMs, f.beatStartMs, f.beatRRMs, f.t0Ms, Date.now())) {
+            kamera.position.set(f.kameraAwal[0], f.kameraAwal[1], f.kameraAwal[2]);
+            ikutiRef.current = null;
+            onAkhiriIkuti?.();
+          }
+        } else {
+          // Ikuti dimatikan dari luar (zoom/reset/tombol) → pulihkan kamera.
+          if (ikutiRef.current) {
+            const f = ikutiRef.current;
+            kamera.position.set(f.kameraAwal[0], f.kameraAwal[1], f.kameraAwal[2]);
+            ikutiRef.current = null;
+          }
+          kamera.position.z = putaran.current.z;
         }
       }
     }
+    // T-420: ledakkan bagian (mockup btnExplode) — tiap bagian bergeser
+    // sepanjang arah (pusat ternormalisasi − pusat jantung) × ledakCur ×
+    // 0,55; ledakCur mendekati target dengan lerp 0,12 per frame.
+    // Posisi mesh lokal (di dalam grup skala): offset dunia ÷ skala.
+    ledakCurRef.current = langkahLedak(ledakCurRef.current, ledakkan ? 1 : 0);
+    const ledakCur = ledakCurRef.current;
+    meshLedakRef.current.forEach((mesh, id) => {
+      const pusat = pusatBilik.get(id);
+      if (!pusat) return;
+      const off = offsetLedak(arahLedak(pusat), ledakCur);
+      const s = data.jantung.skala;
+      mesh.position.set(off[0] / s, off[1] / s, off[2] / s);
+    });
     // Impuls (E.5): bola emas mengikuti posisiImpuls; hilang di luar detak.
     // T-414: bola dalam (condGroup) + bola emas + halo (overlay) memakai
     // posisi yang sama.
@@ -718,6 +799,9 @@ function Adegan3D({
                     testID={`mesh-${k.id}`}
                     geometry={m.geometri as never}
                     material={matBilik[k.id as BagianJantung] as never}
+                    ref={(mesh) => {
+                      if (mesh) meshLedakRef.current.set(k.id, mesh);
+                    }}
                     onClick={() => onPilihBagian?.(k.id)}
                   />
                 );
@@ -737,6 +821,9 @@ function Adegan3D({
                   testID={testID}
                   geometry={m.geometri as never}
                   material={matDalam as never}
+                  ref={(mesh) => {
+                    if (mesh) meshLedakRef.current.set(k.id, mesh);
+                  }}
                   onClick={() => onPilihBagian?.(k.id)}
                 />
               );
@@ -976,6 +1063,7 @@ export function HeartView3D({
   resetSignal,
   bagianDipilih,
   onAkhiriIkuti,
+  ledakkan,
 }: HeartView3DProps) {
   const { data, gagal } = useMuatGlb();
   // T-414: warna tema untuk panggung gelap (TokenWarna.panggung).
@@ -1058,12 +1146,6 @@ export function HeartView3D({
       },
     }),
   );
-
-  const resetKamera = (): void => {
-    putaran.current = { y: PUTAR_Y_AWAL, x: 0, z: KAMERA_RUMAH[2] };
-    // T-415: reset kamera mengakhiri ikuti-impuls (endFollow mockup).
-    onAkhiriIkuti?.();
-  };
 
   // Label overlay: posisi persentase dari titik ternormalisasi.
   // T-414: labelPos dipisah supaya label jalur (PATH_LABELS mockup) bisa
@@ -1199,6 +1281,8 @@ export function HeartView3D({
           bagianDipilih={bagianDipilih}
           putaran={putaran}
           data={data}
+          ledakkan={ledakkan}
+          onAkhiriIkuti={onAkhiriIkuti}
         />
       </Canvas>
       <View
@@ -1302,6 +1386,9 @@ export function HeartView3D({
               </View>
             );
           })}
+        {/* T-420: tombol zoom mockup (`.zoom-btns`) — lingkaran 48×48,
+            border 1,5, latar surface, font 27 bold. Reset pindah ke
+            kontrol pemutar (terakhir di blok mockup). */}
         <View style={{ position: 'absolute', right: 12, bottom: 12, gap: 8 }}>
           <Pressable
             testID="zoom-masuk"
@@ -1315,11 +1402,15 @@ export function HeartView3D({
             style={{
               width: 48,
               height: 48,
+              borderRadius: 24,
+              borderWidth: 1.5,
+              borderColor: warna.line,
+              backgroundColor: warna.surface,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Text>+</Text>
+            <Text style={{ fontSize: 27, fontWeight: '700', color: warna.ink }}>+</Text>
           </Pressable>
           <Pressable
             testID="zoom-keluar"
@@ -1333,19 +1424,15 @@ export function HeartView3D({
             style={{
               width: 48,
               height: 48,
+              borderRadius: 24,
+              borderWidth: 1.5,
+              borderColor: warna.line,
+              backgroundColor: warna.surface,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Text>−</Text>
-          </Pressable>
-          <Pressable
-            testID="reset-kamera"
-            accessibilityLabel={SIMULASI_RESET_KAMERA}
-            onPress={resetKamera}
-            style={{ paddingHorizontal: 12, paddingVertical: 8 }}
-          >
-            <Text>{SIMULASI_RESET_KAMERA}</Text>
+            <Text style={{ fontSize: 27, fontWeight: '700', color: warna.ink }}>−</Text>
           </Pressable>
         </View>
       </View>

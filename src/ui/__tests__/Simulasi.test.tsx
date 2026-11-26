@@ -9,7 +9,13 @@ import { iramaDariId } from '../../sim/rhythms';
 import { INFO_BAGIAN } from '../../content/infoBagian';
 import { CIRI_IRAMA } from '../../content/ciriIrama';
 import { MEKANISME_IRAMA } from '../../content/mekanismeIrama';
-import { SIMULASI_BAGIAN_TUTUP, SIMULASI_JEDA, SIMULASI_KETUK_INFO, SIMULASI_NOTE } from '../../content/strings';
+import {
+  SIMULASI_BAGIAN_TUTUP,
+  SIMULASI_JEDA,
+  SIMULASI_KETUK_INFO,
+  SIMULASI_NOTE,
+  SIMULASI_PUTAR,
+} from '../../content/strings';
 import { usePengaturanGerak } from '../../store/pengaturan';
 import { useSimulasi } from '../../store/simulasi';
 import * as MuatGlb from '../sim/muatGlb';
@@ -94,19 +100,19 @@ describe('Simulasi (T-406)', () => {
     await render(<PemutarSimulasi />);
     expect(await screen.findByTestId('ekg-strip-simulasi')).toBeTruthy();
     expect(await screen.findByTestId('heart-view-3d')).toBeTruthy();
-    expect(await screen.findByText('Putar')).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_PUTAR)).toBeTruthy();
   });
 
   it('tekan Putar → berjalan true, teks jadi Jeda', async () => {
     await render(<PemutarSimulasi />);
-    fireEvent.press(await screen.findByText('Putar'));
+    fireEvent.press(await screen.findByText(SIMULASI_PUTAR));
     expect(useSimulasi.getState().berjalan).toBe(true);
-    await expect(screen.findByText('Jeda')).resolves.toBeTruthy();
+    await expect(screen.findByText(SIMULASI_JEDA)).resolves.toBeTruthy();
   });
 
-  it('chip 0,5x → kecepatan 0,5', async () => {
+  it('chip 0,5× → kecepatan 0,5', async () => {
     await render(<PemutarSimulasi />);
-    fireEvent.press(await screen.findByText('0,5x'));
+    fireEvent.press(await screen.findByText('0,5×'));
     expect(useSimulasi.getState().kecepatan).toBe(0.5);
   });
 
@@ -266,8 +272,8 @@ describe('Haptic + reduceMotion (T-408)', () => {
   it('reduceMotion: Putar tidak menjalankan jam (berjalan tetap false)', async () => {
     usePengaturanGerak.setState({ manual: true });
     await render(<PemutarSimulasi />);
-    await screen.findByText('Putar');
-    fireEvent.press(screen.getByText('Putar'));
+    await screen.findByText(SIMULASI_PUTAR);
+    fireEvent.press(screen.getByText(SIMULASI_PUTAR));
     expect(useSimulasi.getState().berjalan).toBe(false);
   });
 
@@ -287,8 +293,8 @@ describe('Haptic + reduceMotion (T-408)', () => {
 
   it('jam melewati VENT_START saat berjalan + haptic aktif → getar 1×', async () => {
     await render(<PemutarSimulasi />);
-    await screen.findByText('Putar');
-    fireEvent.press(screen.getByText('Putar'));
+    await screen.findByText(SIMULASI_PUTAR);
+    fireEvent.press(screen.getByText(SIMULASI_PUTAR));
     await waitFor(() => expect(Haptics.impactAsync).toHaveBeenCalledTimes(1), {
       timeout: 3000,
     });
@@ -299,10 +305,10 @@ describe('Haptic + reduceMotion (T-408)', () => {
 
   it('haptic dimatikan (chip) → jam melewati VENT_START tanpa getar', async () => {
     await render(<PemutarSimulasi />);
-    await screen.findByText('Putar');
+    await screen.findByText(SIMULASI_PUTAR);
     fireEvent.press(screen.getByText('Haptic'));
     expect(useSimulasi.getState().haptic).toBe(false);
-    fireEvent.press(screen.getByText('Putar'));
+    fireEvent.press(screen.getByText(SIMULASI_PUTAR));
     await new Promise((r) => setTimeout(r, 500));
     expect(Haptics.impactAsync).not.toHaveBeenCalled();
   });

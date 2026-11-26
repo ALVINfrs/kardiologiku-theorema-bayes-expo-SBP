@@ -7,15 +7,35 @@ import { KB } from '../../knowledge/seed';
 import { CIRI_IRAMA } from '../../content/ciriIrama';
 import { MEKANISME_IRAMA } from '../../content/mekanismeIrama';
 import {
+  SIMULASI_BAGIAN_IRAMA,
+  SIMULASI_BAGIAN_MODE,
+  SIMULASI_DETAK_BERIKUT,
+  SIMULASI_HAPTIC,
+  SIMULASI_IKUTI_AKTIF,
+  SIMULASI_IKUTI_IMPULS,
+  SIMULASI_JALUR_MATI,
+  SIMULASI_JALUR_NYALA,
+  SIMULASI_JEDA,
   SIMULASI_KONDUKSI,
+  SIMULASI_LEDAKAN,
+  SIMULASI_LEDAKAN_TUTUP,
+  SIMULASI_LABEL_MATI,
+  SIMULASI_LABEL_NYALA,
+  SIMULASI_LEGENDA_LEMAK,
   SIMULASI_MEKA_ANGKA,
   SIMULASI_MEKA_EKG,
   SIMULASI_MEKA_JALUR,
   SIMULASI_MODE_KATUP_JELAS,
   SIMULASI_MODE_KONDUKSI_JELAS,
   SIMULASI_MODE_REALISTIS_JELAS,
+  SIMULASI_PEMBULUH_MATI,
+  SIMULASI_PEMBULUH_NYALA,
   SIMULASI_PILIH_IRAMA,
   SIMULASI_POTONGAN,
+  SIMULASI_PUTAR,
+  SIMULASI_REALISTIS,
+  SIMULASI_RESET_KAMERA,
+  SIMULASI_TUR_MULAI,
 } from '../../content/strings';
 import { usePengaturanGerak } from '../../store/pengaturan';
 import { useSimulasi } from '../../store/simulasi';
@@ -179,5 +199,135 @@ describe('Mode tampilan (T-417)', () => {
     expect(await screen.findByText(SIMULASI_MODE_KATUP_JELAS)).toBeTruthy();
     const bilik = await screen.findByTestId('mesh-ventricle_l');
     expect(bilik.props.material.opacity).toBe(0.13);
+  });
+});
+
+// T-420: kontrol sama persis mockup (urutan, label, perilaku).
+describe('Kontrol mockup (T-420)', () => {
+  beforeEach(() => {
+    useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
+    usePengaturanGerak.setState({ manual: null, tampilan3d: true });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
+  });
+
+  // Urutan tombol di tree (getAllByRole mengikuti urutan render).
+  const urutanLabel = (): string[] =>
+    screen.getAllByRole('button').map((el) => (el.props.accessibilityLabel ?? '') as string);
+
+  it('urutan kontrol = urutan .sim-controls mockup', async () => {
+    await render(<TabSimulasi />);
+    const label = urutanLabel();
+    const urutan = [
+      SIMULASI_PILIH_IRAMA,
+      SIMULASI_PUTAR, // berjalan=false di harness ini
+      SIMULASI_IKUTI_IMPULS,
+      '1×',
+      SIMULASI_REALISTIS,
+      SIMULASI_KONDUKSI,
+      SIMULASI_POTONGAN,
+      SIMULASI_JALUR_NYALA,
+      SIMULASI_PEMBULUH_NYALA,
+      SIMULASI_LEDAKAN,
+      SIMULASI_LABEL_NYALA,
+      SIMULASI_RESET_KAMERA,
+    ];
+    let cariDari = -1;
+    for (const u of urutan) {
+      const idx = label.indexOf(u, cariDari + 1);
+      expect(idx).toBeGreaterThan(cariDari);
+      cariDari = idx;
+    }
+    // Ekstra PRD (Detak berikut, Tur, Haptic) setelah blok mockup.
+    expect(label.indexOf(SIMULASI_DETAK_BERIKUT)).toBeGreaterThan(cariDari);
+    expect(label.indexOf(SIMULASI_TUR_MULAI)).toBeGreaterThan(cariDari);
+    expect(label.indexOf(SIMULASI_HAPTIC)).toBeGreaterThan(cariDari);
+  });
+
+  it('tombol mode besar: tinggi 54 ala mockup', async () => {
+    await render(<TabSimulasi />);
+    const tombol = screen.getByText(SIMULASI_REALISTIS).parent;
+    expect(tombol?.props.style).toMatchObject({ minHeight: 54 });
+  });
+
+  it('tombol Ikuti: tekan → teks aktif + berjalan true; tekan lagi → mati', async () => {
+    await render(<TabSimulasi />);
+    fireEvent.press(screen.getByText(SIMULASI_IKUTI_IMPULS));
+    expect(await screen.findByText(SIMULASI_IKUTI_AKTIF)).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_JEDA)).toBeTruthy();
+    fireEvent.press(screen.getByText(SIMULASI_IKUTI_AKTIF));
+    expect(await screen.findByText(SIMULASI_IKUTI_IMPULS)).toBeTruthy();
+  });
+
+  it('tombol Reset kamera: mengakhiri ikuti-impuls (endFollow mockup)', async () => {
+    await render(<TabSimulasi />);
+    fireEvent.press(screen.getByText(SIMULASI_IKUTI_IMPULS));
+    expect(await screen.findByText(SIMULASI_IKUTI_AKTIF)).toBeTruthy();
+    fireEvent.press(screen.getByText(SIMULASI_RESET_KAMERA));
+    expect(await screen.findByText(SIMULASI_IKUTI_IMPULS)).toBeTruthy();
+  });
+
+  it('tombol Label: tekan → Mati + label 3D hilang; tekan lagi → Nyala', async () => {
+    await render(<TabSimulasi />);
+    expect(await screen.findByTestId('label-jalur-nodus-sa')).toBeTruthy();
+    fireEvent.press(screen.getByText(SIMULASI_LABEL_NYALA));
+    expect(await screen.findByText(SIMULASI_LABEL_MATI)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('label-jalur-nodus-sa')).toBeNull());
+    fireEvent.press(screen.getByText(SIMULASI_LABEL_MATI));
+    expect(await screen.findByTestId('label-jalur-nodus-sa')).toBeTruthy();
+  });
+
+  it('tombol Jalur: tekan → Mati + jalur emas hilang', async () => {
+    await render(<TabSimulasi />);
+    expect(await screen.findByTestId('jalur-emas-internodal')).toBeTruthy();
+    fireEvent.press(screen.getByText(SIMULASI_JALUR_NYALA));
+    expect(await screen.findByText(SIMULASI_JALUR_MATI)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('jalur-emas-internodal')).toBeNull());
+  });
+
+  it('tombol Pembuluh: tekan → Mati + mesh pembuluh hilang', async () => {
+    await render(<TabSimulasi />);
+    expect(await screen.findByTestId('mesh-pembuluh-VH_F_ascending_aorta')).toBeTruthy();
+    fireEvent.press(screen.getByText(SIMULASI_PEMBULUH_NYALA));
+    expect(await screen.findByText(SIMULASI_PEMBULUH_MATI)).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.queryByTestId('mesh-pembuluh-VH_F_ascending_aorta')).toBeNull(),
+    );
+  });
+
+  it('tombol Ledakkan: tekan → Rapatkan lagi; tekan lagi → Ledakkan bagian', async () => {
+    await render(<TabSimulasi />);
+    fireEvent.press(screen.getByText(SIMULASI_LEDAKAN));
+    expect(await screen.findByText(SIMULASI_LEDAKAN_TUTUP)).toBeTruthy();
+    fireEvent.press(screen.getByText(SIMULASI_LEDAKAN_TUTUP));
+    expect(await screen.findByText(SIMULASI_LEDAKAN)).toBeTruthy();
+  });
+
+  it('panggung: hanya tombol zoom +/− (reset ada di kontrol)', async () => {
+    await render(<TabSimulasi />);
+    expect(await screen.findByTestId('zoom-masuk')).toBeTruthy();
+    expect(await screen.findByTestId('zoom-keluar')).toBeTruthy();
+    // Overlay reset T-415 sudah dihapus — tidak ada lagi testID reset-kamera.
+    expect(screen.queryAllByTestId('reset-kamera')).toHaveLength(0);
+    // Reset kini satu-satunya di kontrol pemutar (tombol, tanpa testID).
+    expect(await screen.findByText(SIMULASI_RESET_KAMERA)).toBeTruthy();
+  });
+
+  it('kartu bagian: tombol irama terkait + lihat mode tampil', async () => {
+    await render(<TabSimulasi />);
+    // Mesh R3F memakai onClick (bukan onPress) — pola terbukti T-411.
+    const mesh = await screen.findByTestId('mesh-ventricle_l');
+    mesh.props.onClick({});
+    const namaVt = KB.hipotesis.find((h) => h.id === 'vt')?.nama ?? '';
+    expect(await screen.findByText(`${SIMULASI_BAGIAN_IRAMA}${namaVt}`)).toBeTruthy();
+    expect(await screen.findByText(`${SIMULASI_BAGIAN_MODE}${SIMULASI_KONDUKSI}`)).toBeTruthy();
+    // Tekan irama terkait → irama jadi VT + mode Konduksi.
+    fireEvent.press(screen.getByText(`${SIMULASI_BAGIAN_IRAMA}${namaVt}`));
+    await waitFor(() => expect(screen.getAllByText(namaVt)).toHaveLength(2));
+    expect(await screen.findByTestId('jalur-internodal')).toBeTruthy();
+  });
+
+  it('legenda: Lemak epikardium tampil (10 entri mockup)', async () => {
+    await render(<TabSimulasi />);
+    expect(await screen.findByText(SIMULASI_LEGENDA_LEMAK)).toBeTruthy();
   });
 });

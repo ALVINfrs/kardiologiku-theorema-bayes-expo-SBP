@@ -45,6 +45,31 @@ export function posisiDunia(
   ];
 }
 
+// T-420: detak kini — awal detak (ATRIA_START) + RR-nya (ke ATRIA_START
+// berikutnya; detak ektopik PVC tanpa ATRIA_START dilewati). Dipakai
+// ikuti-impuls: berakhir setelah satu detak RR penuh.
+export function detakKini(schedule: BeatSchedule, tMs: number): { mulaiMs: number; rrMs: number } {
+  const awal = schedule.events
+    .filter((e) => e.kind === 'ATRIA_START')
+    .map((e) => e.tMs)
+    .sort((a, b) => a - b);
+  if (awal.length === 0) return { mulaiMs: 0, rrMs: 800 };
+  let idx = 0;
+  for (let i = 0; i < awal.length; i++) {
+    if (awal[i] <= tMs) idx = i;
+    else break;
+  }
+  const mulaiMs = awal[idx] ?? 0;
+  const berikutnya = awal[idx + 1];
+  const rrMs =
+    berikutnya !== undefined
+      ? berikutnya - mulaiMs
+      : idx > 0
+        ? mulaiMs - (awal[idx - 1] ?? mulaiMs)
+        : 800;
+  return { mulaiMs, rrMs };
+}
+
 // Bilik menyala mengikuti jendela event (dipakai HeartView 2D + 3D):
 // atrium ATRIA_START..AV_EXIT (atau BLOCKED pada detak terblokir),
 // ventrikel VENT_START..VENT_END.

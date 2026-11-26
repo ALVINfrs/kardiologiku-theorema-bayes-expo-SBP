@@ -7,7 +7,7 @@ import { rasioZoomCubit } from './cubit';
 export const KAMERA_MIN_Z = 3.4;
 export const KAMERA_MAX_Z = 12;
 export const KAMERA_RUMAH_Z = 7.6;
-export const PUTAR_Y_AWAL = -0.35;
+export const PUTAR_Y_AWAL = -0.3;
 export const PUTAR_Y_BATAS = 1.0;
 export const PUTAR_X_BATAS = 0.6;
 export const FAKTOR_ZOOM_TOMBOL_MASUK = 0.72;

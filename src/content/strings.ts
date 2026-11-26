@@ -15,11 +15,20 @@ export const BANNER_DATA_ESTIMASI =
 export const SIMULASI_NOTE = 'Simulasi edukasi dari rumus, bukan EKG pasien.';
 
 // Simulasi 3D (T-405/T-406): kontrol pemutar + nama bagian jantung.
-export const SIMULASI_IKUTI_IMPULS = 'Ikuti impuls';
+// T-420: teks tombol disalin verbatim dari mockup (termasuk emoji),
+// urutan + perilaku mengikuti .sim-controls — "jangan interpretasi sendiri".
+export const SIMULASI_IKUTI_IMPULS = '🎥 Ikuti impuls';
+export const SIMULASI_IKUTI_AKTIF = '🎥 Mengikuti impuls… (ketuk untuk berhenti)';
 export const SIMULASI_RESET_KAMERA = 'Reset kamera';
-export const SIMULASI_PEMBULUH = 'Pembuluh';
-export const SIMULASI_JALUR = 'Jalur listrik';
-export const SIMULASI_POTONGAN = 'Katup & dinding';
+export const SIMULASI_PEMBULUH_NYALA = '🫀 Pembuluh: Nyala';
+export const SIMULASI_PEMBULUH_MATI = '🫀 Pembuluh: Mati';
+export const SIMULASI_JALUR_NYALA = '⚡ Jalur Listrik: Nyala';
+export const SIMULASI_JALUR_MATI = '⚡ Jalur Listrik: Mati';
+export const SIMULASI_POTONGAN = 'Katup & Dinding';
+export const SIMULASI_LEDAKAN = 'Ledakkan bagian';
+export const SIMULASI_LEDAKAN_TUTUP = 'Rapatkan lagi';
+export const SIMULASI_LABEL_NYALA = 'Label: Nyala';
+export const SIMULASI_LABEL_MATI = 'Label: Mati';
 export const SIMULASI_REALISTIS = 'Realistis';
 export const SIMULASI_KONDUKSI = 'Konduksi';
 export const SIMULASI_MODE_REALISTIS_JELAS =
@@ -36,8 +45,8 @@ export const SIMULASI_MEKA_JALUR = 'Jalur impuls';
 export const SIMULASI_MEMUAT = 'Memuat jantung 3D…';
 // T-418: sub-teks status memuat (terlihat, bukan hanya spinner).
 export const SIMULASI_MEMUAT_SUB = 'Model jantung dan pembuluh sedang dimuat dari perangkat.';
-export const SIMULASI_PUTAR = 'Putar';
-export const SIMULASI_JEDA = 'Jeda';
+export const SIMULASI_PUTAR = '▶ Putar';
+export const SIMULASI_JEDA = '⏸ Jeda';
 export const SIMULASI_DETAK_BERIKUT = 'Detak berikut';
 export const SIMULASI_KECEPATAN = 'Kecepatan';
 export const SIMULASI_KALIPER = 'Kaliper';
@@ -59,6 +68,10 @@ export const SIMULASI_2D_GAGAL_SUB =
   'Tampilan 2D menampilkan irama yang sama dan tetap bisa diketuk untuk info.';
 export const SIMULASI_KETUK_INFO = 'Ketuk bagian jantung untuk melihat info';
 export const SIMULASI_BAGIAN_TUTUP = 'Tutup detail';
+// T-420: aksi kartu detail (port mockup partDetail): irama terkait
+// (pindah irama + mode + putar) dan lihat di mode terkait.
+export const SIMULASI_BAGIAN_IRAMA = '▶ Putar irama terkait: ';
+export const SIMULASI_BAGIAN_MODE = 'Lihat di mode ';
 export const SIMULASI_DENYUT = 'Denyut';
 export const SIMULASI_PR = 'Interval PR';
 export const SIMULASI_QRS = 'QRS';
@@ -66,6 +79,7 @@ export const SIMULASI_QTC = 'QTc';
 export const SIMULASI_FASE = 'Fase impuls';
 export const SIMULASI_LEGENDA_OTOT = 'Otot jantung';
 export const SIMULASI_LEGENDA_KORONER = 'Arteri koroner';
+export const SIMULASI_LEGENDA_LEMAK = 'Lemak epikardium';
 export const SIMULASI_LEGENDA_ART = 'Aorta & arteri pulmonal';
 export const SIMULASI_LEGENDA_VEN = 'Vena kava & vena pulmonal';
 export const SIMULASI_LEGENDA_KATUP = 'Katup & otot papilaris';

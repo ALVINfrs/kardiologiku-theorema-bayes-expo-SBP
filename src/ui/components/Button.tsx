@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text } from 'react-native';
 import { useTema } from '../useTema';
 
-export type VarianButton = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type VarianButton = 'primary' | 'secondary' | 'ghost' | 'danger' | 'netral';
 
 interface ButtonProps {
   label: string;
@@ -19,6 +19,8 @@ const KELAS_WADAH: Record<VarianButton, string> = {
   secondary: 'border-[1.5px] border-trace bg-surface',
   ghost: 'bg-transparent',
   danger: 'bg-danger',
+  // T-420: netral = tombol non-aktif mockup (border-line, latar surface).
+  netral: 'border-[1.5px] border-line bg-surface',
 };
 
 const KELAS_LABEL: Record<VarianButton, string> = {
@@ -26,6 +28,7 @@ const KELAS_LABEL: Record<VarianButton, string> = {
   secondary: 'text-trace',
   ghost: 'text-ink',
   danger: 'text-surface',
+  netral: 'text-ink',
 };
 
 export function Button({

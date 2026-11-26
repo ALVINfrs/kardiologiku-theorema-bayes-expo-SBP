@@ -12,35 +12,44 @@ import { KB } from '../../knowledge/seed';
 import { buatJadwal, type BeatKind, type BeatSchedule } from '../../sim/beatSchedule';
 import { faseDariJalur, posisiImpuls } from '../../sim/konduksi';
 import { iramaDariId, modeDariIrama } from '../../sim/rhythms';
-import { infoDariIdBagian } from '../../content/infoBagian';
+import { infoDariIdBagian, type ModeTampilan } from '../../content/infoBagian';
 import { CIRI_IRAMA } from '../../content/ciriIrama';
 import { MEKANISME_IRAMA } from '../../content/mekanismeIrama';
 import {
   SIMULASI_APA_TERJADI,
+  SIMULASI_BAGIAN_IRAMA,
+  SIMULASI_BAGIAN_MODE,
   SIMULASI_BAGIAN_TUTUP,
   SIMULASI_DENYUT,
   SIMULASI_DETAK_BERIKUT,
   SIMULASI_FASE,
   SIMULASI_HAPTIC,
+  SIMULASI_IKUTI_AKTIF,
   SIMULASI_IKUTI_IMPULS,
-  SIMULASI_JALUR,
+  SIMULASI_JALUR_MATI,
+  SIMULASI_JALUR_NYALA,
   SIMULASI_JEDA,
   SIMULASI_KALIPER,
   SIMULASI_KALIPER_NILAI,
   SIMULASI_KECEPATAN,
   SIMULASI_KETUK_INFO,
   SIMULASI_KONDUKSI,
+  SIMULASI_LABEL_MATI,
+  SIMULASI_LABEL_NYALA,
   SIMULASI_LABEL_P,
   SIMULASI_LABEL_PR,
   SIMULASI_LABEL_QRS,
   SIMULASI_LABEL_QT,
   SIMULASI_LABEL_T,
+  SIMULASI_LEDAKAN,
+  SIMULASI_LEDAKAN_TUTUP,
   SIMULASI_LEGENDA_ART,
   SIMULASI_LEGENDA_EKTOPIK,
   SIMULASI_LEGENDA_IMPULS,
   SIMULASI_LEGENDA_KATUP,
   SIMULASI_LEGENDA_KENT,
   SIMULASI_LEGENDA_KORONER,
+  SIMULASI_LEGENDA_LEMAK,
   SIMULASI_LEGENDA_OTOT,
   SIMULASI_LEGENDA_PILIH,
   SIMULASI_LEGENDA_VEN,
@@ -51,7 +60,8 @@ import {
   SIMULASI_MODE_KONDUKSI_JELAS,
   SIMULASI_MODE_REALISTIS_JELAS,
   SIMULASI_NOTE,
-  SIMULASI_PEMBULUH,
+  SIMULASI_PEMBULUH_MATI,
+  SIMULASI_PEMBULUH_NYALA,
   SIMULASI_PILIH_IRAMA,
   SIMULASI_POTONGAN,
   SIMULASI_PR,
@@ -78,21 +88,22 @@ import { SectionTitle } from '../components/SectionTitle';
 const DURASI_MS = 30000;
 const INTERVAL_MS = 16;
 const KECEPATAN: KecepatanSimulasi[] = [0.25, 0.5, 1];
-// T-411: legenda warna (mockup `.legend`, dipangkas ke yang dirender app).
+// T-411: legenda warna — warna mockup `.legend` (verbatim, T-420).
 const LEGENDA: { label: string; warna: string }[] = [
-  { label: SIMULASI_LEGENDA_OTOT, warna: warnaSimulasi.heartRest },
-  { label: SIMULASI_LEGENDA_KORONER, warna: warnaSimulasi.vesselCor },
+  { label: SIMULASI_LEGENDA_OTOT, warna: warnaSimulasi.miokardium },
+  { label: SIMULASI_LEGENDA_KORONER, warna: warnaSimulasi.koroner },
+  { label: SIMULASI_LEGENDA_LEMAK, warna: warnaSimulasi.lemak },
   { label: SIMULASI_LEGENDA_ART, warna: warnaSimulasi.vesselArt },
   { label: SIMULASI_LEGENDA_VEN, warna: warnaSimulasi.vesselVen },
-  { label: SIMULASI_LEGENDA_KATUP, warna: warnaSimulasi.heartRest },
-  { label: SIMULASI_LEGENDA_PILIH, warna: warnaSimulasi.impulse },
+  { label: SIMULASI_LEGENDA_KATUP, warna: warnaSimulasi.katup },
+  { label: SIMULASI_LEGENDA_PILIH, warna: warnaSimulasi.terpilih },
   { label: SIMULASI_LEGENDA_IMPULS, warna: warnaSimulasi.impulse },
   { label: SIMULASI_LEGENDA_KENT, warna: warnaSimulasi.accessory },
   { label: SIMULASI_LEGENDA_EKTOPIK, warna: warnaSimulasi.ectopic },
 ];
 
 function formatKecepatan(k: KecepatanSimulasi): string {
-  return `${String(k).replace('.', ',')}x`;
+  return `${String(k).replace('.', ',')}×`;
 }
 
 // T-408: apakah satu tick jam melewati VENT_START (detak ventrikel)?
@@ -109,11 +120,66 @@ function ventTerlewati(schedule: BeatSchedule, lama: number, baru: number): bool
 
 // T-417: keterangan fungsi tiap mode tampilan (dari perilaku setView
 // mockup — bukan klaim klinis).
-const KETERANGAN_MODE: Record<'realistis' | 'konduksi' | 'katup', string> = {
+const KETERANGAN_MODE: Record<ModeTampilan, string> = {
   realistis: SIMULASI_MODE_REALISTIS_JELAS,
   konduksi: SIMULASI_MODE_KONDUKSI_JELAS,
   katup: SIMULASI_MODE_KATUP_JELAS,
 };
+
+// T-420: tombol mode besar ala mockup (`.ctl-btn` view: min-height 54,
+// font 15,5 bold, border 2, flex 1) — style POLOS supaya `minHeight:
+// 54` dapat ditegaskan di tes (kelas NativeWind tidak bisa dibaca
+// dari props.style di Jest).
+function TombolBesar({
+  label,
+  aktif,
+  onPress,
+}: {
+  label: string;
+  aktif: boolean;
+  onPress: () => void;
+}) {
+  const warna = useTema();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ selected: aktif }}
+      style={{
+        minHeight: 54,
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: 2,
+        borderColor: aktif ? warna.trace : warna.line,
+        borderRadius: 9,
+        backgroundColor: aktif ? warna.trace : warna.surface,
+        paddingHorizontal: 14,
+        paddingVertical: 13,
+      }}
+    >
+      <Text
+        style={{
+          fontSize: 15.5,
+          fontWeight: '700',
+          color: aktif ? warna.surface : warna.ink,
+        }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function labelMode(mode: ModeTampilan): string {
+  return mode === 'realistis'
+    ? SIMULASI_REALISTIS
+    : mode === 'konduksi'
+      ? SIMULASI_KONDUKSI
+      : SIMULASI_POTONGAN;
+}
 
 export function PemutarSimulasi({
   iramaId,
@@ -176,12 +242,14 @@ export function PemutarSimulasi({
   // + setView tunggal) — default Realistis (mockup setView('realistis')).
   // tembusPandang/potongan diturunkan dari mode dan diteruskan ke
   // HeartView seperti sebelumnya (props HeartView tidak berubah).
-  const [modeTampilan, setModeTampilan] = useState<'realistis' | 'konduksi' | 'katup'>(
-    'realistis',
-  );
+  const [modeTampilan, setModeTampilan] = useState<ModeTampilan>('realistis');
   const tembusPandang = modeTampilan === 'konduksi';
   const potongan = modeTampilan === 'katup';
   const [ikutiImpuls, setIkutiImpuls] = useState(false);
+  // T-420: label + ledakkan kini state (sebelumnya tampilkanLabel
+  // hardcode true; ledakkan tidak ada) — dikendalikan tombol mockup.
+  const [tampilkanLabel, setTampilkanLabel] = useState(true);
+  const [ledakkan, setLedakkan] = useState(false);
   const [label, setLabel] = useState<LabelStrip>({ p: false, qrs: false, t: false, pr: false, qt: false });
   const [caliper, setCaliper] = useState(false);
   const [resetSignal, setResetSignal] = useState(0);
@@ -285,7 +353,7 @@ export function PemutarSimulasi({
           schedule={jadwal}
           getTime={getTime}
           mode={mode}
-          tampilkanLabel
+          tampilkanLabel={tampilkanLabel}
           tembusPandang={tembusPandang}
           tampilkanJalur={tampilkanJalur}
           tampilkanPembuluh={tampilkanPembuluh}
@@ -294,6 +362,7 @@ export function PemutarSimulasi({
           berjalan={berjalan}
           resetSignal={resetSignal}
           bagianDipilih={bagianDipilih}
+          ledakkan={ledakkan}
           sorotan={turAktif ? sorotanTur : undefined}
           // T-415: tombol zoom/reset mengakhiri ikuti-impuls (endFollow mockup).
           onAkhiriIkuti={() => setIkutiImpuls(false)}
@@ -319,7 +388,23 @@ export function PemutarSimulasi({
           <Text className="mt-1 font-sans text-[14px] leading-[20px] text-ink-muted">
             {`Peran: ${infoBagian.peran}`}
           </Text>
-          <View className="mt-3">
+          {/* T-420: aksi kartu detail (port mockup partDetail). */}
+          <View className="mt-3 gap-2">
+            <Button
+              label={`${SIMULASI_BAGIAN_IRAMA}${KB.hipotesis.find((h) => h.id === infoBagian.rhythm)?.nama ?? ''}`}
+              onPress={() => {
+                onPilihIrama(infoBagian.rhythm);
+                setModeTampilan(infoBagian.view);
+                setBerjalan(true);
+              }}
+            />
+            {infoBagian.view !== modeTampilan ? (
+              <Button
+                label={`${SIMULASI_BAGIAN_MODE}${labelMode(infoBagian.view)}`}
+                varian="secondary"
+                onPress={() => setModeTampilan(infoBagian.view)}
+              />
+            ) : null}
             <Button
               label={SIMULASI_BAGIAN_TUTUP}
               varian="secondary"
@@ -367,8 +452,14 @@ export function PemutarSimulasi({
               ))}
             </View>
           ) : null}
+          {/* T-420: urutan kontrol = urutan `.sim-controls` mockup:
+          pemilih → Putar/Jeda → Ikuti → kecepatan → mode besar →
+          Jalur/Pembuluh/Ledakkan/Label → Reset kamera. Kontrol PRD
+          (Detak berikut, Tur, strip-label, kaliper, Haptic) tetap ada,
+          diletakkan SETELAH blok mockup. */}
           <Button
             label={berjalan ? SIMULASI_JEDA : SIMULASI_PUTAR}
+            varian={berjalan ? 'primary' : 'netral'}
             onPress={() => {
               if (reduceMotion) {
                 langkahManual();
@@ -377,10 +468,19 @@ export function PemutarSimulasi({
               }
             }}
           />
-          <Button label={SIMULASI_DETAK_BERIKUT} varian="secondary" onPress={langkahManual} />
-          {turAktif ? null : (
-            <Button label={SIMULASI_TUR_MULAI} varian="secondary" onPress={mulaiTur} />
-          )}
+          <Button
+            label={ikutiImpuls ? SIMULASI_IKUTI_AKTIF : SIMULASI_IKUTI_IMPULS}
+            varian={ikutiImpuls ? 'primary' : 'netral'}
+            onPress={() => {
+              if (ikutiImpuls) {
+                setIkutiImpuls(false);
+              } else {
+                // Mockup btnFollow: mulai mengikuti = mulai memutar.
+                setBerjalan(true);
+                setIkutiImpuls(true);
+              }
+            }}
+          />
           <View className="flex-row flex-wrap gap-2">
             <Text className="w-full font-sans-medium text-[14px] leading-[20px] text-ink">
               {SIMULASI_KECEPATAN}
@@ -394,6 +494,66 @@ export function PemutarSimulasi({
               />
             ))}
           </View>
+          <View className="flex-row gap-2">
+            <TombolBesar
+              label={SIMULASI_REALISTIS}
+              aktif={modeTampilan === 'realistis'}
+              onPress={() => setModeTampilan('realistis')}
+            />
+            <TombolBesar
+              label={SIMULASI_KONDUKSI}
+              aktif={modeTampilan === 'konduksi'}
+              onPress={() => setModeTampilan('konduksi')}
+            />
+            <TombolBesar
+              label={SIMULASI_POTONGAN}
+              aktif={modeTampilan === 'katup'}
+              onPress={() => setModeTampilan('katup')}
+            />
+          </View>
+          {/* T-417: keterangan fungsi mode aktif (Alvin: "fungsinya apa"). */}
+          <Text className="mt-2 font-sans text-[13px] leading-[18px] text-ink-muted">
+            {KETERANGAN_MODE[modeTampilan]}
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            <Chip
+              solid
+              label={tampilkanJalur ? SIMULASI_JALUR_NYALA : SIMULASI_JALUR_MATI}
+              aktif={tampilkanJalur}
+              onPress={() => setTampilkanJalur(!tampilkanJalur)}
+            />
+            <Chip
+              solid
+              label={tampilkanPembuluh ? SIMULASI_PEMBULUH_NYALA : SIMULASI_PEMBULUH_MATI}
+              aktif={tampilkanPembuluh}
+              onPress={() => setTampilkanPembuluh(!tampilkanPembuluh)}
+            />
+            <Chip
+              solid
+              label={ledakkan ? SIMULASI_LEDAKAN_TUTUP : SIMULASI_LEDAKAN}
+              aktif={ledakkan}
+              onPress={() => setLedakkan(!ledakkan)}
+            />
+            <Chip
+              solid
+              label={tampilkanLabel ? SIMULASI_LABEL_NYALA : SIMULASI_LABEL_MATI}
+              aktif={tampilkanLabel}
+              onPress={() => setTampilkanLabel(!tampilkanLabel)}
+            />
+          </View>
+          <Button
+            label={SIMULASI_RESET_KAMERA}
+            varian="secondary"
+            onPress={() => {
+              // Mockup btnCam: endFollow + reset kamera.
+              setResetSignal((n) => n + 1);
+              setIkutiImpuls(false);
+            }}
+          />
+          <Button label={SIMULASI_DETAK_BERIKUT} varian="secondary" onPress={langkahManual} />
+          {turAktif ? null : (
+            <Button label={SIMULASI_TUR_MULAI} varian="secondary" onPress={mulaiTur} />
+          )}
           <View className="flex-row flex-wrap gap-2">
             <Chip label={SIMULASI_LABEL_P} aktif={label.p} onPress={ubahLabel('p')} />
             <Chip label={SIMULASI_LABEL_QRS} aktif={label.qrs} onPress={ubahLabel('qrs')} />
@@ -403,41 +563,8 @@ export function PemutarSimulasi({
             <Chip label={SIMULASI_KALIPER} aktif={caliper} onPress={() => setCaliper(!caliper)} />
           </View>
           <View className="flex-row flex-wrap gap-2">
-            <Button
-              label={SIMULASI_RESET_KAMERA}
-              varian="secondary"
-              onPress={() => setResetSignal((n) => n + 1)}
-            />
             <Chip label={SIMULASI_HAPTIC} aktif={haptic} onPress={() => setHaptic(!haptic)} />
           </View>
-          <View className="flex-row flex-wrap gap-2">
-            <Chip label={SIMULASI_JALUR} aktif={tampilkanJalur} onPress={() => setTampilkanJalur(!tampilkanJalur)} />
-            <Chip
-              label={SIMULASI_PEMBULUH}
-              aktif={tampilkanPembuluh}
-              onPress={() => setTampilkanPembuluh(!tampilkanPembuluh)}
-            />
-            <Chip
-              label={SIMULASI_POTONGAN}
-              aktif={modeTampilan === 'katup'}
-              onPress={() => setModeTampilan('katup')}
-            />
-            <Chip label={SIMULASI_IKUTI_IMPULS} aktif={ikutiImpuls} onPress={() => setIkutiImpuls(!ikutiImpuls)} />
-            <Chip
-              label={SIMULASI_REALISTIS}
-              aktif={modeTampilan === 'realistis'}
-              onPress={() => setModeTampilan('realistis')}
-            />
-            <Chip
-              label={SIMULASI_KONDUKSI}
-              aktif={modeTampilan === 'konduksi'}
-              onPress={() => setModeTampilan('konduksi')}
-            />
-          </View>
-          {/* T-417: keterangan fungsi mode aktif (Alvin: "fungsinya apa"). */}
-          <Text className="mt-2 font-sans text-[13px] leading-[18px] text-ink-muted">
-            {KETERANGAN_MODE[modeTampilan]}
-          </Text>
         </View>
       </Card>
 

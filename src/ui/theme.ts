@@ -108,6 +108,12 @@ export interface WarnaSimulasi {
   jalurAktif: string; // T-414 — jalur emas overlay (PATH_COL mockup)
   simpulEmas: string; // T-414 — simpul emas overlay (mockup)
   impulsTerang: string; // T-414 — bola impuls overlay (mockup)
+  // T-420: warna legenda mockup `.legend` (verbatim).
+  miokardium: string; // #9C3B32
+  koroner: string; // #C23B2E
+  lemak: string; // #E7CD96 lemak epikardium
+  katup: string; // #EBC9B8 katup & otot papilaris
+  terpilih: string; // #FFD166 bagian terpilih
 }
 
 export const warnaSimulasi: WarnaSimulasi = {
@@ -125,6 +131,12 @@ export const warnaSimulasi: WarnaSimulasi = {
   jalurAktif: '#FFC21F',
   simpulEmas: '#FFD94D',
   impulsTerang: '#FFF3B0',
+  // T-420: warna legenda mockup `.legend` (verbatim).
+  miokardium: '#9C3B32',
+  koroner: '#C23B2E',
+  lemak: '#E7CD96',
+  katup: '#EBC9B8',
+  terpilih: '#FFD166',
 };
 
 export type Keparahan = 'rendah' | 'sedang' | 'tinggi' | 'darurat';

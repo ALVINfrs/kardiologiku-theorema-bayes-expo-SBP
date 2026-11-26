@@ -1,13 +1,19 @@
 // T-411: info bagian jantung — port VERBATIM `PART_INFO` mockup web
 // (index.html baris 2138-2179). Isinya anatomi, bukan angka medis.
-// `view`/`rhythm` mockup TIDAK ikut — itu aksi mockup, bukan konten.
+// T-420: `view`/`rhythm` mockup IKUT diport — aksi kartu detail
+// (irama terkait + lihat di mode terkait). Lemak: mockup PART_INFO
+// tidak menuliskan view/rhythm eksplisit; pakai realistis/normal
+// (struktur permukaan, terlihat di mode Realistis).
 // Pemetaan id app → kunci info: PEMETA_BAGIAN_APP (id pasti) +
 // infoDariIdBagian (id pasti, lalu regex nama mesh pembuluh GLB — pola
 // sama dengan kelompokPembuluh di HeartView3D).
+export type ModeTampilan = 'realistis' | 'konduksi' | 'katup';
 export interface InfoBagian {
   nama: string;
   desk: string;
   peran: string;
+  view: ModeTampilan;
+  rhythm: string; // id irama KB (mis. 'vt', 'blok_av', 'normal')
 }
 
 export const INFO_BAGIAN: Record<string, InfoBagian> = {
@@ -15,201 +21,281 @@ export const INFO_BAGIAN: Record<string, InfoBagian> = {
     nama: 'Aorta',
     desk: 'Arteri terbesar di tubuh. Darah kaya oksigen dari ventrikel kiri dipompa masuk ke lengkung aorta, lalu turun sebagai aorta desenden di belakang jantung menuju seluruh tubuh.',
     peran: 'Jalur keluar utama sisi kiri jantung; pangkalnya dijaga katup aorta.',
+    view: 'realistis',
+    rhythm: 'normal',
   },
   cabang_aorta: {
     nama: 'Cabang lengkung aorta',
     desk: 'Tiga cabang di puncak lengkung aorta — trunkus brakiosefalika, arteri karotis komunis kiri, dan arteri subklavia kiri — menyalurkan darah beroksigen ke kepala, leher, dan kedua lengan.',
     peran: 'Distribusi darah ke bagian atas tubuh.',
+    view: 'realistis',
+    rhythm: 'normal',
   },
   arteri_pulmonal: {
     nama: 'Arteri pulmonal (trunkus pulmonal)',
     desk: 'Pembuluh yang membawa darah miskin oksigen dari ventrikel kanan, lalu bercabang dua menjadi arteri pulmonal kanan dan kiri menuju kedua paru-paru.',
     peran: 'Jalur keluar sisi kanan jantung menuju paru-paru untuk mengambil oksigen; pangkalnya dijaga katup pulmonal.',
+    view: 'realistis',
+    rhythm: 'normal',
   },
   vena_kava_sup: {
     nama: 'Vena kava superior',
     desk: 'Vena besar yang mengumpulkan darah miskin oksigen dari kepala, leher, dan kedua lengan, lalu mengosongkannya tegak lurus ke atrium kanan.',
     peran: 'Pintu masuk utama aliran balik vena dari bagian atas tubuh.',
+    view: 'realistis',
+    rhythm: 'normal',
   },
   vena_kava_inf: {
     nama: 'Vena kava inferior',
     desk: 'Vena besar yang membawa darah miskin oksigen dari perut, panggul, dan kedua tungkai naik menembus diafragma ke atrium kanan.',
     peran: 'Pintu masuk aliran balik vena dari bagian bawah tubuh.',
+    view: 'realistis',
+    rhythm: 'normal',
   },
   vena_pulmonal: {
     nama: 'Vena pulmonal (4 buah)',
     desk: 'Empat vena — dua dari paru kanan, dua dari paru kiri — yang membawa darah kaya oksigen dari paru-paru masuk ke dinding belakang atrium kiri. Putar jantung ke belakang untuk melihat keempatnya.',
     peran: 'Satu-satunya vena yang membawa darah beroksigen.',
+    view: 'realistis',
+    rhythm: 'normal',
   },
   atrium_kanan: {
     nama: 'Atrium kanan',
     desk: 'Ruang kanan atas yang menerima darah miskin oksigen dari vena kava superior, vena kava inferior, dan sinus koronarius, lalu meneruskannya lewat katup trikuspid ke ventrikel kanan. Di dinding atasnya terletak nodus SA.',
     peran: 'Penampung awal sirkulasi paru dan rumah bagi alat pacu alami jantung.',
+    view: 'konduksi',
+    rhythm: 'fibrilasi_atrium',
   },
   atrium_kiri: {
     nama: 'Atrium kiri',
     desk: 'Ruang kiri atas yang menerima darah kaya oksigen dari empat vena pulmonal, lalu meneruskannya lewat katup mitral ke ventrikel kiri.',
     peran: 'Penampung sisi kiri; kontraksinya memberi dorongan akhir pengisian ventrikel kiri.',
+    view: 'konduksi',
+    rhythm: 'fibrilasi_atrium',
   },
   ventrikel_kanan: {
     nama: 'Ventrikel kanan',
     desk: 'Ruang kanan bawah berdinding lebih tipis yang memompa darah miskin oksigen ke arteri pulmonal menuju paru-paru. Tekanannya rendah karena paru-paru dekat dan tahanannya kecil.',
     peran: 'Pompa sirkulasi kecil (ke paru-paru).',
+    view: 'konduksi',
+    rhythm: 'normal',
   },
   ventrikel_kiri: {
     nama: 'Ventrikel kiri',
     desk: 'Ruang kiri bawah berdinding paling tebal — pompa utama yang mendorong darah kaya oksigen ke aorta untuk seluruh tubuh, sehingga bekerja pada tekanan tertinggi.',
     peran: 'Pompa sirkulasi besar (sistemik); fokus ektopik di ototnya adalah sumber PVC dan VT.',
+    view: 'konduksi',
+    rhythm: 'vt',
   },
   apeks: {
     nama: 'Apeks (ujung jantung)',
     desk: 'Ujung bawah jantung yang meruncing, dibentuk oleh ventrikel kiri dan menyimpang ke kiri pasien. Denyutnya dapat teraba di dinding dada sebagai iktus kordis.',
     peran: 'Titik paling ujung ventrikel kiri; arteri koroner LAD berakhir di sini.',
+    view: 'realistis',
+    rhythm: 'normal',
   },
   koroner_lad: {
     nama: 'Arteri koroner LAD',
     desk: 'Cabang arteri koroner kiri (left anterior descending) yang turun di alur interventrikular depan sampai ke apeks, memberi makan dinding depan ventrikel kiri dan sebagian besar septum.',
     peran: 'Pembuluh koroner terpenting bagi ventrikel kiri; cabang diagonalnya menyuplai dinding anterolateral.',
+    view: 'realistis',
+    rhythm: 'normal',
   },
   koroner_kiri: {
     nama: 'Arteri koroner kiri (batang utama)',
     desk: 'Batang utama arteri koroner kiri yang keluar dari pangkal aorta, lalu segera bercabang dua menjadi LAD (turun di alur interventrikular depan) dan arteri sirkumfleks (melingkari alur atrioventrikular ke belakang). Mesh ini geometri asli dari model Blood Vasculature HuBMAP.',
     peran: 'Sumber pasokan darah bagi sebagian besar ventrikel kiri dan atrium kiri.',
+    view: 'realistis',
+    rhythm: 'normal',
   },
   sinus_koronarius: {
     nama: 'Sinus koronarius',
     desk: 'Vena besar pendek di alur atrioventrikular bagian belakang yang mengumpulkan darah dari vena-vena kardiaka, lalu mengosongkannya ke atrium kanan. Mesh ini geometri asli dari model Blood Vasculature HuBMAP.',
     peran: 'Muara utama aliran balik vena dari otot jantung itu sendiri.',
+    view: 'realistis',
+    rhythm: 'normal',
   },
   vena_kardiaka: {
     nama: 'Vena kardiaka (vena jantung)',
     desk: 'Jaringan vena di permukaan jantung — vena kardiaka magna, media, parva, vena marginal kiri, vena posterior ventrikel kiri, dan vena oblik atrium kiri — yang berjalan mengikuti jalur arteri koroner dan mengalirkan darah sisa metabolisme otot jantung menuju sinus koronarius. Mesh ini geometri asli dari model Blood Vasculature HuBMAP.',
     peran: 'Drainase vena miokardium; berjalan berdampingan dengan arteri koroner.',
+    view: 'realistis',
+    rhythm: 'normal',
   },
   koroner_rca: {
     nama: 'Arteri koroner kanan (RCA)',
     desk: 'Arteri koroner kanan berjalan di alur atrioventrikular kanan memberi makan atrium kanan dan ventrikel kanan — dan pada kebanyakan orang juga menyuplai nodus SA dan nodus AV.',
     peran: 'Pasokan darah sistem konduksi; gangguannya dapat memicu blok AV.',
+    view: 'realistis',
+    rhythm: 'blok_av',
   },
   koroner_sirkumfleks: {
     nama: 'Arteri koroner sirkumfleks',
     desk: 'Cabang arteri koroner kiri yang melingkari alur atrioventrikular ke sisi kiri dan belakang jantung, memberi makan dinding lateral dan posterior ventrikel kiri serta atrium kiri.',
     peran: 'Pasokan dinding lateral ventrikel kiri.',
+    view: 'realistis',
+    rhythm: 'normal',
   },
   lemak: {
     nama: 'Lemak epikardium',
     desk: 'Lapisan lemak kekuningan di permukaan jantung, menumpuk terutama di alur atrioventrikular dan alur interventrikular mengikuti jalannya pembuluh koroner.',
     peran: 'Bantalan pelindung mekanis dan cadangan energi bagi otot jantung.',
+    view: 'realistis',
+    rhythm: 'normal',
   },
   dinding_luar: {
     nama: 'Dinding jantung (miokardium)',
     desk: 'Permukaan luar massa otot jantung yang dipahat prosedural. Lapisan ototnya disebut miokardium — diapit epikardium di luar dan endokardium di dalam.',
     peran: 'Klik mode Katup & Dinding untuk melihat ketebalan dinding tiap ruang dari potongannya.',
+    view: 'katup',
+    rhythm: 'normal',
   },
   nodus_sa: {
     nama: 'Nodus SA (sinoatrial)',
     desk: 'Alat pacu alami jantung, terletak di dinding atrium kanan dekat muara vena kava superior. Sel-selnya menembak spontan paling cepat, sehingga dialah yang menentukan irama sinus normal.',
     peran: 'Titik awal setiap impuls normal — dari sinilah gelombang P dimulai.',
+    view: 'konduksi',
+    rhythm: 'normal',
   },
   jalur_internodal: {
     nama: 'Jalur internodal',
     desk: 'Berkas serat di atrium kanan yang menghantarkan impuls dari nodus SA menyusuri atrium menuju nodus AV.',
     peran: 'Penghubung SA menuju AV di dalam atrium kanan.',
+    view: 'konduksi',
+    rhythm: 'normal',
   },
   bachmann: {
     nama: 'Berkas Bachmann',
     desk: 'Jembatan serat otot yang melintasi atap kedua atrium dari nodus SA ke atrium kiri, sehingga atrium kiri ikut terdepolarisasi hampir bersamaan dengan atrium kanan.',
     peran: 'Sinkronisasi kontraksi atrium kanan dan kiri.',
+    view: 'konduksi',
+    rhythm: 'normal',
   },
   nodus_av: {
     nama: 'Nodus AV (atrioventrikular)',
     desk: 'Gerbang satu-satunya antara atrium dan ventrikel. Ia sengaja menahan impuls selama 80–120 ms agar atrium selesai memompa sebelum ventrikel mulai berkontraksi — tahanan inilah yang tampak sebagai impuls berhenti sejenak di animasi.',
     peran: 'Penghasil interval PR dan pelindung ventrikel dari irama atrium yang terlalu cepat; bila rusak, terjadilah blok AV.',
+    view: 'konduksi',
+    rhythm: 'blok_av',
   },
   his: {
     nama: 'Berkas His',
     desk: 'Berkas pendek yang menembus kerangka fibrosa jantung dari nodus AV menuju septum — satu-satunya jembatan listrik normal antara atrium dan ventrikel.',
     peran: 'Awal jalur penghantar cepat menuju cabang berkas kanan dan kiri.',
+    view: 'konduksi',
+    rhythm: 'blok_av',
   },
   cabang_kanan: {
     nama: 'Cabang berkas kanan',
     desk: 'Cabang penghantar yang menuruni sisi kanan septum interventrikular menuju ventrikel kanan dan otot papilarisnya.',
     peran: 'Aktivasi cepat dan serentak ventrikel kanan.',
+    view: 'konduksi',
+    rhythm: 'normal',
   },
   cabang_kiri: {
     nama: 'Cabang berkas kiri',
     desk: 'Cabang penghantar yang menuruni sisi kiri septum lalu menyebar lebar ke dinding ventrikel kiri yang besar dan tebal.',
     peran: 'Aktivasi cepat dan serentak ventrikel kiri.',
+    view: 'konduksi',
+    rhythm: 'normal',
   },
   purkinje: {
     nama: 'Serabut Purkinje',
     desk: 'Jaringan serat penghantar tercepat di jantung, menyebar seperti jaring di dinding dalam kedua ventrikel dan membuat seluruh ventrikel terdepolarisasi hampir serentak.',
     peran: 'Tahap akhir konduksi normal — menghasilkan kompleks QRS yang sempit dan kontraksi ventrikel yang sinkron.',
+    view: 'konduksi',
+    rhythm: 'normal',
   },
   kent: {
     nama: 'Jalur Kent (jalur aksesori)',
     desk: 'Jembatan otot tambahan yang menghubungkan atrium langsung ke ventrikel, melewati nodus AV. Normalnya tidak ada; pada sindrom WPW ia membuat sebagian ventrikel terangsang lebih awal (gelombang delta, PR pendek) dan bisa menjadi lengan sirkuit SVT tipe AVRT.',
     peran: 'Penyebab pre-eksitasi WPW. Pilih irama WPW atau SVT untuk melihatnya menyala.',
+    view: 'konduksi',
+    rhythm: 'wpw',
   },
   fokus_ektopik: {
     nama: 'Fokus ektopik ventrikel',
     desk: 'Titik di otot ventrikel yang menembak sendiri di luar kendali nodus SA. Satu tembakan menghasilkan detak prematur (PVC); tembakan beruntun yang cepat dan mengambil alih irama menjadi takikardia ventrikel (VT).',
     peran: 'Sumber irama ventrikel abnormal pada PVC dan VT.',
+    view: 'konduksi',
+    rhythm: 'vt',
   },
   sirkuit_flutter: {
     nama: 'Sirkuit flutter atrium',
     desk: 'Sirkuit makro-reentri yang berputar terus mengelilingi cincin katup trikuspid di atrium kanan sekitar 300 kali per menit. Nodus AV hanya meneruskan sebagian impuls (misalnya 2:1) sehingga ventrikel berdenyut sekitar 150 kali per menit.',
     peran: 'Menghasilkan gelombang gergaji khas atrial flutter di EKG.',
+    view: 'konduksi',
+    rhythm: 'atrial_flutter',
   },
   katup_mitral: {
     nama: 'Katup mitral',
     desk: 'Katup dua daun antara atrium kiri dan ventrikel kiri. Terbuka saat pengisian agar darah masuk ke ventrikel, lalu menutup rapat saat ventrikel memompa agar darah tidak bocor balik ke atrium.',
     peran: 'Katup AV sisi kiri; daunnya ditahan otot papilaris lewat korda tendinea.',
+    view: 'katup',
+    rhythm: 'normal',
   },
   katup_trikuspid: {
     nama: 'Katup trikuspid',
     desk: 'Katup tiga daun antara atrium kanan dan ventrikel kanan — pintu satu arah bagi darah miskin oksigen yang akan dipompa ke paru-paru.',
     peran: 'Katup AV sisi kanan; cincinnya menjadi poros sirkuit atrial flutter.',
+    view: 'katup',
+    rhythm: 'normal',
   },
   katup_aorta: {
     nama: 'Katup aorta',
     desk: 'Katup tiga daun semilunar di pangkal aorta. Terbuka saat ventrikel kiri memompa darah keluar, dan menutup saat ventrikel rileks agar darah di aorta tidak mengalir balik.',
     peran: 'Pintu keluar sirkulasi sistemik.',
+    view: 'katup',
+    rhythm: 'normal',
   },
   katup_pulmonal: {
     nama: 'Katup pulmonal',
     desk: 'Katup tiga daun semilunar di pangkal trunkus pulmonal. Terbuka saat ventrikel kanan memompa, menutup saat ventrikel rileks untuk mencegah aliran balik dari arteri pulmonal.',
     peran: 'Pintu keluar sirkulasi paru.',
+    view: 'katup',
+    rhythm: 'normal',
   },
   septum: {
     nama: 'Septum interventrikular',
     desk: 'Dinding otot tebal yang memisahkan ventrikel kiri dan ventrikel kanan. Bagian atasnya dilewati berkas His dan kedua cabang berkas, sehingga septum juga merupakan jalur listrik utama.',
     peran: 'Pemisah pompa kiri dan kanan sekaligus jalan tol konduksi.',
+    view: 'katup',
+    rhythm: 'normal',
   },
   dinding_lv: {
     nama: 'Dinding ventrikel kiri (potongan)',
     desk: 'Cincin potongan ini menunjukkan dinding ventrikel kiri sebagai yang paling tebal di antara semua ruang — sekitar tiga kali dinding ventrikel kanan — karena harus memompa melawan tekanan seluruh tubuh.',
     peran: 'Ketebalan dinding mengikuti beban kerja: makin tinggi tekanan yang dilawan, makin tebal dindingnya.',
+    view: 'katup',
+    rhythm: 'normal',
   },
   dinding_rv: {
     nama: 'Dinding ventrikel kanan (potongan)',
     desk: 'Cincin potongan dinding ventrikel kanan jauh lebih tipis daripada ventrikel kiri, karena ia hanya memompa ke paru-paru yang tekanannya rendah dan jaraknya dekat.',
     peran: 'Perbandingan langsung kenapa pompa paru tidak perlu setebal pompa sistemik.',
+    view: 'katup',
+    rhythm: 'normal',
   },
   dinding_atrium: {
     nama: 'Dinding atrium (potongan)',
     desk: 'Cincin potongan dinding atrium adalah yang paling tipis, karena atrium hanya mendorong darah sejauh katup menuju ventrikel tepat di bawahnya, bukan ke seluruh tubuh.',
     peran: 'Dinding ruang penampung, bukan pompa tekanan tinggi.',
+    view: 'katup',
+    rhythm: 'fibrilasi_atrium',
   },
   otot_papilaris: {
     nama: 'Otot papilaris',
     desk: 'Tonjolan otot berbentuk kerucut di dalam ventrikel — dua di ventrikel kiri, tiga di ventrikel kanan — yang menahan daun katup AV lewat korda tendinea, seperti tali parasut, agar katup tidak terdorong masuk ke atrium saat ventrikel memompa.',
     peran: 'Penjaga katup mitral dan trikuspid dari prolaps.',
+    view: 'katup',
+    rhythm: 'normal',
   },
   korda: {
     nama: 'Korda tendinea',
     desk: 'Tali fibrosa tipis yang menghubungkan tepi daun katup AV ke otot papilaris, menahan daun katup tepat pada posisi menutup ketika tekanan ventrikel naik.',
     peran: 'Tali parasut katup mitral dan trikuspid.',
+    view: 'katup',
+    rhythm: 'normal',
   },
 };
 
