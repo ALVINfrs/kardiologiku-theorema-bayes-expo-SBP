@@ -384,3 +384,110 @@ export function posisiImpuls(schedule: BeatSchedule, tMs: number): PosisiImpuls 
   }
   return null;
 }
+
+// T-416: bola impuls KEDUA (impBall2 mockup) — jalur sekunder yang
+// berjalan BERSAMAAN dengan bola utama: bachmann saat sebar atrium
+// (paralel internodal), bb_r saat belah cabang (paralel bb_l), purkinje_r
+// saat Purkinje (paralel purkinje_l). Di fase lain (tahan AV, His
+// tunggal, detak khusus) hanya satu bola → null. Urutan fase mengikuti
+// posisiDalamDetak supaya keduanya tidak pernah berlawanan fase.
+export function posisiImpulsKedua(schedule: BeatSchedule, tMs: number): PosisiImpuls | null {
+  if (schedule.iramaId === 'atrial_flutter' || schedule.iramaId === 'fibrilasi_atrium') {
+    return null;
+  }
+  const detak = kelompokDetak(schedule);
+  for (let i = 0; i < detak.length; i++) {
+    const d = detak[i];
+    const berikutMs = detak[i + 1]?.awal.tMs ?? schedule.durasiMs;
+    if (tMs < d.awal.tMs || tMs >= berikutMs) continue;
+    // Detak ektopik: impuls muncul di satu fokus saja.
+    if (d.awal.kind === 'ECTOPIC_FIRE') return null;
+    const sa = d.awal.tMs;
+    const avEnter = waktuDetak(d, 'AV_ENTER');
+    const avExit = waktuDetak(d, 'AV_EXIT');
+    const his = waktuDetak(d, 'HIS');
+    const ventStart = waktuDetak(d, 'VENT_START');
+    const ventEnd = waktuDetak(d, 'VENT_END');
+    // Sebar atrium: bachmann (paralel internodal bola utama).
+    if (avEnter !== undefined && tMs < avEnter) {
+      return posisi(
+        sepanjang(jalur('bachmann'), (tMs - sa) / (avEnter - sa)),
+        'bachmann',
+      );
+    }
+    // Tahan AV: satu bola (di nodus AV).
+    if (avEnter !== undefined && avExit !== undefined && tMs < avExit) return null;
+    // His tunggal: satu bola (di berkas His).
+    if (avExit !== undefined && his !== undefined && tMs < his) return null;
+    // His → VENT_START: belah cabang — 40% pertama His tunggal, 60%
+    // sisanya bola utama bb_l + bola kedua bb_r (cermin mockup: u<0,4
+    // pHis saja, lalu pBbR + pBbL).
+    if (his !== undefined && ventStart !== undefined && tMs <= ventStart) {
+      const u = (tMs - his) / (ventStart - his);
+      if (u < 0.4) return null;
+      return posisi(sepanjang(jalur('bb_r'), (u - 0.4) / 0.6), 'bb_r');
+    }
+    // VENT_START → VENT_END: Purkinje kanan (paralel purkinje_l).
+    if (ventStart !== undefined && ventEnd !== undefined && tMs > ventStart && tMs <= ventEnd) {
+      const purk = jalur('purkinje_r');
+      return posisi(
+        sepanjang([purk[0], purk[1]], (tMs - ventStart) / (ventEnd - ventStart)),
+        'purkinje_r',
+      );
+    }
+    return null;
+  }
+  return null;
+}
+
+// T-416: jendela aktif nodus (dipakai skalaNodus + nodeAktif
+// HeartView3D): SA ≤150 ms setelah SA_FIRE terakhir; AV dari AV_ENTER
+// terakhir s.d. AV_EXIT PERTAMA SETELAHNYA (bisa di masa depan dari tMs
+// — AV_EXIT terjadi 80 ms setelah AV_ENTER, jadi jendela tidak boleh
+// menunggu AV_EXIT lewat dulu; nodeAktif lama punya cacat ini sehingga
+// nodus AV praktis tidak pernah menyala).
+export function jendelaNodus(schedule: BeatSchedule, tMs: number): { sa: boolean; av: boolean } {
+  let saTerakhir: number | undefined;
+  let avMasuk: number | undefined;
+  for (const e of schedule.events) {
+    if (e.tMs > tMs) continue;
+    if (e.kind === 'SA_FIRE' && (saTerakhir === undefined || e.tMs > saTerakhir)) {
+      saTerakhir = e.tMs;
+    }
+    if (e.kind === 'AV_ENTER' && (avMasuk === undefined || e.tMs > avMasuk)) {
+      avMasuk = e.tMs;
+    }
+  }
+  let avKeluar: number | undefined;
+  if (avMasuk !== undefined) {
+    for (const e of schedule.events) {
+      if (
+        e.kind === 'AV_EXIT' &&
+        e.tMs > avMasuk &&
+        (avKeluar === undefined || e.tMs < avKeluar)
+      ) {
+        avKeluar = e.tMs;
+      }
+    }
+  }
+  return {
+    sa: saTerakhir !== undefined && tMs - saTerakhir <= 150,
+    av: avMasuk !== undefined && avKeluar !== undefined && tMs >= avMasuk && tMs <= avKeluar,
+  };
+}
+
+// T-416: denyut nodus ala mockup (pNodeSA/pNodeAV scale 1,55 di jendela
+// aktif, else 1+0,18*sin).
+export function skalaNodus(schedule: BeatSchedule, tMs: number): { sa: number; av: number } {
+  const jendela = jendelaNodus(schedule, tMs);
+  const detik = tMs / 1000;
+  return {
+    sa: jendela.sa ? 1.55 : 1 + 0.18 * Math.sin(detik * 6),
+    av: jendela.av ? 1.55 : 1 + 0.18 * Math.sin(detik * 6 + 1.5),
+  };
+}
+
+// T-416: denyut halo ala mockup (impHalo scale 1+0,30*sin(simTime*10)).
+export function skalaHalo(tMs: number): number {
+  return 1 + 0.3 * Math.sin((tMs / 1000) * 10);
+}

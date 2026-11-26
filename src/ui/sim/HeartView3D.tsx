@@ -48,10 +48,14 @@ import {
   bagianAktif,
   jendelaDelta,
   jendelaEktopik,
+  jendelaNodus,
   jendelaTerblokir,
   posisiDunia,
   posisiImpuls,
+  posisiImpulsKedua,
   posisiWaveletAf,
+  skalaHalo,
+  skalaNodus,
 } from '../../sim/konduksi';
 import type { BeatKind, BeatSchedule } from '../../sim/beatSchedule';
 import type { ModeSimulasi } from '../../sim/rhythms';
@@ -205,23 +209,9 @@ function nodeAktif(
   schedule: BeatSchedule,
   tMs: number,
 ): { sa: boolean; av: boolean } {
-  let saTerakhir: number | undefined;
-  let avMasuk: number | undefined;
-  let avKeluar: number | undefined;
-  for (const e of schedule.events) {
-    if (e.tMs > tMs) continue;
-    if (e.kind === 'SA_FIRE') saTerakhir = e.tMs;
-    if (e.kind === 'AV_ENTER') avMasuk = e.tMs;
-    if (e.kind === 'AV_EXIT') avKeluar = e.tMs;
-  }
-  return {
-    sa: saTerakhir !== undefined && tMs - saTerakhir <= 150,
-    av:
-      avMasuk !== undefined &&
-      avKeluar !== undefined &&
-      tMs >= avMasuk &&
-      tMs <= avKeluar,
-  };
+  // T-416: delegasi ke jendelaNodus (konduksi.ts) — versi lama menunggu
+  // AV_EXIT lewat dulu sehingga nodus AV praktis tidak pernah menyala.
+  return jendelaNodus(schedule, tMs);
 }
 
 function Adegan3D({
@@ -251,6 +241,8 @@ function Adegan3D({
   const impulsRef = useRef<THREE.Mesh>(null);
   // T-414: bola impuls emas + halo overlay (pathwayGroup mockup).
   const impulsEmasRef = useRef<THREE.Mesh>(null);
+  // T-416: bola emas kedua (impBall2 mockup).
+  const impulsKeduaRef = useRef<THREE.Mesh>(null);
   const haloRef = useRef<THREE.Mesh>(null);
   const nodeSaRef = useRef<THREE.Mesh>(null);
   const nodeAvRef = useRef<THREE.Mesh>(null);
@@ -581,11 +573,28 @@ function Adegan3D({
       impulsEmas.visible = pImpuls !== null;
       if (pImpuls) impulsEmas.position.set(pImpuls.x, pImpuls.y, pImpuls.z);
     }
+    // T-416: bola emas kedua (impBall2 mockup) — jalur sekunder.
+    const impulsKedua = impulsKeduaRef.current;
+    const pImpulsKedua = posisiImpulsKedua(schedule, tMs);
+    if (impulsKedua) {
+      impulsKedua.visible = pImpulsKedua !== null;
+      if (pImpulsKedua)
+        impulsKedua.position.set(pImpulsKedua.x, pImpulsKedua.y, pImpulsKedua.z);
+    }
     const halo = haloRef.current;
     if (halo) {
       halo.visible = pImpuls !== null;
       if (pImpuls) halo.position.set(pImpuls.x, pImpuls.y, pImpuls.z);
+      // T-416: halo berdenyut ala mockup (1+0,30*sin). Fungsi murni dari
+      // tMs — diam saat jam diam (jeda/reduceMotion), jadi bukan animasi
+      // tambahan di luar jam.
+      if (pImpuls) halo.scale.setScalar(skalaHalo(tMs));
     }
+    // T-416: nodus berdenyut skala ala mockup (1,55 di jendela aktif,
+    // else 1+0,18*sin). Fungsi murni dari tMs — diam saat jam diam.
+    const skalaNode = skalaNodus(schedule, tMs);
+    if (nodeSaRef.current) nodeSaRef.current.scale.setScalar(skalaNode.sa);
+    if (nodeAvRef.current) nodeAvRef.current.scale.setScalar(skalaNode.av);
     // Penanda mode khusus (T-407): visible mengikuti jendela waktu.
     if (deltaRef.current)
       deltaRef.current.visible = jendelaDelta(schedule, tMs);
@@ -634,6 +643,8 @@ function Adegan3D({
   });
 
   const impulsAwal = posisiImpuls(schedule, getTime() * 1000);
+  // T-416: posisi awal bola kedua (dipakai visible/position awal mesh).
+  const impulsKeduaAwal = posisiImpulsKedua(schedule, getTime() * 1000);
   // Nilai awal penanda mode khusus (T-407): dari getTime() saat render;
   // useFrame memperbarui `visible` tiap frame sesudahnya.
   const tMsAwal = getTime() * 1000;
@@ -894,6 +905,22 @@ function Adegan3D({
                   : [0, 0, 0]
               }
               visible={impulsAwal !== null}
+              material={matImpulsEmas as never}
+              renderOrder={1001}
+            >
+              <sphereGeometry args={[0.062, 16, 12]} />
+            </mesh>
+            {/* T-416: bola emas kedua (impBall2 mockup) — jalur sekunder
+            yang berjalan bersamaan dengan bola utama. */}
+            <mesh
+              ref={impulsKeduaRef}
+              testID="impuls-emas-kedua-3d"
+              position={
+                impulsKeduaAwal
+                  ? [impulsKeduaAwal.x, impulsKeduaAwal.y, impulsKeduaAwal.z]
+                  : [0, 0, 0]
+              }
+              visible={impulsKeduaAwal !== null}
               material={matImpulsEmas as never}
               renderOrder={1001}
             >

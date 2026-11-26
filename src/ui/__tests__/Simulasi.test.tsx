@@ -8,7 +8,7 @@ import { posisiImpuls } from '../../sim/konduksi';
 import { iramaDariId } from '../../sim/rhythms';
 import { INFO_BAGIAN } from '../../content/infoBagian';
 import { CIRI_IRAMA } from '../../content/ciriIrama';
-import { SIMULASI_BAGIAN_TUTUP, SIMULASI_KETUK_INFO, SIMULASI_NOTE } from '../../content/strings';
+import { SIMULASI_BAGIAN_TUTUP, SIMULASI_JEDA, SIMULASI_KETUK_INFO, SIMULASI_NOTE } from '../../content/strings';
 import { usePengaturanGerak } from '../../store/pengaturan';
 import { useSimulasi } from '../../store/simulasi';
 import * as MuatGlb from '../sim/muatGlb';
@@ -206,6 +206,38 @@ describe('Paritas mockup (T-411)', () => {
   });
 });
 
+// T-416: autoplay ala mockup (mount tetap berjalan; ganti irama tidak stop).
+// Describe SEBELUM T-408: tes haptic terakhir memakai tidur real-time
+// dengan jam jalan — render pertama sesudahnya kosong (racun T-408).
+// Urutan file: T-406 → T-411 → T-416 → T-408 (T-408 tetap terakhir).
+describe('Autoplay (T-416)', () => {
+  beforeEach(() => {
+    mockDorong.mockClear();
+    mockGanti.mockClear();
+    mockIrama.value = 'normal';
+    useSimulasi.setState({ iramaId: 'normal', berjalan: true, kecepatan: 1, haptic: true });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
+  });
+
+  it('mount dengan berjalan=true tetap berjalan (efek tidak stop)', async () => {
+    await render(<PemutarSimulasi />);
+    expect(await screen.findByText(SIMULASI_JEDA)).toBeTruthy();
+    expect(useSimulasi.getState().berjalan).toBe(true);
+  });
+
+  it('ganti irama → berjalan tetap true + judul ganti (Ruling R2)', async () => {
+    const { rerender } = await render(<PemutarSimulasi />);
+    // Judul muncul 2×: header + label tombol pemilih irama (T-412).
+    expect(await screen.findAllByText('Irama Sinus Normal')).toHaveLength(2);
+    mockIrama.value = 'fibrilasi_atrium';
+    rerender(<PemutarSimulasi />);
+    expect(await screen.findAllByText('Fibrilasi Atrium')).toHaveLength(2);
+    expect(screen.queryByText('Irama Sinus Normal')).toBeNull();
+    expect(useSimulasi.getState().berjalan).toBe(true);
+    expect(await screen.findByText(SIMULASI_JEDA)).toBeTruthy();
+  });
+});
+
 describe('Haptic + reduceMotion (T-408)', () => {
   beforeEach(() => {
     mockIrama.value = 'fibrilasi_atrium';
@@ -267,4 +299,3 @@ describe('Haptic + reduceMotion (T-408)', () => {
     expect(Haptics.impactAsync).not.toHaveBeenCalled();
   });
 });
-

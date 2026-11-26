@@ -190,15 +190,18 @@ export function PemutarSimulasi({
     setLangkah((n) => n + 1);
   };
 
-  // Ganti irama → Siap (§12.6): berhenti + jam kembali ke 0.
+  // Ganti irama → jam kembali ke 0 (mockup: simTime = 0), tetapi
+  // BERJALAN tetap apa adanya — mockup setRhythm tidak menyentuh
+  // `playing` (Ruling R2: menyimpang dari PRD §12.6 "ganti irama → Siap"
+  // demi paritas mockup). Kecuali reduceMotion: sim diam.
   // waktu sengaja tidak masuk deps: SharedValue adalah ref stabil di
   // produksi; mock Jest membuat proxy baru tiap render, jadi memasukkannya
   // akan me-reset pemutar tiap render.
   /* eslint-disable react-hooks/exhaustive-deps */
   useEffect(() => {
-    setBerjalan(false);
     waktu.value = 0;
-  }, [iramaId, setBerjalan]);
+    if (reduceMotion) setBerjalan(false);
+  }, [iramaId, setBerjalan, reduceMotion]);
   /* eslint-enable react-hooks/exhaustive-deps */
 
   // Jam pemutar: interval 16 ms; diam saat jeda atau reduceMotion (T-408).

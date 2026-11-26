@@ -582,3 +582,40 @@ describe('Kamera (T-415)', () => {
     expect(await screen.findByTestId('canvas-3d')).toBeTruthy();
   });
 });
+
+// T-416: bola impuls emas kedua (impBall2 mockup) — tampil di fase sebar
+// atrium + belah cabang + Purkinje, hilang di fase tahan AV.
+describe('Bola impuls kedua (T-416)', () => {
+  async function render416(waktuDetik: number): Promise<void> {
+    mockMuat(DATA_PALSU);
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => waktuDetik}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+  }
+
+  it('t=30 ms (sebar atrium): bola kedua tampil (visible true)', async () => {
+    await render416(0.03);
+    const kedua = await screen.findByTestId('impuls-emas-kedua-3d');
+    expect(kedua.props.visible).toBe(true);
+    expect(await screen.findByTestId('impuls-emas-3d')).toBeTruthy();
+  });
+
+  it('t=100 ms (tahan AV): bola kedua hilang (visible false), bola utama tetap ada', async () => {
+    await render416(0.1);
+    const kedua = await screen.findByTestId('impuls-emas-kedua-3d');
+    expect(kedua.props.visible).toBe(false);
+    expect(await screen.findByTestId('impuls-emas-3d')).toBeTruthy();
+  });
+
+  it('t=155 ms (belah cabang): bola kedua tampil lagi', async () => {
+    await render416(0.155);
+    const kedua = await screen.findByTestId('impuls-emas-kedua-3d');
+    expect(kedua.props.visible).toBe(true);
+  });
+});

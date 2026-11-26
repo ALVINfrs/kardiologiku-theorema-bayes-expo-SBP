@@ -9,7 +9,10 @@ import {
   jendelaTerblokir,
   posisiDunia,
   posisiImpuls,
+  posisiImpulsKedua,
   posisiWaveletAf,
+  skalaHalo,
+  skalaNodus,
 } from '../konduksi';
 import { FOKUS_EKTOPIK, NODE_AV, normDalamVolume } from '../heartGeometry';
 
@@ -213,5 +216,75 @@ describe('posisiDunia (T-414)', () => {
     expect(x).toBeCloseTo(0, 10);
     expect(y).toBeCloseTo(0.3, 10);
     expect(z).toBeCloseTo(1, 10);
+  });
+});
+
+// T-416: bola impuls kedua (impBall2 mockup) + denyut nodus + halo.
+describe('posisiImpulsKedua (T-416)', () => {
+  it('sebar atrium (t=30 ms normal): bola kedua di bachmann', () => {
+    const p = posisiImpulsKedua(jadwal('normal'), 30);
+    expect(p).not.toBeNull();
+    expect(p?.jalurId).toBe('bachmann');
+  });
+
+  it('tahan AV (t=100 ms): hanya satu bola (null)', () => {
+    expect(posisiImpulsKedua(jadwal('normal'), 100)).toBeNull();
+  });
+
+  it('His tunggal (t=145 ms): hanya satu bola (null)', () => {
+    expect(posisiImpulsKedua(jadwal('normal'), 145)).toBeNull();
+  });
+
+  it('awal belah His (t=152 ms, u<0,4): masih satu bola (null)', () => {
+    expect(posisiImpulsKedua(jadwal('normal'), 152)).toBeNull();
+  });
+
+  it('belah cabang (t=155 ms, u>=0,4): bola kedua di bb_r', () => {
+    const p = posisiImpulsKedua(jadwal('normal'), 155);
+    expect(p).not.toBeNull();
+    expect(p?.jalurId).toBe('bb_r');
+  });
+
+  it('Purkinje (t=200 ms): bola kedua di purkinje_r', () => {
+    const p = posisiImpulsKedua(jadwal('normal'), 200);
+    expect(p).not.toBeNull();
+    expect(p?.jalurId).toBe('purkinje_r');
+  });
+
+  it('di luar detak (t=400 ms): null', () => {
+    expect(posisiImpulsKedua(jadwal('normal'), 400)).toBeNull();
+  });
+
+  it('AF / flutter / detak ektopik: hanya satu bola (null)', () => {
+    expect(posisiImpulsKedua(jadwal('fibrilasi_atrium'), 100)).toBeNull();
+    expect(posisiImpulsKedua(jadwal('atrial_flutter'), 100)).toBeNull();
+    // PVC: ECTOPIC_FIRE seed 1 di 4483 ms (T-410) — detak ektopik.
+    const pvc = buatJadwal(iramaDariId('pvc'), 30000, 1);
+    expect(posisiImpulsKedua(pvc, 4500)).toBeNull();
+  });
+});
+
+describe('skalaNodus + skalaHalo (T-416)', () => {
+  it('nodus SA menyala 1,55 di jendela SA (t=30 ms)', () => {
+    const s = skalaNodus(jadwal('normal'), 30);
+    expect(s.sa).toBe(1.55);
+    expect(s.av).toBeCloseTo(1 + 0.18 * Math.sin(0.03 * 6 + 1.5), 10);
+  });
+
+  it('nodus AV menyala 1,55 di jendela AV (t=100 ms) — SA masih menyala (jendela 150 ms)', () => {
+    const s = skalaNodus(jadwal('normal'), 100);
+    expect(s.av).toBe(1.55);
+    expect(s.sa).toBe(1.55);
+  });
+
+  it('di luar jendela: denyut lembut 1+0,18*sin (t=500 ms)', () => {
+    const s = skalaNodus(jadwal('normal'), 500);
+    expect(s.sa).toBeCloseTo(1 + 0.18 * Math.sin(0.5 * 6), 10);
+    expect(s.av).toBeCloseTo(1 + 0.18 * Math.sin(0.5 * 6 + 1.5), 10);
+  });
+
+  it('halo: 1 saat t=0, ~1,3 saat sin mencapai puncak', () => {
+    expect(skalaHalo(0)).toBe(1);
+    expect(skalaHalo(157)).toBeCloseTo(1.3, 2);
   });
 });

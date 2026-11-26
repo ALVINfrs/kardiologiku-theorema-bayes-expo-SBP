@@ -18,12 +18,14 @@ interface StateSimulasi {
 
 export const useSimulasi = create<StateSimulasi>()((set) => ({
   iramaId: 'normal',
-  berjalan: false,
+  // T-416: default autoplay ala mockup (playing=true; reduceMotion
+  // ditangani pemutar — sim diam bila gerak dikurangi).
+  berjalan: true,
   kecepatan: 1,
   haptic: true,
   setIrama: (iramaId) => set({ iramaId }),
   setBerjalan: (berjalan) => set({ berjalan }),
   setKecepatan: (kecepatan) => set({ kecepatan }),
   setHaptic: (haptic) => set({ haptic }),
-  reset: () => set({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true }),
+  reset: () => set({ iramaId: 'normal', berjalan: true, kecepatan: 1, haptic: true }),
 }));
