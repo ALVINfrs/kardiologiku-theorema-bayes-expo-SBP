@@ -55,8 +55,10 @@ describe('theme.ts — satu-satunya sumber hex (DESIGN §3, §15.1)', () => {
     expect(tema.light.trace).toBe('#B3122F');
     expect(tema.light.surface).toBe('#FFFFFF');
     expect(tema.light.conductionIdle).toBe('#D9C7BF');
-    // T-414: panggung 3D gelap (ala .heart-stage mockup).
-    expect(tema.light.panggung).toBe('#2A171C');
+    // T-426: panggung 3D lebih terang (pusat gradien .heart-stage mockup)
+    // — nilai lama terlalu gelap sehingga jantung merah gelap tak
+    // terbaca (laporan Alvin 26 Nov 11:38 WIB).
+    expect(tema.light.panggung).toBe('#4A2A30');
   });
 
   it('nilai token dark sama dengan DESIGN §3.2', () => {
@@ -65,7 +67,8 @@ describe('theme.ts — satu-satunya sumber hex (DESIGN §3, §15.1)', () => {
     expect(tema.dark.trace).toBe('#FF6B81');
     expect(tema.dark.ink).toBe('#E8EDF4');
     expect(tema.dark.conductionIdle).toBe('#566275');
-    expect(tema.dark.panggung).toBe('#1B0F13');
+    // T-426: sama dengan light — panggung 3D satu warna (pusat gradien mockup).
+    expect(tema.dark.panggung).toBe('#4A2A30');
   });
 
   it('warna simulasi (§3.3) lengkap dan hex valid', () => {
@@ -83,6 +86,10 @@ describe('theme.ts — satu-satunya sumber hex (DESIGN §3, §15.1)', () => {
     expect(warnaSimulasi.jalurAktif).toBe('#FFC21F');
     expect(warnaSimulasi.simpulEmas).toBe('#FFD94D');
     expect(warnaSimulasi.impulsTerang).toBe('#FFF3B0');
+    // T-426: fill + rim light mockup (key/fill/rim) — jantung merah gelap
+    // butuh cahaya dari tiga arah agar terbaca di panggung gelap.
+    expect(warnaSimulasi.cahayaIsi).toBe('#FFD9C4');
+    expect(warnaSimulasi.cahayaTepi).toBe('#FF9D8A');
   });
 
   it('warna chip label 3D mengikuti .hlabel mockup (T-414)', () => {

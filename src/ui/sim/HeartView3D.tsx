@@ -920,6 +920,22 @@ function Adegan3D({
     <>
       <ambientLight intensity={0.7} />
       <directionalLight position={[2, 3, 4]} intensity={0.9} />
+      {/* T-426: fill + rim ala mockup (key/fill/rim) — tanpa keduanya,
+          sisi jauh dari key light hanya kena ambient dan jantung merah
+          gelap nyaris tak terbaca di panggung gelap (laporan Alvin
+          26 Nov 11:38 WIB: cuma label + jalur emas yang kelihatan). */}
+      <directionalLight
+        testID="cahaya-isi"
+        position={[-3, 0.5, 2.5]}
+        intensity={0.35}
+        color={warnaSimulasi.cahayaIsi}
+      />
+      <directionalLight
+        testID="cahaya-tepi"
+        position={[-1.5, 2.5, -3.5]}
+        intensity={0.6}
+        color={warnaSimulasi.cahayaTepi}
+      />
       {/* T-414: grup putar (rotasi + offset y 0.3, TANPA skala) — jalur +
           penanda di dalamnya supaya ikut putar dan sejajar jantung. */}
       <group
@@ -1484,6 +1500,14 @@ export function HeartView3D({
         // hanya mengukur saat berjalan (T-411).
         frameloop="always"
       >
+        {/* T-426: latar scene = token panggung — Canvas GL bisa buram
+            (alpha) sehingga latar View di belakangnya belum tentu
+            terlihat; warna scene ini menjamin panggung terang. */}
+        <color
+          attach="background"
+          args={[warna.panggung]}
+          testID="latar-panggung"
+        />
         <Adegan3D
           schedule={schedule}
           getTime={getTime}

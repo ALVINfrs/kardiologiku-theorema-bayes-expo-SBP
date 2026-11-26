@@ -853,3 +853,47 @@ describe('Label jalur tappable + chip mode khusus (T-425)', () => {
     expect(pilih).toHaveBeenCalledWith('kent');
   });
 });
+
+describe('Jantung kelihatan di panggung gelap (T-426)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('fill + rim light ala mockup ada (arah + intensitas + warna token)', async () => {
+    mockMuat(DATA_PALSU);
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+        onPilihBagian={() => {}}
+      />,
+    );
+    const isi = await screen.findByTestId('cahaya-isi');
+    expect(isi.props.position).toEqual([-3, 0.5, 2.5]);
+    expect(isi.props.intensity).toBe(0.35);
+    expect(isi.props.color).toBe('#FFD9C4');
+    const tepi = await screen.findByTestId('cahaya-tepi');
+    expect(tepi.props.position).toEqual([-1.5, 2.5, -3.5]);
+    expect(tepi.props.intensity).toBe(0.6);
+    expect(tepi.props.color).toBe('#FF9D8A');
+  });
+
+  it('latar scene = token panggung (bukan hitam — Canvas bisa buram)', async () => {
+    mockMuat(DATA_PALSU);
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+        onPilihBagian={() => {}}
+      />,
+    );
+    const latar = await screen.findByTestId('latar-panggung');
+    expect(latar.props.args).toEqual(['#4A2A30']);
+  });
+});

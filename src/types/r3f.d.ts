@@ -7,5 +7,10 @@ import type * as THREE from 'three';
 declare module '@react-three/fiber' {
   interface ThreeElements {
     mesh: ThreeElement<typeof THREE.Mesh> & { testID?: string };
+    // T-426: testID pada lampu + latar scene (pola yang sama seperti mesh).
+    directionalLight: ThreeElement<typeof THREE.DirectionalLight> & {
+      testID?: string;
+    };
+    color: ThreeElement<typeof THREE.Color> & { testID?: string };
   }
 }

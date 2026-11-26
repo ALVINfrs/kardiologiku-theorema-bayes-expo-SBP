@@ -40,7 +40,7 @@ export interface TokenWarna {
   info: string;
   infoBg: string;
   conductionIdle: string; // DESIGN §9 — jalur konduksi diam (terang/gelap)
-  panggung: string; // T-414 — latar panggung 3D gelap (ala .heart-stage mockup)
+  panggung: string; // T-426 — latar panggung 3D (pusat gradien .heart-stage mockup)
 }
 
 export const tema: Record<TemaMode, TokenWarna> = {
@@ -65,7 +65,9 @@ export const tema: Record<TemaMode, TokenWarna> = {
     info: '#1D4E89',
     infoBg: '#E3EEFB',
     conductionIdle: '#D9C7BF',
-    panggung: '#2A171C',
+    // T-426: pusat gradien .heart-stage mockup — nilai T-414 terlalu
+    // gelap sehingga jantung merah gelap tak terbaca di panggung.
+    panggung: '#4A2A30',
   },
   dark: {
     paper: '#141A22',
@@ -90,7 +92,8 @@ export const tema: Record<TemaMode, TokenWarna> = {
     info: '#7FB2F0',
     infoBg: '#2E3C4F',
     conductionIdle: '#566275',
-    panggung: '#1B0F13',
+    // T-426: sama dengan light — panggung 3D satu warna.
+    panggung: '#4A2A30',
   },
 };
 
@@ -114,6 +117,10 @@ export interface WarnaSimulasi {
   lemak: string; // #E7CD96 lemak epikardium
   katup: string; // #EBC9B8 katup & otot papilaris
   terpilih: string; // #FFD166 bagian terpilih
+  // T-426: fill + rim light mockup (key/fill/rim) — jantung merah gelap
+  // butuh cahaya dari tiga arah agar terbaca di panggung gelap.
+  cahayaIsi: string;
+  cahayaTepi: string;
 }
 
 export const warnaSimulasi: WarnaSimulasi = {
@@ -137,6 +144,9 @@ export const warnaSimulasi: WarnaSimulasi = {
   lemak: '#E7CD96',
   katup: '#EBC9B8',
   terpilih: '#FFD166',
+  // T-426: fill + rim light mockup (0xffd9c4 / 0xff9d8a).
+  cahayaIsi: '#FFD9C4',
+  cahayaTepi: '#FF9D8A',
 };
 
 export type Keparahan = 'rendah' | 'sedang' | 'tinggi' | 'darurat';
