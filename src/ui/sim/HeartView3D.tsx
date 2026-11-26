@@ -149,7 +149,9 @@ function kelompokPembuluh(nama: string): 'art' | 'ven' | 'cor' | null {
 }
 
 // T-414: label jalur listrik (PATH_LABELS mockup) — posisi frame E.3,
-// teks sama persis dengan mockup. Chip non-tappable (bukan bagian anatomi).
+// teks sama persis dengan mockup. T-425: chip tappable (Pressable) —
+// membuka kartu detail bagian (nodus/simpul/jalur); 'cabang-berkas'
+// memakai entri gabungan cabang_berkas.
 const LABEL_JALUR: { id: string; teks: string; posisi: Titik3 }[] = [
   { id: 'nodus-sa', teks: 'Nodus SA', posisi: [-0.66, 1.02, 0.08] },
   { id: 'nodus-av', teks: 'Nodus AV', posisi: [-0.22, 0.34, 0.03] },
@@ -1267,6 +1269,14 @@ export function HeartView3D({
   }, [gagal, onGlbGagal]);
   // T-421: sumber efektif — GLB gagal selalu jatuh ke Pahatan.
   const sumberEfektif: SumberJantung = sumber === 'pahatan' || gagal ? 'pahatan' : 'glb';
+  // T-425: chip label Jalur Kent (LABEL_JALUR dinamis) — hanya di mode
+  // WPW/SVT; jangkarnya ujung masuk Kent ke ventrikel (titik terakhir
+  // accessory_kent; fallback FOKUS_EKTOPIK bila jalur tak ditemukan).
+  const tampilKent = mode === 'wpw' || mode === 'avrt';
+  const kentJalur = JALUR.find((j) => j.id === 'accessory_kent');
+  const kentMasuk: Titik3 = kentJalur
+    ? kentJalur.titik[kentJalur.titik.length - 1]
+    : FOKUS_EKTOPIK;
   const putaran = useRef<Putaran>({
     y: PUTAR_Y_AWAL,
     x: 0,
@@ -1601,19 +1611,44 @@ export function HeartView3D({
               </Pressable>
             );
           })}
-        {/* T-414: label jalur (PATH_LABELS mockup) — chip non-tappable,
+        {/* T-414: label jalur (PATH_LABELS mockup) — chip tappable (T-425),
             posisi dari titik E.3 + offset grup 0.3. T-424: label bagian
             terpilih berbingkai emas (ala label bagian T-411) — dipakai
-            sorotan seksi mekanisme 'Jalur impuls' (bagianDipilih 'nodus-sa'). */}
+            sorotan seksi mekanisme 'Jalur impuls' (bagianDipilih 'nodus-sa').
+            T-425: +3 chip mode khusus (di bawah) — Kent (mockup: label
+            'Jalur Kent (overlay)' di set konduksi), fokus ektopik (PVC/VT),
+            sirkuit flutter (flutter). Id chip kebab; 'fokus-ektopik' dan
+            'sirkuit-flutter' dipetakan di PEMETA_BAGIAN_APP, 'kent'
+            langsung kunci INFO_BAGIAN. */}
         {tampilkanLabel &&
           tampilkanJalur &&
-          LABEL_JALUR.map((l) => {
+          [
+            ...LABEL_JALUR,
+            ...(tampilKent
+              ? [{ id: 'kent', teks: 'Jalur Kent', posisi: kentMasuk }]
+              : []),
+            ...(mode === 'pvc' || mode === 'vt'
+              ? [{ id: 'fokus-ektopik', teks: 'Fokus ektopik', posisi: FOKUS_EKTOPIK }]
+              : []),
+            ...(mode === 'flutter'
+              ? [
+                  {
+                    id: 'sirkuit-flutter',
+                    teks: 'Sirkuit flutter',
+                    posisi: [-0.6, 0.48, 0.32] as Titik3,
+                  },
+                ]
+              : []),
+          ].map((l) => {
             const pos = labelPos(l.posisi[0], l.posisi[1] + 0.3);
             const dipilih = bagianDipilih === l.id;
             return (
-              <View
+              <Pressable
                 key={l.id}
                 testID={`label-jalur-${l.id}`}
+                accessibilityLabel={l.teks}
+                accessibilityRole="button"
+                onPress={() => onPilihBagian?.(l.id)}
                 style={{
                   position: 'absolute',
                   left: pos.left as never,
@@ -1647,7 +1682,7 @@ export function HeartView3D({
                 >
                   {l.teks}
                 </Text>
-              </View>
+              </Pressable>
             );
           })}
         {/* T-420: tombol zoom mockup (`.zoom-btns`) — lingkaran 48×48,

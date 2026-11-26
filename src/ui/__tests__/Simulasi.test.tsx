@@ -8,13 +8,18 @@ import { posisiImpuls } from '../../sim/konduksi';
 import { iramaDariId } from '../../sim/rhythms';
 import { INFO_BAGIAN } from '../../content/infoBagian';
 import { CIRI_IRAMA } from '../../content/ciriIrama';
+import { kaitanIrama } from '../../content/kaitanIrama';
 import { MEKANISME_IRAMA } from '../../content/mekanismeIrama';
 import {
+  SIMULASI_BAGIAN_APA_ITU,
+  SIMULASI_BAGIAN_FUNGSI,
+  SIMULASI_BAGIAN_KAITAN,
   SIMULASI_BAGIAN_TUTUP,
   SIMULASI_JEDA,
   SIMULASI_KETUK_INFO,
   SIMULASI_NOTE,
   SIMULASI_PUTAR,
+  SIMULASI_SUMBER_PAHATAN,
 } from '../../content/strings';
 import { usePengaturanGerak } from '../../store/pengaturan';
 import { useSimulasi } from '../../store/simulasi';
@@ -213,7 +218,11 @@ describe('Paritas mockup (T-411)', () => {
     const info = INFO_BAGIAN.ventrikel_kiri;
     expect(await screen.findByText(info.nama)).toBeTruthy();
     expect(await screen.findByText(info.desk)).toBeTruthy();
-    expect(await screen.findByText(`Peran: ${info.peran}`)).toBeTruthy();
+    // T-425: kartu 3 seksi — ringkas + Apa itu? + Fungsinya (dulu 'Peran:').
+    expect(await screen.findByText(info.ringkas)).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_BAGIAN_APA_ITU)).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_BAGIAN_FUNGSI)).toBeTruthy();
+    expect(await screen.findByText(info.peran)).toBeTruthy();
     fireEvent.press(await screen.findByText(SIMULASI_BAGIAN_TUTUP));
     // Kartu hilang setelah render ulang — tunggu (queryByText sinkron
     // langsung setelah press masih melihat tree lama).
@@ -316,6 +325,79 @@ describe('EKG interaktif + mekanisme (T-424)', () => {
     });
     expect(await screen.findByTestId('info-ketuk')).toBeTruthy();
     expect(await screen.findByText('Kompleks QRS')).toBeTruthy();
+  });
+});
+
+describe('Penjelasan bagian super edukatif (T-425)', () => {
+  beforeEach(() => {
+    mockIrama.value = 'normal';
+    useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false, progres: 0, fase: 'jantung' });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('ketuk mesh ventrikel kiri → kartu 3 seksi + ringkas + kaitan irama kini', async () => {
+    await render(<PemutarSimulasi />);
+    const mesh = await screen.findByTestId('mesh-ventricle_l');
+    mesh.props.onClick({});
+    const info = INFO_BAGIAN.ventrikel_kiri;
+    expect(await screen.findByText(info.nama)).toBeTruthy();
+    expect(await screen.findByText(info.ringkas)).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_BAGIAN_APA_ITU)).toBeTruthy();
+    expect(await screen.findByText(info.desk)).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_BAGIAN_FUNGSI)).toBeTruthy();
+    expect(await screen.findByText(info.peran)).toBeTruthy();
+    expect(
+      await screen.findByText(`${SIMULASI_BAGIAN_KAITAN}Irama Sinus Normal`),
+    ).toBeTruthy();
+    expect(
+      await screen.findByText(kaitanIrama('ventrikel_kiri', 'normal', 'Irama Sinus Normal')),
+    ).toBeTruthy();
+  });
+
+  it('ketuk label jalur Nodus AV → kartu nodus AV + kaitan normal (PR 160 ms)', async () => {
+    await render(<PemutarSimulasi />);
+    fireEvent.press(await screen.findByTestId('label-jalur-nodus-av'));
+    expect(await screen.findByText(INFO_BAGIAN.nodus_av.nama)).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_BAGIAN_APA_ITU)).toBeTruthy();
+    expect(
+      await screen.findByText(kaitanIrama('nodus_av', 'normal', 'Irama Sinus Normal')),
+    ).toBeTruthy();
+  });
+
+  it('ganti irama saat kartu terbuka → teks kaitan ikut berubah', async () => {
+    const { rerender } = await render(<PemutarSimulasi />);
+    fireEvent.press(await screen.findByTestId('label-jalur-nodus-av'));
+    const kaitanNormal = kaitanIrama('nodus_av', 'normal', 'Irama Sinus Normal');
+    const kaitanBlok = kaitanIrama(
+      'nodus_av',
+      'blok_av',
+      'Blok Atrioventrikular (Blok AV)',
+    );
+    expect(await screen.findByText(kaitanNormal)).toBeTruthy();
+    mockIrama.value = 'blok_av';
+    useSimulasi.setState({ iramaId: 'blok_av' });
+    rerender(<PemutarSimulasi />);
+    expect(
+      await screen.findByText(
+        `${SIMULASI_BAGIAN_KAITAN}Blok Atrioventrikular (Blok AV)`,
+      ),
+    ).toBeTruthy();
+    expect(await screen.findByText(kaitanBlok)).toBeTruthy();
+    expect(screen.queryByText(kaitanNormal)).toBeNull();
+  });
+
+  it('mode Pahatan: ketuk label Aorta → kartu Aorta terbuka (resolver T-425)', async () => {
+    await render(<PemutarSimulasi />);
+    fireEvent.press(screen.getByText(SIMULASI_SUMBER_PAHATAN));
+    // Tunggu flush sesudah ganti sumber (pelajaran T-421) sebelum tekan label.
+    expect(await screen.findByTestId('label-pahatan-aorta')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('label-pahatan-aorta'));
+    expect(await screen.findByText(INFO_BAGIAN.aorta.nama)).toBeTruthy();
+    expect(await screen.findByText(INFO_BAGIAN.aorta.ringkas)).toBeTruthy();
   });
 });
 

@@ -100,6 +100,10 @@ export const SIMULASI_2D_GAGAL_SUB =
   'Tampilan 2D menampilkan irama yang sama dan tetap bisa diketuk untuk info.';
 export const SIMULASI_KETUK_INFO = 'Ketuk bagian jantung untuk melihat info';
 export const SIMULASI_BAGIAN_TUTUP = 'Tutup detail';
+// T-425: heading seksi kartu detail — Apa itu / Fungsinya / kaitan irama.
+export const SIMULASI_BAGIAN_APA_ITU = 'Apa itu?';
+export const SIMULASI_BAGIAN_FUNGSI = 'Fungsinya';
+export const SIMULASI_BAGIAN_KAITAN = 'Hubungannya dengan ';
 // T-420: aksi kartu detail (port mockup partDetail): irama terkait
 // (pindah irama + mode + putar) dan lihat di mode terkait.
 export const SIMULASI_BAGIAN_IRAMA = '▶ Putar irama terkait: ';

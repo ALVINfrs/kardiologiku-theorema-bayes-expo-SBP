@@ -13,7 +13,8 @@ import { buatJadwal, type BeatKind, type BeatSchedule } from '../../sim/beatSche
 import { infoKetuk, penandaDetak, type GelombangKetuk, type InfoKetuk } from '../../sim/ekgInteraktif';
 import { detakKini, teksFaseImpuls } from '../../sim/konduksi';
 import { iramaDariId, modeDariIrama } from '../../sim/rhythms';
-import { infoDariIdBagian, type ModeTampilan } from '../../content/infoBagian';
+import { infoDariIdBagian, kunciDariIdBagian, type ModeTampilan } from '../../content/infoBagian';
+import { kaitanIrama } from '../../content/kaitanIrama';
 import { CIRI_IRAMA } from '../../content/ciriIrama';
 import { MEKANISME_IRAMA } from '../../content/mekanismeIrama';
 import {
@@ -21,6 +22,9 @@ import {
   SIMULASI_BAGIAN_IRAMA,
   SIMULASI_BAGIAN_MODE,
   SIMULASI_BAGIAN_TUTUP,
+  SIMULASI_BAGIAN_APA_ITU,
+  SIMULASI_BAGIAN_FUNGSI,
+  SIMULASI_BAGIAN_KAITAN,
   SIMULASI_DENYUT,
   SIMULASI_DETAK_BERIKUT,
   SIMULASI_FASE,
@@ -460,11 +464,33 @@ export function PemutarSimulasi({
       {infoBagian ? (
         <Card>
           <Text className="font-serif text-[18px] leading-[24px] text-ink">{infoBagian.nama}</Text>
+          {/* T-425: 1 kalimat awam pembuka (ringkas) + 3 seksi eksplisit.
+              Seksi kaitan dihitung dari irama kini — ganti irama saat kartu
+              terbuka ikut mengubah teksnya. */}
+          <Text className="mt-1 font-sans-medium text-[15px] leading-[22px] text-ink">
+            {infoBagian.ringkas}
+          </Text>
+          <Text className="mt-3 font-sans-medium text-[14px] leading-[20px] text-ink">
+            {SIMULASI_BAGIAN_APA_ITU}
+          </Text>
           <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink">
             {infoBagian.desk}
           </Text>
-          <Text className="mt-1 font-sans text-[14px] leading-[20px] text-ink-muted">
-            {`Peran: ${infoBagian.peran}`}
+          <Text className="mt-3 font-sans-medium text-[14px] leading-[20px] text-ink">
+            {SIMULASI_BAGIAN_FUNGSI}
+          </Text>
+          <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink">
+            {infoBagian.peran}
+          </Text>
+          <Text className="mt-3 font-sans-medium text-[14px] leading-[20px] text-ink">
+            {`${SIMULASI_BAGIAN_KAITAN}${hipotesis.nama}`}
+          </Text>
+          <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink">
+            {kaitanIrama(
+              kunciDariIdBagian(bagianDipilih ?? '') ?? '',
+              hipotesis.id,
+              hipotesis.nama,
+            )}
           </Text>
           {/* T-420: aksi kartu detail (port mockup partDetail). */}
           <View className="mt-3 gap-2">

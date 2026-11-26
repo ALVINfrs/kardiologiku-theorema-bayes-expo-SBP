@@ -752,3 +752,104 @@ describe('Loading + fallback jelas (T-418)', () => {
     expect(screen.queryByTestId('jantung-2d')).toBeNull();
   });
 });
+
+describe('Label jalur tappable + chip mode khusus (T-425)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('ketuk label jalur Nodus AV → onPilihBagian dipanggil dengan id kebab', async () => {
+    mockMuat(DATA_PALSU);
+    const pilih = jest.fn();
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel
+        tampilkanJalur
+        tembusPandang
+        onPilihBagian={pilih}
+      />,
+    );
+    fireEvent.press(await screen.findByTestId('label-jalur-nodus-av'));
+    expect(pilih).toHaveBeenCalledWith('nodus-av');
+    fireEvent.press(await screen.findByTestId('label-jalur-berkas-his'));
+    expect(pilih).toHaveBeenCalledWith('berkas-his');
+  });
+
+  it('chip Kent hanya di wpw; fokus hanya di pvc; sirkuit hanya di flutter', async () => {
+    mockMuat(DATA_PALSU);
+    const { rerender } = await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel
+        tampilkanJalur
+        tembusPandang
+        onPilihBagian={() => {}}
+      />,
+    );
+    expect(screen.queryByTestId('label-jalur-kent')).toBeNull();
+    expect(screen.queryByTestId('label-jalur-fokus-ektopik')).toBeNull();
+    expect(screen.queryByTestId('label-jalur-sirkuit-flutter')).toBeNull();
+    rerender(
+      <HeartView3D
+        schedule={jadwal('wpw')}
+        getTime={() => 0.1}
+        mode="wpw"
+        tampilkanLabel
+        tampilkanJalur
+        tembusPandang
+        onPilihBagian={() => {}}
+      />,
+    );
+    expect(await screen.findByTestId('label-jalur-kent')).toBeTruthy();
+    expect(screen.queryByTestId('label-jalur-fokus-ektopik')).toBeNull();
+    rerender(
+      <HeartView3D
+        schedule={jadwal('pvc')}
+        getTime={() => 0.1}
+        mode="pvc"
+        tampilkanLabel
+        tampilkanJalur
+        tembusPandang
+        onPilihBagian={() => {}}
+      />,
+    );
+    expect(await screen.findByTestId('label-jalur-fokus-ektopik')).toBeTruthy();
+    expect(screen.queryByTestId('label-jalur-kent')).toBeNull();
+    rerender(
+      <HeartView3D
+        schedule={jadwal('atrial_flutter')}
+        getTime={() => 0.1}
+        mode="flutter"
+        tampilkanLabel
+        tampilkanJalur
+        tembusPandang
+        onPilihBagian={() => {}}
+      />,
+    );
+    expect(await screen.findByTestId('label-jalur-sirkuit-flutter')).toBeTruthy();
+    expect(screen.queryByTestId('label-jalur-fokus-ektopik')).toBeNull();
+  });
+
+  it('ketuk chip Kent → onPilihBagian dipanggil dengan id kent', async () => {
+    mockMuat(DATA_PALSU);
+    const pilih = jest.fn();
+    await render(
+      <HeartView3D
+        schedule={jadwal('wpw')}
+        getTime={() => 0.1}
+        mode="wpw"
+        tampilkanLabel
+        tampilkanJalur
+        tembusPandang
+        onPilihBagian={pilih}
+      />,
+    );
+    fireEvent.press(await screen.findByTestId('label-jalur-kent'));
+    expect(pilih).toHaveBeenCalledWith('kent');
+  });
+});
