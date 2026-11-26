@@ -4,16 +4,17 @@ import { iramaDariId } from '../rhythms';
 import type { BeatSchedule } from '../beatSchedule';
 import {
   detakKini,
-  faseDariJalur,
   jendelaDelta,
   jendelaEktopik,
   jendelaTerblokir,
+  kedipTerblokir,
   posisiDunia,
   posisiImpuls,
   posisiImpulsKedua,
   posisiWaveletAf,
   skalaHalo,
   skalaNodus,
+  teksFaseImpuls,
 } from '../konduksi';
 import { FOKUS_EKTOPIK, NODE_AV, normDalamVolume } from '../heartGeometry';
 
@@ -31,13 +32,26 @@ describe('posisiImpuls (T-403)', () => {
     expect(p?.jalurId).toBe('internodal');
   });
 
-  it('pada VENT_START berada di bb_l atau bb_r', () => {
+  it('pada VENT_START bola utama di bb_r (swap T-422: mockup BbR)', () => {
     const s = jadwal('normal');
     const vent = s.events.find((e) => e.kind === 'VENT_START');
     expect(vent).toBeDefined();
     const p = posisiImpuls(s, vent?.tMs ?? 0);
     expect(p).not.toBeNull();
-    expect(['bb_l', 'bb_r']).toContain(p?.jalurId);
+    expect(p?.jalurId).toBe('bb_r');
+  });
+
+  it('setelah VENT_START+50 ms kedua bola hilang (fase Purkinje dihapus, T-422)', () => {
+    const s = jadwal('normal');
+    const vent = s.events.find((e) => e.kind === 'VENT_START');
+    expect(vent).toBeDefined();
+    const vs = vent?.tMs ?? 0;
+    // Hold di ujung cabang sampai VENT_START+50.
+    const tahan = posisiImpuls(s, vs + 40);
+    expect(tahan).not.toBeNull();
+    expect(tahan?.jalurId).toBe('bb_r');
+    expect(posisiImpuls(s, vs + 60)).toBeNull();
+    expect(posisiImpulsKedua(s, vs + 60)).toBeNull();
   });
 
   it('sebelum SA_FIRE pertama → null', () => {
@@ -68,17 +82,31 @@ describe('posisiImpuls (T-403)', () => {
     expect(p?.jalurId).toBe('accessory_kent');
   });
 
-  it('blok AV: pada BLOCKED impuls berhenti di nodus AV, lalu null', () => {
+  it('blok AV: bola di nodus AV BERKEDIP (sin(t*18) > -0,3; T-422)', () => {
     const s = jadwal('blok_av');
     const blokir = s.events.find((e) => e.kind === 'BLOCKED');
     expect(blokir).toBeDefined();
-    const p = posisiImpuls(s, blokir?.tMs ?? 0);
+    const bMs = blokir?.tMs ?? 0;
+    const avEnter = [...s.events]
+      .filter((e) => e.kind === 'AV_ENTER' && e.tMs < bMs)
+      .at(-1)?.tMs;
+    expect(avEnter).toBeDefined();
+    let tNyala: number | undefined;
+    let tMati: number | undefined;
+    for (let t = avEnter ?? 0; t <= bMs; t++) {
+      if (kedipTerblokir(t)) tNyala ??= t;
+      else tMati ??= t;
+    }
+    expect(tNyala).toBeDefined();
+    const p = posisiImpuls(s, tNyala ?? 0);
     expect(p).not.toBeNull();
-    expect(p?.jalurId).toBe('internodal');
     expect(p?.x).toBeCloseTo(NODE_AV[0]);
     expect(p?.y).toBeCloseTo(NODE_AV[1]);
     expect(p?.z).toBeCloseTo(NODE_AV[2]);
-    expect(posisiImpuls(s, (blokir?.tMs ?? 0) + 100)).toBeNull();
+    if (tMati !== undefined) {
+      expect(posisiImpuls(s, tMati)).toBeNull();
+    }
+    expect(posisiImpuls(s, bMs + 100)).toBeNull();
   });
 
   it('PVC: saat ECTOPIC_FIRE impuls di fokus ektopik', () => {
@@ -93,6 +121,21 @@ describe('posisiImpuls (T-403)', () => {
     expect(p?.z).toBeCloseTo(FOKUS_EKTOPIK[2]);
   });
 
+  it('PVC: bola di fokus sampai VENT_START+150 ms, hilang sesudahnya (T-422)', () => {
+    const s = jadwal('pvc');
+    const ektopik = s.events.find((e) => e.kind === 'ECTOPIC_FIRE');
+    expect(ektopik).toBeDefined();
+    const vent = s.events.find(
+      (e) => e.kind === 'VENT_START' && e.tMs > (ektopik?.tMs ?? 0),
+    );
+    expect(vent).toBeDefined();
+    const vs = vent?.tMs ?? 0;
+    const p = posisiImpuls(s, vs + 140);
+    expect(p).not.toBeNull();
+    expect(p?.jalurId).toBe('fokus_ektopik');
+    expect(posisiImpuls(s, vs + 160)).toBeNull();
+  });
+
   it('flutter: impuls mengikuti loop elips (z = 0,32)', () => {
     const s = jadwal('atrial_flutter');
     const gelombang = s.events.find((e) => e.kind === 'FLUTTER_WAVE');
@@ -103,22 +146,43 @@ describe('posisiImpuls (T-403)', () => {
     expect(p?.z).toBeCloseTo(0.32);
   });
 
-  it('AF: wavelet memberi titik ber-seed di atrium, deterministik', () => {
-    const s = jadwal('fibrilasi_atrium');
-    const wavelet = s.events.find((e) => e.kind === 'FIB_WAVELET');
-    expect(wavelet).toBeDefined();
-    const t = (wavelet?.tMs ?? 0) + 10;
-    const p = posisiImpuls(s, t);
+  it('flutter: detak ventrikel jalan → bola di AV (T-422)', () => {
+    const s = jadwal('atrial_flutter');
+    const vent = s.events.find((e) => e.kind === 'VENT_START');
+    expect(vent).toBeDefined();
+    const p = posisiImpuls(s, (vent?.tMs ?? 0) + 10);
     expect(p).not.toBeNull();
-    expect(p?.jalurId).toBe('loop_af');
-    const titik: [number, number, number] = [p?.x ?? 0, p?.y ?? 0, p?.z ?? 0];
-    expect(
-      Math.min(
-        normDalamVolume(titik, 'atrium_r'),
-        normDalamVolume(titik, 'atrium_l'),
-      ),
-    ).toBeLessThan(1.12);
-    expect(posisiImpuls(s, t)).toEqual(p);
+    expect(p?.x).toBeCloseTo(NODE_AV[0]);
+    expect(p?.y).toBeCloseTo(NODE_AV[1]);
+    expect(p?.z).toBeCloseTo(NODE_AV[2]);
+  });
+
+  it('AF: detak ventrikel jalan → bola di AV; di luar itu hilang (T-422)', () => {
+    const s = jadwal('fibrilasi_atrium');
+    const vent = s.events.find((e) => e.kind === 'VENT_START');
+    expect(vent).toBeDefined();
+    const p = posisiImpuls(s, (vent?.tMs ?? 0) + 10);
+    expect(p).not.toBeNull();
+    expect(p?.x).toBeCloseTo(NODE_AV[0]);
+    expect(p?.y).toBeCloseTo(NODE_AV[1]);
+    expect(p?.z).toBeCloseTo(NODE_AV[2]);
+    // Cari wavelet di luar jendela ventrikel mana pun → bola hilang
+    // (fibrilasi divisualkan lewat dot wavelet terpisah, bukan bola).
+    const ventJendela = s.events
+      .filter((e) => e.kind === 'VENT_START')
+      .map((v) => {
+        const akhir = s.events.find(
+          (e) => e.kind === 'VENT_END' && e.tMs >= v.tMs,
+        )?.tMs;
+        return [v.tMs, akhir ?? v.tMs] as const;
+      });
+    const waveletLuar = s.events.find(
+      (e) =>
+        e.kind === 'FIB_WAVELET' &&
+        !ventJendela.some(([a, b]) => e.tMs + 10 >= a && e.tMs + 10 <= b),
+    );
+    expect(waveletLuar).toBeDefined();
+    expect(posisiImpuls(s, (waveletLuar?.tMs ?? 0) + 10)).toBeNull();
   });
 });
 
@@ -173,24 +237,92 @@ describe('jendela mode khusus (T-407)', () => {
   });
 });
 
-describe('faseDariJalur (T-411)', () => {
-  it('memetakan jalurId posisiImpuls ke label fase readout', () => {
-    expect(faseDariJalur('internodal')).toBe('Nodus SA');
-    expect(faseDariJalur('bundle_his')).toBe('Berkas His');
-    expect(faseDariJalur('bb_l')).toBe('Cabang berkas');
-    expect(faseDariJalur('purkinje_l')).toBe('Serabut Purkinje');
-    expect(faseDariJalur('accessory_kent')).toBe('Jalur Kent');
-    expect(faseDariJalur('loop_flutter')).toBe('Sirkuit flutter');
-    expect(faseDariJalur('loop_af')).toBe('Fibrilasi atrium');
-    expect(faseDariJalur('fokus_ektopik')).toBe('Fokus ektopik');
-    expect(faseDariJalur(null)).toBe('—');
-    expect(faseDariJalur('tidak_dikenal')).toBe('—');
+describe('teksFaseImpuls (T-422)', () => {
+  it('normal: tiap fase deskriptif ala mockup phaseTxt', () => {
+    const s = jadwal('normal');
+    expect(teksFaseImpuls(s, -1)).toBe('—');
+    expect(teksFaseImpuls(s, 30)).toBe('Atrium terdepolarisasi (gelombang P)');
+    expect(teksFaseImpuls(s, 100)).toBe('Nodus AV menahan impuls (interval PR)');
+    expect(teksFaseImpuls(s, 145)).toBe('Berkas His → cabang berkas → Purkinje');
+    expect(teksFaseImpuls(s, 155)).toBe('Berkas His → cabang berkas → Purkinje');
+    expect(teksFaseImpuls(s, 200)).toBe('Berkas His → cabang berkas → Purkinje');
+    expect(teksFaseImpuls(s, 230)).toBe('Ventrikel terdepolarisasi (QRS)');
+    expect(teksFaseImpuls(s, 400)).toBe('Repolarisasi ventrikel (gelombang T)');
   });
 
-  it('fase awal FA (t=0) adalah Nodus SA — konsisten dengan posisiImpuls', () => {
-    const p = posisiImpuls(jadwal('fibrilasi_atrium'), 0);
-    expect(p).not.toBeNull();
-    expect(faseDariJalur(p?.jalurId ?? null)).toBe('Nodus SA');
+  it('WPW: jendela aksesori → teks Kent', () => {
+    const s = jadwal('wpw');
+    const aksesoris = s.events.find((e) => e.kind === 'ACCESSORY_START');
+    expect(aksesoris).toBeDefined();
+    expect(teksFaseImpuls(s, (aksesoris?.tMs ?? 0) + 10)).toBe(
+      'AV tertahan — Kent sudah sampai duluan',
+    );
+  });
+
+  it('AF: gV → AV meneruskan; di luar → atrium bergetar', () => {
+    const s = jadwal('fibrilasi_atrium');
+    const vent = s.events.find((e) => e.kind === 'VENT_START');
+    expect(vent).toBeDefined();
+    expect(teksFaseImpuls(s, (vent?.tMs ?? 0) + 10)).toBe(
+      'AV meneruskan tak beraturan → ventrikel',
+    );
+    expect(teksFaseImpuls(s, 30)).toBe('Atrium bergetar (banyak wavelet)');
+  });
+
+  it('flutter: gV → ventrikel 2:1; di luar → sirkuit berputar', () => {
+    const s = jadwal('atrial_flutter');
+    const vent = s.events.find((e) => e.kind === 'VENT_START');
+    expect(vent).toBeDefined();
+    expect(teksFaseImpuls(s, (vent?.tMs ?? 0) + 10)).toBe(
+      'Ventrikel (konduksi 2:1)',
+    );
+    expect(teksFaseImpuls(s, 50)).toBe(
+      'Sirkuit flutter berputar di atrium (300/menit)',
+    );
+  });
+
+  it('blok AV: jendela terblokir → teks TERBLOKIR', () => {
+    const s = jadwal('blok_av');
+    const blokir = s.events.find((e) => e.kind === 'BLOCKED');
+    expect(blokir).toBeDefined();
+    expect(teksFaseImpuls(s, blokir?.tMs ?? 0)).toBe(
+      'Impuls TERBLOKIR di nodus AV — tanpa QRS',
+    );
+  });
+
+  it('ektopik: fokus menembak lalu repolarisasi dari fokus', () => {
+    const s = jadwal('pvc');
+    const ektopik = s.events.find((e) => e.kind === 'ECTOPIC_FIRE');
+    expect(ektopik).toBeDefined();
+    const vent = s.events.find(
+      (e) => e.kind === 'VENT_START' && e.tMs > (ektopik?.tMs ?? 0),
+    );
+    expect(vent).toBeDefined();
+    const vs = vent?.tMs ?? 0;
+    expect(teksFaseImpuls(s, (ektopik?.tMs ?? 0) + 5)).toBe(
+      'Fokus ektopik ventrikel menembak (QRS lebar)',
+    );
+    expect(teksFaseImpuls(s, vs + 450)).toBe(
+      'Repolarisasi dari fokus ektopik',
+    );
+  });
+
+  it('AVRT: jendela retro → teks loop AVRT', () => {
+    const s = jadwal('svt');
+    const retro = s.events.find((e) => e.kind === 'RETRO_ATRIA');
+    expect(retro).toBeDefined();
+    expect(teksFaseImpuls(s, (retro?.tMs ?? 0) - 5)).toBe(
+      'Loop AVRT: impuls naik lewat Kent ke atrium',
+    );
+  });
+});
+
+describe('kedipTerblokir (T-422)', () => {
+  it('nyala saat sin(t*18) > -0,3; mati saat <= -0,3', () => {
+    expect(kedipTerblokir(0)).toBe(true);
+    expect(kedipTerblokir(100)).toBe(true);
+    expect(kedipTerblokir(192)).toBe(false);
+    expect(kedipTerblokir(500)).toBe(true);
   });
 });
 
@@ -236,20 +368,22 @@ describe('posisiImpulsKedua (T-416)', () => {
     expect(posisiImpulsKedua(jadwal('normal'), 145)).toBeNull();
   });
 
-  it('awal belah His (t=152 ms, u<0,4): masih satu bola (null)', () => {
-    expect(posisiImpulsKedua(jadwal('normal'), 152)).toBeNull();
+  it('belah cabang (t=152 ms): bola kedua di bb_l (swap T-422 — fase His sudah di jendela avExit–his)', () => {
+    const p = posisiImpulsKedua(jadwal('normal'), 152);
+    expect(p).not.toBeNull();
+    expect(p?.jalurId).toBe('bb_l');
   });
 
-  it('belah cabang (t=155 ms, u>=0,4): bola kedua di bb_r', () => {
+  it('belah cabang (t=155 ms): bola kedua di bb_l', () => {
     const p = posisiImpulsKedua(jadwal('normal'), 155);
     expect(p).not.toBeNull();
-    expect(p?.jalurId).toBe('bb_r');
+    expect(p?.jalurId).toBe('bb_l');
   });
 
-  it('Purkinje (t=200 ms): bola kedua di purkinje_r', () => {
+  it('tahan ujung cabang (t=200 ms, hold VENT_START+50): bola kedua di bb_l', () => {
     const p = posisiImpulsKedua(jadwal('normal'), 200);
     expect(p).not.toBeNull();
-    expect(p?.jalurId).toBe('purkinje_r');
+    expect(p?.jalurId).toBe('bb_l');
   });
 
   it('di luar detak (t=400 ms): null', () => {

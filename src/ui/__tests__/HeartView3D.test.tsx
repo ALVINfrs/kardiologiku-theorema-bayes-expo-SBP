@@ -628,6 +628,57 @@ describe('Bola impuls kedua (T-416)', () => {
   });
 });
 
+// T-422: paritas impuls mockup — swap bola cabang (utama BbR, kedua BbL)
+// + bola hilang setelah VENT_START+50 (fase Purkinje dihapus).
+describe('Impuls mockup parity (T-422)', () => {
+  async function render422(waktuDetik: number): Promise<void> {
+    mockMuat(DATA_PALSU);
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => waktuDetik}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+  }
+
+  it('t=155 ms: bola utama di bb_r (kiri visual), bola kedua di bb_l (kanan visual)', async () => {
+    await render422(0.155);
+    const utama = await screen.findByTestId('impuls-emas-3d');
+    const kedua = await screen.findByTestId('impuls-emas-kedua-3d');
+    expect(utama.props.visible).toBe(true);
+    expect(kedua.props.visible).toBe(true);
+    // bb_r ke x negatif, bb_l ke x positif (JALUR heartGeometry).
+    expect(utama.props.position[0]).toBeLessThan(0);
+    expect(kedua.props.position[0]).toBeGreaterThan(0);
+    // Posisi persis = ujung segmen yang dilewati (u=0,5 → titik tengah).
+    expect(utama.props.position).toEqual([-0.16, -0.45, 0.12]);
+    expect(kedua.props.position).toEqual([0.08, -0.5, 0.02]);
+  });
+
+  it('t=200 ms (hold VENT_START+50): kedua bola tampil di ujung cabang', async () => {
+    await render422(0.2);
+    const utama = await screen.findByTestId('impuls-emas-3d');
+    const kedua = await screen.findByTestId('impuls-emas-kedua-3d');
+    expect(utama.props.visible).toBe(true);
+    expect(kedua.props.visible).toBe(true);
+    expect(utama.props.position).toEqual([-0.3, -0.85, 0.2]);
+    expect(kedua.props.position).toEqual([0.4, -1, -0.02]);
+  });
+
+  it('t=250 ms (setelah VENT_START+50): kedua bola + halo hilang', async () => {
+    await render422(0.25);
+    const utama = await screen.findByTestId('impuls-emas-3d');
+    const kedua = await screen.findByTestId('impuls-emas-kedua-3d');
+    const halo = await screen.findByTestId('halo-impuls-3d');
+    expect(utama.props.visible).toBe(false);
+    expect(kedua.props.visible).toBe(false);
+    expect(halo.props.visible).toBe(false);
+  });
+});
+
 // T-418: status memuat terlihat + banner gagal jelas (bukan spinner
 // tanpa teks / satu baris kecil).
 describe('Loading + fallback jelas (T-418)', () => {

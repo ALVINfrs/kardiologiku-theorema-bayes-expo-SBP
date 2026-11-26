@@ -75,31 +75,112 @@ export function detakKini(schedule: BeatSchedule, tMs: number): { mulaiMs: numbe
 // ventrikel VENT_START..VENT_END.
 // T-411: fase impuls untuk readout — dari jalurId posisiImpuls.
 // null = di luar detak (impuls tidak terlihat).
-export function faseDariJalur(jalurId: string | null): string {
-  switch (jalurId) {
-    case 'internodal':
-      return 'Nodus SA';
-    case 'bundle_his':
-      return 'Berkas His';
-    case 'bb_l':
-    case 'bb_r':
-      return 'Cabang berkas';
-    case 'purkinje_l':
-    case 'purkinje_r':
-      return 'Serabut Purkinje';
-    case 'accessory_kent':
-      return 'Jalur Kent';
-    case 'loop_avrt':
-      return 'Sirkuit AVRT';
-    case 'loop_af':
-      return 'Fibrilasi atrium';
-    case 'loop_flutter':
-      return 'Sirkuit flutter';
-    case 'fokus_ektopik':
-      return 'Fokus ektopik';
-    default:
-      return '—';
+// T-422: kedip bola AV detak terblokir ala mockup
+// (impBall.visible = sin(simTime*18) > -0.3; simTime dalam detik).
+export function kedipTerblokir(tMs: number): boolean {
+  return Math.sin((tMs / 1000) * 18) > -0.3;
+}
+
+// T-422: teks fase DESKRIPTIF ala mockup phaseTxt (bukan label pendek
+// per jalurId) — mengikuti fase BOLA, bukan glow. Dipakai readout
+// "Fase impuls" PemutarSimulasi. 'Nodus SA menembak' tak punya jendela
+// sendiri di app (SA hold tak diimplementasikan — (d) audit T-422);
+// tembakan SA disampaikan nodus menyala (1,55) + bola muncul di SA.
+export function teksFaseImpuls(schedule: BeatSchedule, tMs: number): string {
+  // AF: bola di AV bila detak ventrikel jalan, else atrium bergetar.
+  if (schedule.iramaId === 'fibrilasi_atrium') {
+    return jendelaVentrikel(schedule, tMs)
+      ? 'AV meneruskan tak beraturan → ventrikel'
+      : 'Atrium bergetar (banyak wavelet)';
   }
+  // Flutter: bola di AV bila detak ventrikel jalan, else sirkuit.
+  if (schedule.iramaId === 'atrial_flutter') {
+    return jendelaVentrikel(schedule, tMs)
+      ? 'Ventrikel (konduksi 2:1)'
+      : 'Sirkuit flutter berputar di atrium (300/menit)';
+  }
+  const detak = kelompokDetak(schedule);
+  let kini: DetakJadwal | undefined;
+  for (let i = 0; i < detak.length; i++) {
+    const d = detak[i];
+    const berikutMs = detak[i + 1]?.awal.tMs ?? schedule.durasiMs;
+    if (tMs >= d.awal.tMs && tMs < berikutMs) {
+      kini = d;
+      break;
+    }
+  }
+  if (!kini) return '—';
+  const avEnter = waktuDetak(kini, 'AV_ENTER');
+  const avExit = waktuDetak(kini, 'AV_EXIT');
+  const ventStart = waktuDetak(kini, 'VENT_START');
+  const ventEnd = waktuDetak(kini, 'VENT_END');
+  const blocked = waktuDetak(kini, 'BLOCKED');
+  const accessoryStart = waktuDetak(kini, 'ACCESSORY_START');
+  const accessoryEnd = waktuDetak(kini, 'ACCESSORY_END');
+  const retro = waktuDetak(kini, 'RETRO_ATRIA');
+  // Detak ektopik (PVC/VT): fokus menembak lalu repolarisasi dari fokus.
+  if (kini.awal.kind === 'ECTOPIC_FIRE') {
+    if (ventStart !== undefined && tMs < ventStart + 400) {
+      return 'Fokus ektopik ventrikel menembak (QRS lebar)';
+    }
+    return 'Repolarisasi dari fokus ektopik';
+  }
+  // WPW: jendela aksesori → teks Kent (pre-eksitasi = cerita WPW).
+  if (
+    schedule.iramaId === 'wpw' &&
+    accessoryStart !== undefined &&
+    accessoryEnd !== undefined &&
+    tMs >= accessoryStart &&
+    tMs <= accessoryEnd
+  ) {
+    return 'AV tertahan — Kent sudah sampai duluan';
+  }
+  // AVRT: jendela retro → teks loop; sesudahnya atrium teraktivasi lagi.
+  if (retro !== undefined && ventEnd !== undefined && tMs > ventEnd && tMs <= retro) {
+    return 'Loop AVRT: impuls naik lewat Kent ke atrium';
+  }
+  if (retro !== undefined && tMs > retro) {
+    return 'Atrium terdepolarisasi (gelombang P)';
+  }
+  // Detak terblokir: dari AV_ENTER sampai detak berikut → TERBLOKIR.
+  if (blocked !== undefined && avEnter !== undefined && tMs >= avEnter) {
+    return 'Impuls TERBLOKIR di nodus AV — tanpa QRS';
+  }
+  if (avEnter !== undefined && tMs < avEnter) {
+    return blocked !== undefined
+      ? 'Atrium (gelombang P)'
+      : 'Atrium terdepolarisasi (gelombang P)';
+  }
+  if (avExit !== undefined && tMs < avExit) {
+    return 'Nodus AV menahan impuls (interval PR)';
+  }
+  if (ventStart !== undefined && tMs <= ventStart + 50) {
+    return 'Berkas His → cabang berkas → Purkinje';
+  }
+  if (ventEnd !== undefined && tMs <= ventEnd) {
+    return 'Ventrikel terdepolarisasi (QRS)';
+  }
+  return 'Repolarisasi ventrikel (gelombang T)';
+}
+
+// T-422: gV ala mockup — detak ventrikel sedang jalan (jendela
+// VENT_START–VENT_END detak kini). Dipakai teks + bola AF/flutter.
+function jendelaVentrikel(schedule: BeatSchedule, tMs: number): boolean {
+  const detak = kelompokDetak(schedule);
+  for (let i = 0; i < detak.length; i++) {
+    const d = detak[i];
+    const berikutMs = detak[i + 1]?.awal.tMs ?? schedule.durasiMs;
+    if (tMs < d.awal.tMs || tMs >= berikutMs) continue;
+    const ventStart = waktuDetak(d, 'VENT_START');
+    const ventEnd = waktuDetak(d, 'VENT_END');
+    return (
+      ventStart !== undefined &&
+      ventEnd !== undefined &&
+      tMs >= ventStart &&
+      tMs <= ventEnd
+    );
+  }
+  return false;
 }
 
 export function bagianAktif(
@@ -258,8 +339,7 @@ function posisiFlutter(schedule: BeatSchedule, tMs: number): PosisiImpuls {
   return posisi(titikLoopFlutter(fase), 'loop_flutter');
 }
 
-// Fibrilasi: titik acak ber-seed di atrium (E.3), umur wavelet 0,25 dtk.
-const UMUR_WAVELET_MS = 250;
+// Fibrilasi: titik acak ber-seed di atrium (E.3).
 function titikAcakAtrium(seed: number, tWaveMs: number): Titik3 {
   const rng = mulberry32((seed ^ Math.round(tWaveMs)) >>> 0);
   const bagian: BagianJantung = rng() < 0.5 ? 'atrium_r' : 'atrium_l';
@@ -287,26 +367,18 @@ export function posisiWaveletAf(schedule: BeatSchedule): Titik3[] {
   return [0, 1, 2].map((k) => titikAcakAtrium(schedule.seed, k * 100));
 }
 
-function posisiAf(schedule: BeatSchedule, tMs: number): PosisiImpuls | null {
-  let terakhir: BeatEvent | undefined;
-  for (const e of schedule.events) {
-    if (e.kind === 'FIB_WAVELET' && e.tMs <= tMs) {
-      if (terakhir === undefined || e.tMs > terakhir.tMs) terakhir = e;
-    }
-  }
-  if (!terakhir || tMs - terakhir.tMs > UMUR_WAVELET_MS) return null;
-  return posisi(titikAcakAtrium(schedule.seed, terakhir.tMs), 'loop_af');
-}
-
 function posisiDalamDetak(
   d: DetakJadwal,
   tMs: number,
   berikutMs: number,
 ): PosisiImpuls | null {
   // Detak ektopik (PVC/VT): impuls muncul di fokus, tanpa aktivasi atrium.
+  // T-422 (mockup): bola di fokus selama s < sR+0,15 → tMs < VENT_START+150.
   if (d.awal.kind === 'ECTOPIC_FIRE') {
+    const ventStart = waktuDetak(d, 'VENT_START');
     const ventEnd = waktuDetak(d, 'VENT_END');
-    if (ventEnd !== undefined && tMs <= ventEnd) {
+    const batas = ventStart !== undefined ? ventStart + 150 : ventEnd;
+    if (batas !== undefined && tMs < batas) {
       return posisi(FOKUS_EKTOPIK, 'fokus_ektopik');
     }
     return null;
@@ -326,7 +398,8 @@ function posisiDalamDetak(
   // Detak terblokir: impuls berhenti di nodus AV, lalu memudar.
   if (blocked !== undefined) {
     if (avEnter !== undefined && tMs >= avEnter && tMs <= blocked) {
-      return posisi(NODE_AV, 'internodal');
+      // T-422: bola AV berkedip ala mockup (sin(t*18) > -0,3).
+      return kedipTerblokir(tMs) ? posisi(NODE_AV, 'internodal') : null;
     }
     if (avEnter === undefined || tMs < avEnter) {
       return posisiInternodal(tMs, sa, avEnter);
@@ -359,20 +432,20 @@ function posisiDalamDetak(
       'bundle_his',
     );
   }
-  // His → VENT_START: impuls terbelah ke bb; penanda mengikuti bb_l.
+  // His → VENT_START: impuls terbelah ke bb; penanda mengikuti bb_r
+  // (mockup: bola UTAMA BbR — swap T-422; fase His u<0,4 mockup sudah
+  // tercakup jendela avExit–his di atas).
   if (his !== undefined && ventStart !== undefined && tMs <= ventStart) {
     return posisi(
-      sepanjang(jalur('bb_l'), (tMs - his) / (ventStart - his)),
-      'bb_l',
+      sepanjang(jalur('bb_r'), (tMs - his) / (ventStart - his)),
+      'bb_r',
     );
   }
-  // VENT_START → VENT_END: cabang Purkinje (cabang pertama, kiri).
-  if (ventStart !== undefined && ventEnd !== undefined && tMs > ventStart && tMs <= ventEnd) {
-    const purk = jalur('purkinje_l');
-    return posisi(
-      sepanjang([purk[0], purk[1]], (tMs - ventStart) / (ventEnd - ventStart)),
-      'purkinje_l',
-    );
+  // T-422: bola menahan di ujung cabang sampai VENT_START+50, lalu hilang
+  // (fase Purkinje dihapus — aktivasi ventrikel dibawa glow ruang).
+  if (ventStart !== undefined && tMs > ventStart && tMs <= ventStart + 50) {
+    const bbR = jalur('bb_r');
+    return posisi(bbR[bbR.length - 1], 'bb_r');
   }
   // AVRT: Kent arah balik (VENT_END → RETRO_ATRIA), lalu masuk lagi lewat AV.
   if (retro !== undefined && ventEnd !== undefined && tMs > ventEnd && tMs <= retro) {
@@ -392,13 +465,16 @@ function posisiDalamDetak(
 }
 
 export function posisiImpuls(schedule: BeatSchedule, tMs: number): PosisiImpuls | null {
+  // T-422 (mockup): AF/flutter — bola di AV bila detak ventrikel jalan
+  // (gV>0); flutter else di loop; AF else hilang (fibrilasi divisualkan
+  // lewat dot wavelet posisiWaveletAf, bukan bola).
   if (schedule.iramaId === 'atrial_flutter') {
+    if (jendelaVentrikel(schedule, tMs)) return posisi(NODE_AV, 'internodal');
     return posisiFlutter(schedule, tMs);
   }
   if (schedule.iramaId === 'fibrilasi_atrium') {
-    const w = posisiAf(schedule, tMs);
-    if (w) return w;
-    // Di luar umur wavelet: jatuh ke fase detak (konduksi ventrikel nyata).
+    if (jendelaVentrikel(schedule, tMs)) return posisi(NODE_AV, 'internodal');
+    return null;
   }
   const detak = kelompokDetak(schedule);
   for (let i = 0; i < detak.length; i++) {
@@ -412,9 +488,9 @@ export function posisiImpuls(schedule: BeatSchedule, tMs: number): PosisiImpuls 
 
 // T-416: bola impuls KEDUA (impBall2 mockup) — jalur sekunder yang
 // berjalan BERSAMAAN dengan bola utama: bachmann saat sebar atrium
-// (paralel internodal), bb_r saat belah cabang (paralel bb_l), purkinje_r
-// saat Purkinje (paralel purkinje_l). Di fase lain (tahan AV, His
-// tunggal, detak khusus) hanya satu bola → null. Urutan fase mengikuti
+// (paralel internodal), bb_l saat belah cabang (paralel bb_r — swap
+// T-422: mockup bola KEDUA BbL). Di fase lain (tahan AV, His tunggal,
+// detak khusus) hanya satu bola → null. Urutan fase mengikuti
 // posisiDalamDetak supaya keduanya tidak pernah berlawanan fase.
 export function posisiImpulsKedua(schedule: BeatSchedule, tMs: number): PosisiImpuls | null {
   if (schedule.iramaId === 'atrial_flutter' || schedule.iramaId === 'fibrilasi_atrium') {
@@ -432,7 +508,6 @@ export function posisiImpulsKedua(schedule: BeatSchedule, tMs: number): PosisiIm
     const avExit = waktuDetak(d, 'AV_EXIT');
     const his = waktuDetak(d, 'HIS');
     const ventStart = waktuDetak(d, 'VENT_START');
-    const ventEnd = waktuDetak(d, 'VENT_END');
     // Sebar atrium: bachmann (paralel internodal bola utama).
     if (avEnter !== undefined && tMs < avEnter) {
       return posisi(
@@ -444,21 +519,15 @@ export function posisiImpulsKedua(schedule: BeatSchedule, tMs: number): PosisiIm
     if (avEnter !== undefined && avExit !== undefined && tMs < avExit) return null;
     // His tunggal: satu bola (di berkas His).
     if (avExit !== undefined && his !== undefined && tMs < his) return null;
-    // His → VENT_START: belah cabang — 40% pertama His tunggal, 60%
-    // sisanya bola utama bb_l + bola kedua bb_r (cermin mockup: u<0,4
-    // pHis saja, lalu pBbR + pBbL).
+    // His → VENT_START: belah cabang — bola kedua BbL, SELURUH jendela
+    // (fase His u<0,4 mockup sudah di jendela avExit–his).
     if (his !== undefined && ventStart !== undefined && tMs <= ventStart) {
-      const u = (tMs - his) / (ventStart - his);
-      if (u < 0.4) return null;
-      return posisi(sepanjang(jalur('bb_r'), (u - 0.4) / 0.6), 'bb_r');
+      return posisi(sepanjang(jalur('bb_l'), (tMs - his) / (ventStart - his)), 'bb_l');
     }
-    // VENT_START → VENT_END: Purkinje kanan (paralel purkinje_l).
-    if (ventStart !== undefined && ventEnd !== undefined && tMs > ventStart && tMs <= ventEnd) {
-      const purk = jalur('purkinje_r');
-      return posisi(
-        sepanjang([purk[0], purk[1]], (tMs - ventStart) / (ventEnd - ventStart)),
-        'purkinje_r',
-      );
+    // T-422: hold di ujung cabang sampai VENT_START+50 (seperti bola utama).
+    if (ventStart !== undefined && tMs > ventStart && tMs <= ventStart + 50) {
+      const bbL = jalur('bb_l');
+      return posisi(bbL[bbL.length - 1], 'bb_l');
     }
     return null;
   }

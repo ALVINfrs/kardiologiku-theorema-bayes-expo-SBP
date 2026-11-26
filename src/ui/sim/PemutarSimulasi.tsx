@@ -10,7 +10,7 @@ import { ChevronDown } from 'lucide-react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { KB } from '../../knowledge/seed';
 import { buatJadwal, type BeatKind, type BeatSchedule } from '../../sim/beatSchedule';
-import { faseDariJalur, posisiImpuls } from '../../sim/konduksi';
+import { teksFaseImpuls } from '../../sim/konduksi';
 import { iramaDariId, modeDariIrama } from '../../sim/rhythms';
 import { infoDariIdBagian, type ModeTampilan } from '../../content/infoBagian';
 import { CIRI_IRAMA } from '../../content/ciriIrama';
@@ -236,9 +236,7 @@ export function PemutarSimulasi({
   // T-411: fase impuls readout — diperbarui di interval jam, paling cepat
   // tiap 500 ms (bukan per frame). Didefinisikan sebelum effect jam.
   const terakhirFaseRef = useRef(0);
-  const [faseKini, setFaseKini] = useState(() =>
-    faseDariJalur(posisiImpuls(jadwal, 0)?.jalurId ?? null),
-  );
+  const [faseKini, setFaseKini] = useState(() => teksFaseImpuls(jadwal, 0));
 
   const [tampilkanJalur, setTampilkanJalur] = useState(true);
   const [tampilkanPembuluh, setTampilkanPembuluh] = useState(true);
@@ -318,7 +316,7 @@ export function PemutarSimulasi({
       // pertama loop selalu diperbarui (jam mulai dari 0 / putaran ulang).
       if (baru < 500 || baru - terakhirFaseRef.current >= 500) {
         terakhirFaseRef.current = baru;
-        setFaseKini(faseDariJalur(posisiImpuls(jadwal, baru)?.jalurId ?? null));
+        setFaseKini(teksFaseImpuls(jadwal, baru));
       }
       waktu.value = baru;
     }, INTERVAL_MS);
@@ -332,9 +330,7 @@ export function PemutarSimulasi({
   const infoBagian = bagianDipilih ? infoDariIdBagian(bagianDipilih) : undefined;
   // Saat jeda, fase dihitung langsung dari jam (bukan state) — akurat
   // setelah ganti irama / lompat detak tanpa render interval.
-  const faseTampil = berjalan
-    ? faseKini
-    : faseDariJalur(posisiImpuls(jadwal, getTime() * 1000)?.jalurId ?? null);
+  const faseTampil = berjalan ? faseKini : teksFaseImpuls(jadwal, getTime() * 1000);
 
   const ubahLabel = (kunci: keyof LabelStrip) => (): void => {
     setLabel((s) => ({ ...s, [kunci]: !s[kunci] }));

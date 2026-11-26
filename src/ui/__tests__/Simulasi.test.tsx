@@ -172,13 +172,16 @@ describe('Paritas mockup (T-411)', () => {
     usePengaturanGerak.setState({ manual: null, tampilan3d: true });
   });
 
-  it('readouts FA: Denyut 110 bpm, PR —, QRS 90 ms, QTc 400 ms, Fase Nodus SA', async () => {
+  it('readouts FA: Denyut 110 bpm, PR —, QRS 90 ms, QTc 400 ms, Fase Atrium bergetar', async () => {
     await render(<PemutarSimulasi />);
     expect((await screen.findByTestId('bacaan-denyut')).props.children).toBe('110 bpm');
     expect((await screen.findByTestId('bacaan-pr')).props.children).toBe('—');
     expect((await screen.findByTestId('bacaan-qrs')).props.children).toBe('90 ms');
     expect((await screen.findByTestId('bacaan-qtc')).props.children).toBe('400 ms');
-    expect((await screen.findByTestId('bacaan-fase')).props.children).toBe('Nodus SA');
+    // T-422: teks fase deskriptif — FA di t=0 (di luar gV) = atrium bergetar.
+    expect((await screen.findByTestId('bacaan-fase')).props.children).toBe(
+      'Atrium bergetar (banyak wavelet)',
+    );
   });
 
   it('tap badge + legenda warna ada', async () => {
@@ -278,9 +281,13 @@ describe('Haptic + reduceMotion (T-408)', () => {
   });
 
   it('reduceMotion: impuls awal statis di posisi SA', async () => {
+    // T-422: pakai irama normal — FA di t=0 tak punya bola (di luar gV),
+    // jadi posisi SA hanya teramati pada irama sinus.
+    mockIrama.value = 'normal';
     usePengaturanGerak.setState({ manual: true });
     await render(<PemutarSimulasi />);
-    const s = buatJadwal(iramaDariId('fibrilasi_atrium'), 30000, 1);
+    // T-422: jadwal normal (FA di t=0 tak punya bola — di luar gV).
+    const s = buatJadwal(iramaDariId('normal'), 30000, 1);
     const p0 = posisiImpuls(s, 0);
     expect(p0).not.toBeNull();
     expect(p0?.jalurId).toBe('internodal');
