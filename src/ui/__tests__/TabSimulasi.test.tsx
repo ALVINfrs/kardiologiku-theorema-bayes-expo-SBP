@@ -5,7 +5,14 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { KB } from '../../knowledge/seed';
 import { CIRI_IRAMA } from '../../content/ciriIrama';
-import { SIMULASI_PILIH_IRAMA } from '../../content/strings';
+import {
+  SIMULASI_KONDUKSI,
+  SIMULASI_MODE_KATUP_JELAS,
+  SIMULASI_MODE_KONDUKSI_JELAS,
+  SIMULASI_MODE_REALISTIS_JELAS,
+  SIMULASI_PILIH_IRAMA,
+  SIMULASI_POTONGAN,
+} from '../../content/strings';
 import { usePengaturanGerak } from '../../store/pengaturan';
 import { useSimulasi } from '../../store/simulasi';
 import * as MuatGlb from '../sim/muatGlb';
@@ -122,5 +129,41 @@ describe('Tab Simulasi 3D-first (T-412)', () => {
     await waitFor(() =>
       expect(screen.queryByTestId('pemilih-irama-opsi-normal')).toBeNull(),
     );
+  });
+});
+
+// T-417: mode tampilan eksklusif ala mockup (default Realistis) +
+// keterangan fungsi mode aktif.
+describe('Mode tampilan (T-417)', () => {
+  beforeEach(() => {
+    useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
+    usePengaturanGerak.setState({ manual: null, tampilan3d: true });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
+  });
+
+  it('default Realistis: caption realistis tampil, jalur dalam tidak ada, opacity bilik 1', async () => {
+    await render(<TabSimulasi />);
+    expect(await screen.findByText(SIMULASI_MODE_REALISTIS_JELAS)).toBeTruthy();
+    expect(screen.queryByTestId('jalur-internodal')).toBeNull();
+    const bilik = await screen.findByTestId('mesh-ventricle_l');
+    expect(bilik.props.material.opacity).toBe(1);
+  });
+
+  it('tap Konduksi → jalur dalam tampil + opacity bilik 0,22 + caption konduksi', async () => {
+    await render(<TabSimulasi />);
+    fireEvent.press(screen.getByText(SIMULASI_KONDUKSI));
+    expect(await screen.findByTestId('jalur-internodal')).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_MODE_KONDUKSI_JELAS)).toBeTruthy();
+    const bilik = await screen.findByTestId('mesh-ventricle_l');
+    expect(bilik.props.material.opacity).toBe(0.22);
+  });
+
+  it('tap Katup & dinding → katup-mitral tampil + opacity bilik 0,13 + caption katup', async () => {
+    await render(<TabSimulasi />);
+    fireEvent.press(screen.getByText(SIMULASI_POTONGAN));
+    expect(await screen.findByTestId('katup-mitral')).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_MODE_KATUP_JELAS)).toBeTruthy();
+    const bilik = await screen.findByTestId('mesh-ventricle_l');
+    expect(bilik.props.material.opacity).toBe(0.13);
   });
 });

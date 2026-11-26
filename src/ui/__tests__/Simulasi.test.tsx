@@ -273,7 +273,10 @@ describe('Haptic + reduceMotion (T-408)', () => {
     const p0 = posisiImpuls(s, 0);
     expect(p0).not.toBeNull();
     expect(p0?.jalurId).toBe('internodal');
-    const mesh = await screen.findByTestId('impuls-3d');
+    // T-417: default Realistis menyembunyikan bola dalam (`impuls-3d`,
+    // condGroup hanya di Konduksi) — bola emas adalah impuls yang
+    // terlihat di semua mode, posisinya sama (impulsAwal).
+    const mesh = await screen.findByTestId('impuls-emas-3d');
     expect(mesh.props.position).toEqual(p0 ? [p0.x, p0.y, p0.z] : [0, 0, 0]);
   });
 

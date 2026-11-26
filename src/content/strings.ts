@@ -22,6 +22,12 @@ export const SIMULASI_JALUR = 'Jalur listrik';
 export const SIMULASI_POTONGAN = 'Katup & dinding';
 export const SIMULASI_REALISTIS = 'Realistis';
 export const SIMULASI_KONDUKSI = 'Konduksi';
+export const SIMULASI_MODE_REALISTIS_JELAS =
+  'Jantung utuh seperti aslinya — bentuk ruang dan pembuluh terlihat.';
+export const SIMULASI_MODE_KONDUKSI_JELAS =
+  'Dinding jantung tembus pandang supaya jalur listrik SA → AV → His → Purkinje terlihat.';
+export const SIMULASI_MODE_KATUP_JELAS =
+  'Potongan jantung memperlihatkan katup, septum, dan otot papilaris di dalamnya.';
 export const SIMULASI_ZOOM_MASUK = 'Perbesar';
 export const SIMULASI_ZOOM_KELUAR = 'Perkecil';
 export const SIMULASI_MEMUAT = 'Memuat jantung 3D…';

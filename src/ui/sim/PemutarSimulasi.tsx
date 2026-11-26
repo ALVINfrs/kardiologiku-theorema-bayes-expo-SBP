@@ -43,6 +43,9 @@ import {
   SIMULASI_LEGENDA_OTOT,
   SIMULASI_LEGENDA_PILIH,
   SIMULASI_LEGENDA_VEN,
+  SIMULASI_MODE_KATUP_JELAS,
+  SIMULASI_MODE_KONDUKSI_JELAS,
+  SIMULASI_MODE_REALISTIS_JELAS,
   SIMULASI_NOTE,
   SIMULASI_PEMBULUH,
   SIMULASI_PILIH_IRAMA,
@@ -99,6 +102,14 @@ function ventTerlewati(schedule: BeatSchedule, lama: number, baru: number): bool
         (baru < lama && (e.tMs > lama || e.tMs <= baru))),
   );
 }
+
+// T-417: keterangan fungsi tiap mode tampilan (dari perilaku setView
+// mockup — bukan klaim klinis).
+const KETERANGAN_MODE: Record<'realistis' | 'konduksi' | 'katup', string> = {
+  realistis: SIMULASI_MODE_REALISTIS_JELAS,
+  konduksi: SIMULASI_MODE_KONDUKSI_JELAS,
+  katup: SIMULASI_MODE_KATUP_JELAS,
+};
 
 export function PemutarSimulasi({
   iramaId,
@@ -157,9 +168,16 @@ export function PemutarSimulasi({
 
   const [tampilkanJalur, setTampilkanJalur] = useState(true);
   const [tampilkanPembuluh, setTampilkanPembuluh] = useState(true);
-  const [potongan, setPotongan] = useState(false);
+  // T-417: satu mode tampilan eksklusif ala mockup (btnViewReal/Cond/Valve
+  // + setView tunggal) — default Realistis (mockup setView('realistis')).
+  // tembusPandang/potongan diturunkan dari mode dan diteruskan ke
+  // HeartView seperti sebelumnya (props HeartView tidak berubah).
+  const [modeTampilan, setModeTampilan] = useState<'realistis' | 'konduksi' | 'katup'>(
+    'realistis',
+  );
+  const tembusPandang = modeTampilan === 'konduksi';
+  const potongan = modeTampilan === 'katup';
   const [ikutiImpuls, setIkutiImpuls] = useState(false);
-  const [tembusPandang, setTembusPandang] = useState(true);
   const [label, setLabel] = useState<LabelStrip>({ p: false, qrs: false, t: false, pr: false, qt: false });
   const [caliper, setCaliper] = useState(false);
   const [resetSignal, setResetSignal] = useState(0);
@@ -395,11 +413,27 @@ export function PemutarSimulasi({
               aktif={tampilkanPembuluh}
               onPress={() => setTampilkanPembuluh(!tampilkanPembuluh)}
             />
-            <Chip label={SIMULASI_POTONGAN} aktif={potongan} onPress={() => setPotongan(!potongan)} />
+            <Chip
+              label={SIMULASI_POTONGAN}
+              aktif={modeTampilan === 'katup'}
+              onPress={() => setModeTampilan('katup')}
+            />
             <Chip label={SIMULASI_IKUTI_IMPULS} aktif={ikutiImpuls} onPress={() => setIkutiImpuls(!ikutiImpuls)} />
-            <Chip label={SIMULASI_REALISTIS} aktif={!tembusPandang} onPress={() => setTembusPandang(false)} />
-            <Chip label={SIMULASI_KONDUKSI} aktif={tembusPandang} onPress={() => setTembusPandang(true)} />
+            <Chip
+              label={SIMULASI_REALISTIS}
+              aktif={modeTampilan === 'realistis'}
+              onPress={() => setModeTampilan('realistis')}
+            />
+            <Chip
+              label={SIMULASI_KONDUKSI}
+              aktif={modeTampilan === 'konduksi'}
+              onPress={() => setModeTampilan('konduksi')}
+            />
           </View>
+          {/* T-417: keterangan fungsi mode aktif (Alvin: "fungsinya apa"). */}
+          <Text className="mt-2 font-sans text-[13px] leading-[18px] text-ink-muted">
+            {KETERANGAN_MODE[modeTampilan]}
+          </Text>
         </View>
       </Card>
 
