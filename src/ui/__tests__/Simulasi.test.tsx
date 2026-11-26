@@ -1,6 +1,7 @@
 // T-406: layar Simulasi — daftar 12 irama + pemutar sinkron (§12.6).
 // Jest + RNTL. R3F di-mock (Canvas → View); GLB lewat useMuatGlb yang di-spyOn.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { KB } from '../../knowledge/seed';
 import { buatJadwal } from '../../sim/beatSchedule';
@@ -398,6 +399,37 @@ describe('Penjelasan bagian super edukatif (T-425)', () => {
     fireEvent.press(screen.getByTestId('label-pahatan-aorta'));
     expect(await screen.findByText(INFO_BAGIAN.aorta.nama)).toBeTruthy();
     expect(await screen.findByText(INFO_BAGIAN.aorta.ringkas)).toBeTruthy();
+  });
+});
+
+describe('Ketuk label terlihat hasilnya + strip mentok tepi (T-427)', () => {
+  beforeEach(() => {
+    mockIrama.value = 'normal';
+    useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false, progres: 0, fase: 'jantung' });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('ketuk label → kartu detail berkedip emas (terlihat, bukan diam-diam)', async () => {
+    await render(<PemutarSimulasi />);
+    fireEvent.press(await screen.findByTestId('label-jalur-nodus-av'));
+    await waitFor(() =>
+      expect(screen.getByTestId('detail-bagian').props.style).toMatchObject({
+        borderWidth: 2,
+        borderColor: warnaSimulasi.jalurAktif,
+      }),
+    );
+    expect(await screen.findByText(INFO_BAGIAN.nodus_av.nama)).toBeTruthy();
+  });
+
+  it('strip EKG selebar layar + pembungkus margin negatif', async () => {
+    await render(<PemutarSimulasi />);
+    const kertas = await screen.findByTestId('ekg-strip-simulasi-kertas');
+    expect(kertas.props.style.width).toBe(Dimensions.get('window').width);
+    expect(screen.getByTestId('strip-penuh').props.style.marginHorizontal).toBe(-16);
   });
 });
 

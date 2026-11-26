@@ -897,3 +897,43 @@ describe('Jantung kelihatan di panggung gelap (T-426)', () => {
     expect(latar.props.args).toEqual(['#4A2A30']);
   });
 });
+
+describe('Label anti-tabrakan + garis penunjuk (T-427)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  async function renderLabel() {
+    mockMuat(DATA_PALSU);
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel
+        tampilkanJalur
+        tembusPandang
+        onPilihBagian={() => {}}
+      />,
+    );
+  }
+
+  it('chip label di posisi px (bukan persen) — hasil tataLabel', async () => {
+    await renderLabel();
+    const chip = await screen.findByTestId('label-jalur-nodus-av');
+    expect(typeof chip.props.style.left).toBe('number');
+    expect(typeof chip.props.style.top).toBe('number');
+  });
+
+  it('garis penunjuk tampil untuk label yang tergeser', async () => {
+    await renderLabel();
+    // Nodus SA/AV, Cabang berkas, Serabut Purkinje terdorong > 22 px
+    // dari jangkarnya (PATH_OFF + menjauhi pusat) — masing-masing punya
+    // garis penunjuk; Berkas His hampir tidak bergeser (tanpa garis).
+    for (const id of ['nodus-sa', 'nodus-av', 'cabang-berkas', 'serabut-purkinje']) {
+      expect(await screen.findByTestId(`garis-${id}`)).toBeTruthy();
+    }
+    expect(screen.queryByTestId('garis-berkas-his')).toBeNull();
+  });
+});
+

@@ -67,9 +67,9 @@ describe('kamera (T-415)', () => {
     expect(sesudah2.y).toBeCloseTo(-0.15, 10);
   });
 
-  it('putarBaru: dijepit y ±1,0 dan x ±0,6 (mockup)', () => {
-    expect(putarBaru({ x: 0, y: 0.9 }, 50, 0).y).toBe(1);
-    expect(putarBaru({ x: 0, y: -0.9 }, -50, 0).y).toBe(-1);
+  it('putarBaru: dijepit y ±1,6 dan x ±0,6 (mockup; T-427: y 1,0 salah)', () => {
+    expect(putarBaru({ x: 0, y: 1.5 }, 50, 0).y).toBe(1.6);
+    expect(putarBaru({ x: 0, y: -1.5 }, -50, 0).y).toBe(-1.6);
     expect(putarBaru({ x: 0.5, y: 0 }, 0, 30).x).toBe(0.6);
     expect(putarBaru({ x: -0.5, y: 0 }, 0, -30).x).toBe(-0.6);
   });

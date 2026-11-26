@@ -17,6 +17,8 @@ export const WARNA_LABEL_CHIP = {
   latar: 'rgba(24,12,16,0.78)',
   garis: 'rgba(255,233,228,0.30)',
   teks: '#FFE9E4',
+  // T-427: garis penunjuk label (mockup leaderSvg: rgba(255,224,190,.55)).
+  penunjuk: 'rgba(255,224,190,0.55)',
 } as const;
 
 export interface TokenWarna {

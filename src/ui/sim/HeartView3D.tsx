@@ -75,11 +75,24 @@ import { jarakCubit } from '../../sim/cubit';
 import {
   jepitZoom,
   KAMERA_RUMAH_Z,
+  PUTAR_X_BATAS,
   PUTAR_Y_AWAL,
+  PUTAR_Y_BATAS,
   putarBaru,
   zoomRasio,
   zoomTombol,
 } from '../../sim/kamera';
+import {
+  FAKTOR_KILAU,
+  halusLangkah,
+  inersiaLangkah,
+  KEKAKUAN_PUTAR_PER_DETIK,
+  mendekat,
+  mulaSeret,
+} from '../../sim/gerakanHalus';
+import { tataLabel } from '../../sim/tataLabel';
+import type { LabelTataMasuk } from '../../sim/tataLabel';
+import { Circle, G, Line, Svg } from 'react-native-svg';
 import { useTema } from '../useTema';
 import { WARNA_LABEL_CHIP, warnaSimulasi } from '../theme';
 import { useReduceMotion } from '../useReduceMotion';
@@ -249,6 +262,7 @@ function Adegan3D({
   ikutiImpuls,
   sorotan,
   putaran,
+  menyeret,
   onFpsRendah,
   onPilihBagian,
   berjalan = true,
@@ -259,6 +273,9 @@ function Adegan3D({
   sumber = 'glb',
 }: HeartView3DProps & {
   putaran: React.MutableRefObject<Putaran>;
+  // T-427: sedang diseret (PanResponder) — useFrame membedakan seretan
+  // aktif (catat kecepatan) dari lepas (luncur inersia).
+  menyeret: React.MutableRefObject<boolean>;
   // T-421: boleh null — Pahatan tidak butuh data GLB (render saat GLB
   // masih memuat / gagal).
   data: ReturnType<typeof useMuatGlb>['data'];
@@ -283,6 +300,13 @@ function Adegan3D({
   // onFpsRendah dipanggil sekali (penjaga mengunci 'rendah' sesudahnya).
   const penjagaFps = useRef(buatPenjagaFps());
   const sudahPanggilFps = useRef(false);
+  // T-427: putar halus + inersia (useFrame) + kilau merapat (mockup ×0,35).
+  const putaranHalusRef = useRef({ x: 0, y: PUTAR_Y_AWAL });
+  const kecPutarRef = useRef({ x: 0, y: 0 });
+  const targetTerakhirRef = useRef({ x: 0, y: PUTAR_Y_AWAL });
+  const kilauBilikRef = useRef<Partial<Record<BagianJantung, number>>>({});
+  const kilauPembuluhRef = useRef(0);
+  const kilauSimpulRef = useRef(0.1);
   // Kamera + material dimutasi di useFrame — react-hooks/immutability melarang
   // mutasi nilai hasil hook di sana, jadi cerminkan ke ref lewat effect
   // (ref memang wadah mutabel; grupRef/impulsRef sudah lolos dengan cara ini).
@@ -705,6 +729,7 @@ function Adegan3D({
     matPahatanPembuluhRef.current = matPahatanPembuluh;
   }, [camera, matBilik, matNode, matPembuluh, matPahatan, matPahatanPembuluh]);
 
+  // eslint-disable-next-line react-hooks/immutability -- T-427: useFrame menulis balik posisi luncuran inersia ke putaran (ref milik induk) supaya seretan berikutnya mulai dari posisi yang terlihat; ref tidak dipakai untuk render.
   useFrame((_, delta) => {
     const tMs = getTime() * 1000;
     // T-414: posisi impuls dihitung sekali — dipakai lookAt + ketiga bola.
@@ -712,8 +737,61 @@ function Adegan3D({
     const grup = grupRef.current;
     const kamera = kameraRef.current;
     if (grup) {
-      grup.rotation.y = putaran.current.y;
-      grup.rotation.x = putaran.current.x;
+      // T-427: putar halus + inersia. Target (putaran.current) ditulis
+      // PanResponder; grup mengejarnya dengan lerp eksponensial, dan
+      // saat lepas meluncur mengikuti kecepatan sisa yang diredam.
+      // Lompatan besar (reset kamera) langsung dijepret tanpa luncuran;
+      // reduceMotion ⇒ tanpa lerp/inersia (langsung ke target).
+      const dtMs = Math.min(100, delta * 1000);
+      const target = putaran.current;
+      const terakhir = targetTerakhirRef.current;
+      const lompat =
+        Math.abs(target.y - terakhir.y) > 0.5 ||
+        Math.abs(target.x - terakhir.x) > 0.5;
+      if (lompat) {
+        putaranHalusRef.current = { x: target.x, y: target.y };
+        kecPutarRef.current = { x: 0, y: 0 };
+      } else if (menyeret.current) {
+        // Seretan aktif: catat kecepatan dari gerak target antar frame.
+        if (dtMs > 0) {
+          kecPutarRef.current = {
+            x: (target.x - terakhir.x) / dtMs,
+            y: (target.y - terakhir.y) / dtMs,
+          };
+        }
+      } else if (kecPutarRef.current.x !== 0 || kecPutarRef.current.y !== 0) {
+        // Lepas: meluncur mengikuti kecepatan sisa — tulis balik ke
+        // target supaya reset/zoom membaca posisi luncuran yang benar.
+        const cx = inersiaLangkah(target.x, kecPutarRef.current.x, dtMs, PUTAR_X_BATAS);
+        const cy = inersiaLangkah(target.y, kecPutarRef.current.y, dtMs, PUTAR_Y_BATAS);
+        kecPutarRef.current = { x: cx.kec, y: cy.kec };
+        /* eslint-disable react-hooks/immutability -- T-427: tulis balik posisi luncuran ke target (ref milik induk); lihat komentar di useFrame. */
+        target.x = cx.target;
+        target.y = cy.target;
+        /* eslint-enable react-hooks/immutability */
+      }
+      targetTerakhirRef.current = { x: target.x, y: target.y };
+      if (reduceMotion) {
+        putaranHalusRef.current = { x: target.x, y: target.y };
+        kecPutarRef.current = { x: 0, y: 0 };
+      } else {
+        putaranHalusRef.current = {
+          x: halusLangkah(
+            putaranHalusRef.current.x,
+            target.x,
+            dtMs,
+            KEKAKUAN_PUTAR_PER_DETIK,
+          ),
+          y: halusLangkah(
+            putaranHalusRef.current.y,
+            target.y,
+            dtMs,
+            KEKAKUAN_PUTAR_PER_DETIK,
+          ),
+        };
+      }
+      grup.rotation.y = putaranHalusRef.current.y;
+      grup.rotation.x = putaranHalusRef.current.x;
       if (kamera) {
         if (ikutiImpuls) {
           // T-420: ikuti-impuls ala mockup (btnFollow) — mulai: snapshot
@@ -837,7 +915,14 @@ function Adegan3D({
             : aktif.ventrikel;
           // T-421: tanpa data GLB, matBilik kosong — jaga undefined.
           const bahan = matBilikKini[id];
-          if (bahan) bahan.emissiveIntensity = menyala ? 0.25 : 0;
+          if (bahan) {
+            // T-427: kilau merapat ke target ×0,35/frame (mockup) —
+            // sebelumnya nyala/mati biner sehingga detak terasa menjentak.
+            const kini = kilauBilikRef.current[id] ?? 0;
+            const baru = mendekat(kini, menyala ? 0.25 : 0, FAKTOR_KILAU);
+            kilauBilikRef.current[id] = baru;
+            bahan.emissiveIntensity = baru;
+          }
         }
       }
       // T-414: pembuluh ikut berdenyut (ala mockup: emissive mengikuti detak).
@@ -847,16 +932,31 @@ function Adegan3D({
           : matPembuluhRef.current;
       if (matPembuluhKini) {
         const nyalaPembuluh = aktif.ventrikel ? 0.25 : 0;
-        matPembuluhKini.art.emissiveIntensity = nyalaPembuluh;
-        matPembuluhKini.ven.emissiveIntensity = nyalaPembuluh;
-        matPembuluhKini.cor.emissiveIntensity = nyalaPembuluh;
+        // T-427: kilau pembuluh merapat seperti bilik (mockup ×0,35).
+        const kilauPembuluhBaru = mendekat(
+          kilauPembuluhRef.current,
+          nyalaPembuluh,
+          FAKTOR_KILAU,
+        );
+        kilauPembuluhRef.current = kilauPembuluhBaru;
+        matPembuluhKini.art.emissiveIntensity = kilauPembuluhBaru;
+        matPembuluhKini.ven.emissiveIntensity = kilauPembuluhBaru;
+        matPembuluhKini.cor.emissiveIntensity = kilauPembuluhBaru;
       }
       // Sorotan tur (T-410): nodus terkait tetap menyala.
       const targetSa = node.sa || sorotan === 'SA_FIRE' ? 1.0 : 0.1;
       const targetAv = node.av || sorotan === 'AV_ENTER' ? 1.0 : 0.1;
       const matNodeKini = matNodeRef.current;
-      if (matNodeKini)
-        matNodeKini.emissiveIntensity = Math.max(targetSa, targetAv);
+      if (matNodeKini) {
+        // T-427: kilau simpul merapat seperti bilik (mockup ×0,35).
+        const kilauSimpulBaru = mendekat(
+          kilauSimpulRef.current,
+          Math.max(targetSa, targetAv),
+          FAKTOR_KILAU,
+        );
+        kilauSimpulRef.current = kilauSimpulBaru;
+        matNodeKini.emissiveIntensity = kilauSimpulBaru;
+      }
     }
     // T-411: fps dijaga modul murni — delta demand saat jeda tidak lagi
     // menembak guard (akar masalah laporan Alvin 22:21 WIB).
@@ -1298,6 +1398,15 @@ export function HeartView3D({
     x: 0,
     z: KAMERA_RUMAH[2],
   });
+  // T-427: sedang diseret (PanResponder) — dibaca useFrame Adegan3D
+  // untuk membedakan seretan aktif dari luncuran inersia.
+  const menyeretRef = useRef(false);
+  // T-427: ukuran panggung terukur (default: layar 360 − padding 16×2,
+  // tinggi 320) — dipakai tata letak label + garis penunjuk.
+  const [ukuranPanggung, setUkuranPanggung] = useState({
+    lebar: 328,
+    tinggi: 320,
+  });
   // T-411: jarak cubit terakhir (null = belum ada cubit aktif).
   const jarakCubitTerakhir = useRef<number | null>(null);
   // T-415: dx/dy move sebelumnya — rotasi memakai DELTA inkremental
@@ -1325,12 +1434,13 @@ export function HeartView3D({
   const [panResponder] = useState(() =>
     PanResponder.create({
       onStartShouldSetPanResponder: () => false,
-      onMoveShouldSetPanResponder: (_, g) => {
-        const cubit = g.numberActiveTouches === 2;
-        const seret = Math.abs(g.dx) > 5 || Math.abs(g.dy) > 5;
-        return cubit || seret;
-      },
+      // T-427: ambang 12 px (mockup: ketuk = gerak < 12 px) — ambang 5 px
+      // lama mencuri ketuk yang jarinya sedikit bergeser, sehingga label
+      // terasa tidak bisa dipencet (laporan Alvin 26 Nov 12:34 WIB).
+      onMoveShouldSetPanResponder: (_, g) =>
+        mulaSeret(g.dx, g.dy, g.numberActiveTouches),
       onPanResponderGrant: () => {
+        menyeretRef.current = true;
         seretTerakhir.current = { dx: 0, dy: 0 };
       },
       onPanResponderMove: (evt, g) => {
@@ -1366,26 +1476,33 @@ export function HeartView3D({
         putaran.current.x = baru.x;
       },
       onPanResponderRelease: () => {
+        menyeretRef.current = false;
+        jarakCubitTerakhir.current = null;
+        seretTerakhir.current = { dx: 0, dy: 0 };
+      },
+      onPanResponderTerminate: () => {
+        menyeretRef.current = false;
         jarakCubitTerakhir.current = null;
         seretTerakhir.current = { dx: 0, dy: 0 };
       },
     }),
   );
 
-  // Label overlay: posisi persentase dari titik ternormalisasi.
-  // T-414: labelPos dipisah supaya label jalur (PATH_LABELS mockup) bisa
-  // memakai pemetaan yang sama tanpa melalui pusat mesh GLB.
-  const labelPos = (x: number, y: number): { left: string; top: string } => ({
-    left: `${Math.max(4, Math.min(96, ((x + 1.8) / 3.6) * 100))}%`,
-    top: `${Math.max(4, Math.min(96, ((2.2 - y) / 4) * 100))}%`,
+  // Label overlay: posisi persentase dari titik ternormalisasi (angka,
+  // bukan string — dipakai tataLabel untuk hitung px + garis penunjuk).
+  // T-414: dipisah supaya label jalur (PATH_LABELS mockup) bisa memakai
+  // pemetaan yang sama tanpa melalui pusat mesh GLB.
+  const labelPersen = (x: number, y: number): { x: number; y: number } => ({
+    x: Math.max(4, Math.min(96, ((x + 1.8) / 3.6) * 100)),
+    y: Math.max(4, Math.min(96, ((2.2 - y) / 4) * 100)),
   });
 
-  const labelAnchor = (pusat: Titik3): { left: string; top: string } => {
-    if (!data) return { left: '50%', top: '50%' };
+  const labelAnchor = (pusat: Titik3): { x: number; y: number } => {
+    if (!data) return { x: 50, y: 50 };
     const { skala, pusat: c } = data.jantung;
     const x = (pusat[0] - c[0]) * skala;
     const y = (pusat[1] - c[1]) * skala + 0.3;
-    return labelPos(x, y);
+    return labelPersen(x, y);
   };
 
   if (data === null && sumberEfektif === 'glb') {
@@ -1456,9 +1573,83 @@ export function HeartView3D({
       : 'realistis';
   const labelPahatan = sumberEfektif === 'pahatan' ? LABEL_PAHATAN[modePahatan] : [];
 
+  // T-427: satu daftar label (bagian GLB + Pahatan + jalur + chip mode
+  // khusus) — tataLabel menyebar + menjepit + memberi garis penunjuk
+  // (port algoritma mockup). Id chip kebab; 'fokus-ektopik' dan
+  // 'sirkuit-flutter' dipetakan di PEMETA_BAGIAN_APP, 'kent' langsung
+  // kunci INFO_BAGIAN.
+  const labelMasuk: LabelTataMasuk[] = [];
+  if (tampilkanLabel) {
+    for (const { mesh, k } of labelBagian) {
+      const pos = labelAnchor(mesh.pusat);
+      labelMasuk.push({
+        id: k.id,
+        teks: NAMA_BAGIAN_JANTUNG[k.id] ?? k.id,
+        x: pos.x,
+        y: pos.y,
+        jalur: false,
+        jenis: 'bagian',
+      });
+    }
+    for (const l of labelPahatan) {
+      const pos = labelPersen(l.posisi[0], l.posisi[1] + 0.3);
+      labelMasuk.push({
+        id: l.id,
+        teks: l.teks,
+        x: pos.x,
+        y: pos.y,
+        jalur: false,
+        jenis: 'pahatan',
+      });
+    }
+    if (tampilkanJalur) {
+      const jalurSemua: { id: string; teks: string; posisi: Titik3 }[] = [
+        ...LABEL_JALUR,
+        ...(tampilKent
+          ? [{ id: 'kent', teks: 'Jalur Kent', posisi: kentMasuk }]
+          : []),
+        ...(mode === 'pvc' || mode === 'vt'
+          ? [{ id: 'fokus-ektopik', teks: 'Fokus ektopik', posisi: FOKUS_EKTOPIK }]
+          : []),
+        ...(mode === 'flutter'
+          ? [
+              {
+                id: 'sirkuit-flutter',
+                teks: 'Sirkuit flutter',
+                posisi: [-0.6, 0.48, 0.32] as Titik3,
+              },
+            ]
+          : []),
+      ];
+      for (const l of jalurSemua) {
+        const pos = labelPersen(l.posisi[0], l.posisi[1] + 0.3);
+        labelMasuk.push({
+          id: l.id,
+          teks: l.teks,
+          x: pos.x,
+          y: pos.y,
+          jalur: true,
+          jenis: 'jalur',
+        });
+      }
+    }
+  }
+  const labelTata = tataLabel(labelMasuk, ukuranPanggung.lebar, ukuranPanggung.tinggi);
+
   return (
     <View
       testID="heart-view-3d"
+      onLayout={(e) => {
+        // T-427: ukuran panggung terukur — dipakai tata letak label.
+        const { width, height } = e.nativeEvent.layout;
+        if (width > 0 && height > 0) {
+          setUkuranPanggung((lama) =>
+            lama.lebar === width && lama.tinggi === height
+              ? lama
+              : { lebar: width, tinggi: height },
+          );
+        }
+      }}
       style={{
         flex: 1,
         // T-414: panggung gelap (ala .heart-stage mockup) supaya jantung
@@ -1524,6 +1715,7 @@ export function HeartView3D({
           berjalan={berjalan}
           bagianDipilih={bagianDipilih}
           putaran={putaran}
+          menyeret={menyeretRef}
           data={data}
           ledakkan={ledakkan}
           onAkhiriIkuti={onAkhiriIkuti}
@@ -1535,180 +1727,97 @@ export function HeartView3D({
         style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
         {...panResponder.panHandlers}
       >
-        {tampilkanLabel &&
-          labelBagian.map(({ mesh, k }) => {
-            const pos = labelAnchor(mesh.pusat);
-            const dipilih = bagianDipilih === k.id;
-            return (
-              <Pressable
-                key={k.id}
-                testID={`label-${k.id}`}
-                accessibilityLabel={NAMA_BAGIAN_JANTUNG[k.id] ?? k.id}
-                onPress={() => onPilihBagian?.(k.id)}
+        {/* T-427: garis penunjuk (mockup leaderSvg) — di bawah chip,
+            hanya untuk label yang tergeser > 22 px dari jangkarnya. */}
+        <Svg
+          testID="garis-penunjuk"
+          width={ukuranPanggung.lebar}
+          height={ukuranPanggung.tinggi}
+          style={{ position: 'absolute', left: 0, top: 0 }}
+          pointerEvents="none"
+        >
+          {labelTata
+            .filter((c) => c.garis)
+            .map((c) => (
+              <G key={`garis-${c.id}`} testID={`garis-${c.id}`}>
+                <Line
+                  x1={c.ax}
+                  y1={c.ay}
+                  x2={c.lx}
+                  y2={c.ly}
+                  stroke={WARNA_LABEL_CHIP.penunjuk}
+                  strokeWidth={1}
+                />
+                <Circle
+                  cx={c.ax}
+                  cy={c.ay}
+                  r={3}
+                  fill={warnaSimulasi.jalurAktif}
+                  stroke={WARNA_LABEL_CHIP.latar}
+                  strokeWidth={1}
+                />
+              </G>
+            ))}
+        </Svg>
+        {/* T-427: satu render chip untuk semua label — posisi px dari
+            tataLabel (anti-tabrakan + luar zona zoom). Awalan testID
+            dipertahankan per asal label (bagian/pahatan/jalur). */}
+        {labelTata.map((c) => {
+          const dipilih = bagianDipilih === c.id;
+          const awalan =
+            c.jenis === 'bagian'
+              ? 'label'
+              : c.jenis === 'pahatan'
+                ? 'label-pahatan'
+                : 'label-jalur';
+          return (
+            <Pressable
+              key={c.id}
+              testID={`${awalan}-${c.id}`}
+              accessibilityLabel={c.teks}
+              accessibilityRole="button"
+              onPress={() => onPilihBagian?.(c.id)}
+              style={{
+                position: 'absolute',
+                left: c.lx - c.w / 2,
+                top: c.ly - c.h / 2,
+                // T-414: chip gelap (ala .hlabel mockup); T-411: label
+                // bagian terpilih berbingkai emas (border 2).
+                backgroundColor: WARNA_LABEL_CHIP.latar,
+                borderWidth: dipilih ? 2 : 1,
+                borderColor: dipilih
+                  ? warnaSimulasi.impulse
+                  : WARNA_LABEL_CHIP.garis,
+                borderRadius: 999,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <View
+                testID={`${awalan}-dot-${c.id}`}
                 style={{
-                  position: 'absolute',
-                  left: pos.left as never,
-                  top: pos.top as never,
-                  // T-414: chip gelap (ala .hlabel mockup); T-411: label
-                  // bagian terpilih berbingkai emas (border 2).
-                  backgroundColor: WARNA_LABEL_CHIP.latar,
-                  borderWidth: dipilih ? 2 : 1,
-                  borderColor: dipilih
-                    ? warnaSimulasi.impulse
-                    : WARNA_LABEL_CHIP.garis,
-                  borderRadius: 999,
-                  paddingHorizontal: 10,
-                  paddingVertical: 6,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 6,
+                  width: 6,
+                  height: 6,
+                  borderRadius: 3,
+                  backgroundColor: warnaSimulasi.nodeGlow,
+                }}
+              />
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: WARNA_LABEL_CHIP.teks,
+                  fontSize: 10.5,
+                  fontWeight: '600',
                 }}
               >
-                <View
-                  testID={`label-dot-${k.id}`}
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: 3,
-                    backgroundColor: warnaSimulasi.nodeGlow,
-                  }}
-                />
-                <Text
-                  style={{
-                    color: WARNA_LABEL_CHIP.teks,
-                    fontSize: 10.5,
-                    fontWeight: '600',
-                  }}
-                >
-                  {NAMA_BAGIAN_JANTUNG[k.id] ?? k.id}
-                </Text>
-              </Pressable>
-            );
-          })}
-        {/* T-421: label Pahatan (mockup LABEL_SETS) — chip tappable,
-            posisi dari titik E.2 + offset grup 0.3. */}
-        {tampilkanLabel &&
-          labelPahatan.map((l) => {
-            const pos = labelPos(l.posisi[0], l.posisi[1] + 0.3);
-            const dipilih = bagianDipilih === l.id;
-            return (
-              <Pressable
-                key={l.id}
-                testID={`label-pahatan-${l.id}`}
-                accessibilityLabel={l.teks}
-                onPress={() => onPilihBagian?.(l.id)}
-                style={{
-                  position: 'absolute',
-                  left: pos.left as never,
-                  top: pos.top as never,
-                  backgroundColor: WARNA_LABEL_CHIP.latar,
-                  borderWidth: dipilih ? 2 : 1,
-                  borderColor: dipilih
-                    ? warnaSimulasi.impulse
-                    : WARNA_LABEL_CHIP.garis,
-                  borderRadius: 999,
-                  paddingHorizontal: 10,
-                  paddingVertical: 6,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 6,
-                }}
-              >
-                <View
-                  testID={`label-pahatan-dot-${l.id}`}
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: 3,
-                    backgroundColor: warnaSimulasi.nodeGlow,
-                  }}
-                />
-                <Text
-                  style={{
-                    color: WARNA_LABEL_CHIP.teks,
-                    fontSize: 10.5,
-                    fontWeight: '600',
-                  }}
-                >
-                  {l.teks}
-                </Text>
-              </Pressable>
-            );
-          })}
-        {/* T-414: label jalur (PATH_LABELS mockup) — chip tappable (T-425),
-            posisi dari titik E.3 + offset grup 0.3. T-424: label bagian
-            terpilih berbingkai emas (ala label bagian T-411) — dipakai
-            sorotan seksi mekanisme 'Jalur impuls' (bagianDipilih 'nodus-sa').
-            T-425: +3 chip mode khusus (di bawah) — Kent (mockup: label
-            'Jalur Kent (overlay)' di set konduksi), fokus ektopik (PVC/VT),
-            sirkuit flutter (flutter). Id chip kebab; 'fokus-ektopik' dan
-            'sirkuit-flutter' dipetakan di PEMETA_BAGIAN_APP, 'kent'
-            langsung kunci INFO_BAGIAN. */}
-        {tampilkanLabel &&
-          tampilkanJalur &&
-          [
-            ...LABEL_JALUR,
-            ...(tampilKent
-              ? [{ id: 'kent', teks: 'Jalur Kent', posisi: kentMasuk }]
-              : []),
-            ...(mode === 'pvc' || mode === 'vt'
-              ? [{ id: 'fokus-ektopik', teks: 'Fokus ektopik', posisi: FOKUS_EKTOPIK }]
-              : []),
-            ...(mode === 'flutter'
-              ? [
-                  {
-                    id: 'sirkuit-flutter',
-                    teks: 'Sirkuit flutter',
-                    posisi: [-0.6, 0.48, 0.32] as Titik3,
-                  },
-                ]
-              : []),
-          ].map((l) => {
-            const pos = labelPos(l.posisi[0], l.posisi[1] + 0.3);
-            const dipilih = bagianDipilih === l.id;
-            return (
-              <Pressable
-                key={l.id}
-                testID={`label-jalur-${l.id}`}
-                accessibilityLabel={l.teks}
-                accessibilityRole="button"
-                onPress={() => onPilihBagian?.(l.id)}
-                style={{
-                  position: 'absolute',
-                  left: pos.left as never,
-                  top: pos.top as never,
-                  backgroundColor: WARNA_LABEL_CHIP.latar,
-                  borderWidth: dipilih ? 2 : 1,
-                  borderColor: dipilih ? warnaSimulasi.impulse : WARNA_LABEL_CHIP.garis,
-                  borderRadius: 999,
-                  paddingHorizontal: 10,
-                  paddingVertical: 6,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 6,
-                }}
-              >
-                <View
-                  testID={`label-jalur-dot-${l.id}`}
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: 3,
-                    backgroundColor: warnaSimulasi.nodeGlow,
-                  }}
-                />
-                <Text
-                  style={{
-                    color: WARNA_LABEL_CHIP.teks,
-                    fontSize: 10.5,
-                    fontWeight: '600',
-                  }}
-                >
-                  {l.teks}
-                </Text>
-              </Pressable>
-            );
-          })}
+                {c.teks}
+              </Text>
+            </Pressable>
+          );
+        })}
         {/* T-420: tombol zoom mockup (`.zoom-btns`) — lingkaran 48×48,
             border 1,5, latar surface, font 27 bold. Reset pindah ke
             kontrol pemutar (terakhir di blok mockup). */}

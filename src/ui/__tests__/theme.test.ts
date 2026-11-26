@@ -96,6 +96,8 @@ describe('theme.ts — satu-satunya sumber hex (DESIGN §3, §15.1)', () => {
     expect(WARNA_LABEL_CHIP.latar).toBe('rgba(24,12,16,0.78)');
     expect(WARNA_LABEL_CHIP.garis).toBe('rgba(255,233,228,0.30)');
     expect(WARNA_LABEL_CHIP.teks).toBe('#FFE9E4');
+    // T-427: garis penunjuk label (mockup leaderSvg).
+    expect(WARNA_LABEL_CHIP.penunjuk).toBe('rgba(255,224,190,0.55)');
   });
 
   it('tidak ada hex di luar theme.ts (src/ dan app/)', () => {

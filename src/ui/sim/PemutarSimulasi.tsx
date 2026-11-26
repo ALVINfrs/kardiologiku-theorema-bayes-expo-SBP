@@ -4,6 +4,7 @@
 // dua pintu masuk — tab Simulasi (3D-first ala mockup) dan route deep link.
 // Pemilih irama (dropdown ala `rhythmSelect` mockup) pertama di Card kontrol.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ComponentRef } from 'react';
 import { Pressable, ScrollView, StatusBar, Text, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { ChevronDown } from 'lucide-react-native';
@@ -231,7 +232,9 @@ export function PemutarSimulasi({
   const reduceMotion = useReduceMotion();
   const { width } = useWindowDimensions();
   const warna = useTema();
-  const lebarStrip = Math.min(320, width - 48);
+  // T-427: strip mentok ke tepi layar — lebar penuh (sebelumnya
+  // min(320, width−48) sehingga kertas menyisakan jarak di kiri-kanan).
+  const lebarStrip = width;
 
   const waktu = useSharedValue(0);
   const jadwal = useMemo(
@@ -292,6 +295,26 @@ export function PemutarSimulasi({
   const [sorotGelombang, setSorotGelombang] = useState<'P' | 'QRS' | 'T' | null>(null);
   const [resetSignal, setResetSignal] = useState(0);
   const [bagianDipilih, setBagianDipilih] = useState<string | null>(null);
+  // T-427: kartu detail digulir ke layar + berkedip saat dibuka (mockup:
+  // scrollIntoView + flash) — sebelumnya kartu berubah jauh di bawah
+  // panggung tanpa pernah digulir, jadi buat pengguna "tidak terjadi
+  // apa-apa" (pelajaran yang sama sudah ditulis di mockup makeLabelEl).
+  const gulirRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const kartuY = useRef<number | null>(null);
+  const [kilauKartu, setKilauKartu] = useState(false);
+  useEffect(() => {
+    if (!bagianDipilih) return;
+    // Kilau dinyalakan di handler yang membuka kartu (setState di efek
+    // dilarang aturan lint); efek ini hanya menggulir + mematikan kilau.
+    const t = setTimeout(() => setKilauKartu(false), 1200);
+    if (kartuY.current !== null) {
+      gulirRef.current?.scrollTo({
+        y: Math.max(0, kartuY.current - 8),
+        animated: !reduceMotion,
+      });
+    }
+    return () => clearTimeout(t);
+  }, [bagianDipilih, reduceMotion]);
   // T-412: pemilih irama (dropdown ala `rhythmSelect` mockup).
   const [pemilihTerbuka, setPemilihTerbuka] = useState(false);
 
@@ -341,6 +364,7 @@ export function PemutarSimulasi({
     // Id label jalur ('nodus-sa', kebab) — dipetakan ke INFO_BAGIAN via
     // PEMETA_BAGIAN_APP (T-424) + label jalurnya berbingkai emas.
     setBagianDipilih('nodus-sa');
+    setKilauKartu(true);
   };
   const ketukMekaEkg = (): void => {
     setLabel((l) => ({ ...l, p: true, qrs: true, t: true }));
@@ -410,6 +434,7 @@ export function PemutarSimulasi({
   // supaya judul tidak tertutup jam/status bar.
   return (
     <ScrollView
+      ref={gulirRef}
       testID="pemutar-simulasi"
       contentContainerStyle={{
         padding: 16,
@@ -440,7 +465,10 @@ export function PemutarSimulasi({
           sorotan={turAktif ? sorotanTur : undefined}
           // T-415: tombol zoom/reset mengakhiri ikuti-impuls (endFollow mockup).
           onAkhiriIkuti={() => setIkutiImpuls(false)}
-          onPilihBagian={(idBagian) => setBagianDipilih(idBagian)}
+          onPilihBagian={(idBagian) => {
+            setBagianDipilih(idBagian);
+            setKilauKartu(true);
+          }}
           // T-421: sumber 3D + GLB gagal → pahatan (mockup glbFail).
           sumber={sumber}
           onGlbGagal={() => setGlbGagal(true)}
@@ -462,8 +490,32 @@ export function PemutarSimulasi({
         />
       ) : null}
       {infoBagian ? (
-        <Card>
-          <Text className="font-serif text-[18px] leading-[24px] text-ink">{infoBagian.nama}</Text>
+        <View
+          testID="detail-bagian"
+          onLayout={(e) => {
+            kartuY.current = e.nativeEvent.layout.y;
+            // Kartu baru muncul (atau pindah) — gulir ke layar bila
+            // sedang dibuka (efek di atas menangani ganti bagian saat
+            // kartu sudah ada).
+            if (bagianDipilih) {
+              gulirRef.current?.scrollTo({
+                y: Math.max(0, e.nativeEvent.layout.y - 8),
+                animated: !reduceMotion,
+              });
+            }
+          }}
+          style={
+            kilauKartu
+              ? {
+                  borderWidth: 2,
+                  borderColor: warnaSimulasi.jalurAktif,
+                  borderRadius: 12,
+                }
+              : undefined
+          }
+        >
+          <Card>
+            <Text className="font-serif text-[18px] leading-[24px] text-ink">{infoBagian.nama}</Text>
           {/* T-425: 1 kalimat awam pembuka (ringkas) + 3 seksi eksplisit.
               Seksi kaitan dihitung dari irama kini — ganti irama saat kartu
               terbuka ikut mengubah teksnya. */}
@@ -515,7 +567,8 @@ export function PemutarSimulasi({
               onPress={() => setBagianDipilih(null)}
             />
           </View>
-        </Card>
+          </Card>
+        </View>
       ) : null}
 
       <Card>
@@ -693,16 +746,20 @@ export function PemutarSimulasi({
         </View>
       </Card>
 
-      <EkgStrip
-        schedule={jadwal}
-        getTime={getTime}
-        lebar={lebarStrip}
-        label={label}
-        caliper={caliper}
-        testID="ekg-strip-simulasi"
-        onKetuk={tanganiKetukStrip}
-        sorot={sorotGelombang}
-      />
+      {/* T-427: strip mentok ke tepi — margin negatif menembus padding
+          root 16 (kertas selebar layar penuh). */}
+      <View testID="strip-penuh" style={{ marginHorizontal: -16 }}>
+        <EkgStrip
+          schedule={jadwal}
+          getTime={getTime}
+          lebar={lebarStrip}
+          label={label}
+          caliper={caliper}
+          testID="ekg-strip-simulasi"
+          onKetuk={tanganiKetukStrip}
+          sorot={sorotGelombang}
+        />
+      </View>
       {/* T-424: kartu info titik ketuk strip (atau lompatan seksi Angka). */}
       {ketukan ? (
         <Card>
