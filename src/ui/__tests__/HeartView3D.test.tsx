@@ -2,10 +2,12 @@
 // R3F di-mock (Canvas → View; useFrame no-op); GLB dimuat lewat hook
 // useMuatGlb yang di-spyOn. Animasi useFrame TIDAK diamati di Jest.
 import { render, screen } from '@testing-library/react-native';
+import { MeshStandardMaterial } from 'three';
 import { buatJadwal } from '../../sim/beatSchedule';
 import { iramaDariId } from '../../sim/rhythms';
 import type { BeatSchedule } from '../../sim/beatSchedule';
 import { SIMULASI_2D_GAGAL } from '../../content/strings';
+import { WARNA_LABEL_CHIP, tema, warnaSimulasi } from '../theme';
 import * as MuatGlb from '../sim/muatGlb';
 import type { GlbTermuat } from '../sim/muatGlb';
 import { HeartView3D } from '../sim/HeartView3D';
@@ -186,7 +188,7 @@ describe('HeartView3D (T-405)', () => {
     expect(await screen.findByTestId('septum')).toBeTruthy();
   });
 
-  it('tembusPandang=false → bilik opacity 0,9 + jalur disembunyikan; true → 0,5 + jalur terlihat', async () => {
+  it('tembusPandang=false → bilik opacity 1 + jalur disembunyikan; true → 0,22 + jalur terlihat (T-414: opacity ala mockup)', async () => {
     mockMuat(DATA_PALSU);
     await render(
       <HeartView3D
@@ -198,7 +200,7 @@ describe('HeartView3D (T-405)', () => {
       />,
     );
     const bilik = await screen.findByTestId('mesh-ventricle_l');
-    expect(bilik.props.material.opacity).toBe(0.9);
+    expect(bilik.props.material.opacity).toBe(1);
     expect(screen.queryByTestId('jalur-internodal')).toBeNull();
 
     mockMuat(DATA_PALSU);
@@ -212,7 +214,7 @@ describe('HeartView3D (T-405)', () => {
       />,
     );
     const bilik2 = await screen.findByTestId('mesh-ventricle_l');
-    expect(bilik2.props.material.opacity).toBe(0.5);
+    expect(bilik2.props.material.opacity).toBe(0.22);
     expect(await screen.findByTestId('jalur-internodal')).toBeTruthy();
   });
 
@@ -360,5 +362,164 @@ describe('Mode khusus (T-407)', () => {
 
     await renderMode('blok_av', 'blok', () => ((atriaBerikut?.tMs ?? 0) + 10) / 1000);
     expect(screen.getByTestId('impuls-terblokir').props.visible).toBe(false);
+  });
+});
+
+describe('Panggung 3D sama persis mockup (T-414)', () => {
+  async function render414(props: {
+    tembusPandang?: boolean;
+    potongan?: boolean;
+    tampilkanJalur?: boolean;
+    tampilkanLabel?: boolean;
+    data?: GlbTermuat;
+  }): Promise<void> {
+    mockMuat(props.data ?? DATA_PALSU);
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={props.tampilkanLabel ?? false}
+        tembusPandang={props.tembusPandang ?? false}
+        potongan={props.potongan ?? false}
+        tampilkanJalur={props.tampilkanJalur ?? true}
+      />,
+    );
+  }
+
+  it('panggung gelap: latar token panggung + radius 12 + border', async () => {
+    await render414({});
+    const gaya = screen.getByTestId('heart-view-3d').props.style as {
+      backgroundColor: string;
+      borderRadius: number;
+      borderWidth: number;
+    };
+    expect(gaya.backgroundColor).toBe(tema.light.panggung);
+    expect(gaya.borderRadius).toBe(12);
+    expect(gaya.borderWidth).toBe(1.5);
+  });
+
+  it('material bilik: MeshPhysicalMaterial warna GLB + clearcoat + opacity 1 (realistis)', async () => {
+    const dataWarna: GlbTermuat = {
+      jantung: {
+        mesh: [
+          {
+            nama: 'VH_F_left_ventricle',
+            geometri: {} as never,
+            material: new MeshStandardMaterial({ color: '#962D2A' }),
+            pusat: [0.3, -0.47, -0.05],
+          },
+        ],
+        skala: 1,
+        pusat: [0, 0, 0],
+      },
+      pembuluh: { mesh: [] },
+    };
+    await render414({ data: dataWarna });
+    const mat = (await screen.findByTestId('mesh-ventricle_l')).props
+      .material as MeshStandardMaterial & {
+      isMeshPhysicalMaterial: boolean;
+      clearcoat: number;
+    };
+    expect(mat.isMeshPhysicalMaterial).toBe(true);
+    expect(mat.color.getHexString()).toBe('962d2a');
+    expect(mat.clearcoat).toBe(0.5);
+    expect(mat.opacity).toBe(1);
+    expect(mat.transparent).toBe(true);
+    expect(mat.depthWrite).toBe(true);
+  });
+
+  it('material bilik: fallback heartRest bila material GLB tanpa warna; opacity 0.22 saat konduksi', async () => {
+    await render414({ tembusPandang: true });
+    const mat = (await screen.findByTestId('mesh-ventricle_l')).props
+      .material as MeshStandardMaterial;
+    expect(mat.color.getHexString()).toBe('c96a6a');
+    expect(mat.opacity).toBe(0.22);
+    expect(mat.depthWrite).toBe(false);
+  });
+
+  it('material bilik: opacity 0.13 saat potongan (katup terlihat)', async () => {
+    await render414({ potongan: true });
+    const mat = (await screen.findByTestId('mesh-ventricle_l')).props
+      .material as MeshStandardMaterial;
+    expect(mat.opacity).toBe(0.13);
+  });
+
+  it('material pembuluh: art MeshPhysicalMaterial #B03A2E, koroner Standard #7E2A20', async () => {
+    await render414({});
+    const art = (await screen.findByTestId('mesh-pembuluh-VH_F_ascending_aorta'))
+      .props.material as MeshStandardMaterial & {
+      isMeshPhysicalMaterial: boolean;
+      clearcoat: number;
+    };
+    expect(art.isMeshPhysicalMaterial).toBe(true);
+    expect(art.color.getHexString()).toBe('b03a2e');
+    expect(art.clearcoat).toBe(0.55);
+    const kor = (await screen.findByTestId(
+      'mesh-pembuluh-VH_F_left_anterior_descending_artery',
+    )).props.material as MeshStandardMaterial & {
+      isMeshStandardMaterial: boolean;
+    };
+    expect(kor.isMeshStandardMaterial).toBe(true);
+    expect(kor.color.getHexString()).toBe('7e2a20');
+  });
+
+  it('jalur emas tampil di mode realistis saat tampilkanJalur, hilang saat mati', async () => {
+    await render414({});
+    expect(await screen.findByTestId('jalur-emas-internodal')).toBeTruthy();
+    expect(await screen.findByTestId('simpul-emas-sa')).toBeTruthy();
+    expect(await screen.findByTestId('simpul-emas-av')).toBeTruthy();
+    expect(await screen.findByTestId('impuls-emas-3d')).toBeTruthy();
+    expect(await screen.findByTestId('halo-impuls-3d')).toBeTruthy();
+
+    await render414({ tampilkanJalur: false });
+    expect(screen.queryByTestId('jalur-emas-internodal')).toBeNull();
+    expect(screen.queryByTestId('simpul-emas-sa')).toBeNull();
+    expect(screen.queryByTestId('impuls-emas-3d')).toBeNull();
+    expect(screen.queryByTestId('halo-impuls-3d')).toBeNull();
+  });
+
+  it('jalur dalam pucat tetap ada di mode konduksi', async () => {
+    await render414({ tembusPandang: true });
+    expect(await screen.findByTestId('jalur-internodal')).toBeTruthy();
+  });
+
+  it('label chip: latar gelap + teks pucat + dot emas', async () => {
+    await render414({ tampilkanLabel: true });
+    const label = await screen.findByTestId('label-ventricle_l');
+    const gaya = label.props.style as {
+      backgroundColor: string;
+      borderRadius: number;
+    };
+    expect(gaya.backgroundColor).toBe(WARNA_LABEL_CHIP.latar);
+    expect(gaya.borderRadius).toBe(999);
+    const teks = screen.getByText('Ventrikel kiri');
+    expect((teks.props.style as { color: string }).color).toBe(
+      WARNA_LABEL_CHIP.teks,
+    );
+    // Dot emas dicari lewat testID sendiri: children Pressable di RNTL
+    // tersarang ([[dot, teks], PressabilityDebugView]) sehingga children[0]
+    // bukan elemen dot.
+    const dot = await screen.findByTestId('label-dot-ventricle_l');
+    expect((dot.props.style as { backgroundColor: string }).backgroundColor).toBe(
+      warnaSimulasi.nodeGlow,
+    );
+  });
+
+  it('label jalur: 5 label PATH_LABELS tampil saat tampilkanJalur, hilang saat mati', async () => {
+    await render414({ tampilkanLabel: true });
+    for (const id of [
+      'label-jalur-nodus-sa',
+      'label-jalur-nodus-av',
+      'label-jalur-berkas-his',
+      'label-jalur-cabang-berkas',
+      'label-jalur-serabut-purkinje',
+    ]) {
+      expect(await screen.findByTestId(id)).toBeTruthy();
+    }
+
+    await render414({ tampilkanLabel: true, tampilkanJalur: false });
+    expect(screen.queryByTestId('label-jalur-nodus-sa')).toBeNull();
+    expect(screen.queryByTestId('label-jalur-serabut-purkinje')).toBeNull();
   });
 });

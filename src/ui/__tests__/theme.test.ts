@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { tema, warnaSimulasi } from '../theme';
+import { WARNA_LABEL_CHIP, tema, warnaSimulasi } from '../theme';
 
 const KUNCI_TOKEN = [
   'paper',
@@ -23,6 +23,7 @@ const KUNCI_TOKEN = [
   'info',
   'infoBg',
   'conductionIdle',
+  'panggung',
 ] as const;
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -54,6 +55,8 @@ describe('theme.ts — satu-satunya sumber hex (DESIGN §3, §15.1)', () => {
     expect(tema.light.trace).toBe('#B3122F');
     expect(tema.light.surface).toBe('#FFFFFF');
     expect(tema.light.conductionIdle).toBe('#D9C7BF');
+    // T-414: panggung 3D gelap (ala .heart-stage mockup).
+    expect(tema.light.panggung).toBe('#2A171C');
   });
 
   it('nilai token dark sama dengan DESIGN §3.2', () => {
@@ -62,6 +65,7 @@ describe('theme.ts — satu-satunya sumber hex (DESIGN §3, §15.1)', () => {
     expect(tema.dark.trace).toBe('#FF6B81');
     expect(tema.dark.ink).toBe('#E8EDF4');
     expect(tema.dark.conductionIdle).toBe('#566275');
+    expect(tema.dark.panggung).toBe('#1B0F13');
   });
 
   it('warna simulasi (§3.3) lengkap dan hex valid', () => {
@@ -70,9 +74,21 @@ describe('theme.ts — satu-satunya sumber hex (DESIGN §3, §15.1)', () => {
     }
     expect(warnaSimulasi.impulse).toBe('#FFE08A');
     expect(warnaSimulasi.nodeGlow).toBe('#FFC857');
-    expect(warnaSimulasi.vesselArt).toBe('#B85C5C');
-    expect(warnaSimulasi.vesselVen).toBe('#6C8EBF');
+    // T-414: pembuluh mengikuti VESSEL_MATS mockup.
+    expect(warnaSimulasi.vesselArt).toBe('#B03A2E');
+    expect(warnaSimulasi.vesselVen).toBe('#3E6391');
     expect(warnaSimulasi.vesselCor).toBe('#7E2A20');
+    // T-414: jalur emas mockup (PATH_COL + simpul + bola impuls).
+    expect(warnaSimulasi.jalurRedup).toBe('#C9AFA6');
+    expect(warnaSimulasi.jalurAktif).toBe('#FFC21F');
+    expect(warnaSimulasi.simpulEmas).toBe('#FFD94D');
+    expect(warnaSimulasi.impulsTerang).toBe('#FFF3B0');
+  });
+
+  it('warna chip label 3D mengikuti .hlabel mockup (T-414)', () => {
+    expect(WARNA_LABEL_CHIP.latar).toBe('rgba(24,12,16,0.78)');
+    expect(WARNA_LABEL_CHIP.garis).toBe('rgba(255,233,228,0.30)');
+    expect(WARNA_LABEL_CHIP.teks).toBe('#FFE9E4');
   });
 
   it('tidak ada hex di luar theme.ts (src/ dan app/)', () => {

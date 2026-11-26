@@ -11,6 +11,14 @@ export const WARNA_TANDA_GELAP = {
   jejak: '#E8EDF4',
 } as const;
 
+// Warna chip label 3D — dari .hlabel mockup web (bukan token tema light/dark;
+// chip selalu gelap di atas panggung 3D yang juga selalu gelap).
+export const WARNA_LABEL_CHIP = {
+  latar: 'rgba(24,12,16,0.78)',
+  garis: 'rgba(255,233,228,0.30)',
+  teks: '#FFE9E4',
+} as const;
+
 export interface TokenWarna {
   paper: string;
   gridSmall: string;
@@ -32,6 +40,7 @@ export interface TokenWarna {
   info: string;
   infoBg: string;
   conductionIdle: string; // DESIGN §9 — jalur konduksi diam (terang/gelap)
+  panggung: string; // T-414 — latar panggung 3D gelap (ala .heart-stage mockup)
 }
 
 export const tema: Record<TemaMode, TokenWarna> = {
@@ -56,6 +65,7 @@ export const tema: Record<TemaMode, TokenWarna> = {
     info: '#1D4E89',
     infoBg: '#E3EEFB',
     conductionIdle: '#D9C7BF',
+    panggung: '#2A171C',
   },
   dark: {
     paper: '#141A22',
@@ -80,6 +90,7 @@ export const tema: Record<TemaMode, TokenWarna> = {
     info: '#7FB2F0',
     infoBg: '#2E3C4F',
     conductionIdle: '#566275',
+    panggung: '#1B0F13',
   },
 };
 
@@ -93,6 +104,10 @@ export interface WarnaSimulasi {
   vesselArt: string; // DESIGN §9 — pembuluh arteri
   vesselVen: string; // DESIGN §9 — pembuluh vena
   vesselCor: string; // koroner merah gelap (palet mockup, T-405)
+  jalurRedup: string; // T-414 — tube konduksi diam (idleCol mockup)
+  jalurAktif: string; // T-414 — jalur emas overlay (PATH_COL mockup)
+  simpulEmas: string; // T-414 — simpul emas overlay (mockup)
+  impulsTerang: string; // T-414 — bola impuls overlay (mockup)
 }
 
 export const warnaSimulasi: WarnaSimulasi = {
@@ -102,9 +117,14 @@ export const warnaSimulasi: WarnaSimulasi = {
   nodeGlow: '#FFC857',
   accessory: '#7DD3FC',
   ectopic: '#C4B5FD',
-  vesselArt: '#B85C5C',
-  vesselVen: '#6C8EBF',
+  // T-414: pembuluh mengikuti VESSEL_MATS mockup.
+  vesselArt: '#B03A2E',
+  vesselVen: '#3E6391',
   vesselCor: '#7E2A20',
+  jalurRedup: '#C9AFA6',
+  jalurAktif: '#FFC21F',
+  simpulEmas: '#FFD94D',
+  impulsTerang: '#FFF3B0',
 };
 
 export type Keparahan = 'rendah' | 'sedang' | 'tinggi' | 'darurat';

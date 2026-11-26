@@ -20,6 +20,31 @@ export interface PosisiImpuls {
   jalurId: string; // id JALUR, atau 'loop_flutter' / 'loop_af' / 'fokus_ektopik'
 }
 
+// T-414: offset y grup panggung 3D (HeartView3D: grup putar di y +0.3;
+// koordinat E.3 berpusat di y 0.30 — lihat posisiDunia).
+export const POSISI_Y_GRUP = 0.3;
+
+// T-414: titik jalur (frame E.3, berpusat di y 0.30) → titik dunia di
+// panggung: rotasi Euler 'XYZ' three.js (R = Rx · Ry, z = 0) + translate
+// (0, POSISI_Y_GRUP, 0). Dipakai lookAt ikutiImpuls — jalur kini berada
+// DI DALAM grup putar, jadi posisinya ikut rotasi + offset grup.
+export function posisiDunia(
+  p: Titik3,
+  putaranX: number,
+  putaranY: number,
+): Titik3 {
+  const c1 = Math.cos(putaranX);
+  const s1 = Math.sin(putaranX);
+  const c2 = Math.cos(putaranY);
+  const s2 = Math.sin(putaranY);
+  const [x, y, z] = p;
+  return [
+    c2 * x + s2 * z,
+    c1 * y + s1 * s2 * x - s1 * c2 * z + POSISI_Y_GRUP,
+    s1 * y - c1 * s2 * x + c1 * c2 * z,
+  ];
+}
+
 // Bilik menyala mengikuti jendela event (dipakai HeartView 2D + 3D):
 // atrium ATRIA_START..AV_EXIT (atau BLOCKED pada detak terblokir),
 // ventrikel VENT_START..VENT_END.

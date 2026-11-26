@@ -4,7 +4,7 @@
 // dua pintu masuk — tab Simulasi (3D-first ala mockup) dan route deep link.
 // Pemilih irama (dropdown ala `rhythmSelect` mockup) pertama di Card kontrol.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StatusBar, Text, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { ChevronDown } from 'lucide-react-native';
 import { useSharedValue } from 'react-native-reanimated';
@@ -239,8 +239,17 @@ export function PemutarSimulasi({
     setLabel((s) => ({ ...s, [kunci]: !s[kunci] }));
   };
 
+  // T-414: padding atas = 16 + tinggi status bar (Android, layar penuh)
+  // supaya judul tidak tertutup jam/status bar.
   return (
-    <ScrollView testID="pemutar-simulasi" contentContainerStyle={{ padding: 16, gap: 16 }}>
+    <ScrollView
+      testID="pemutar-simulasi"
+      contentContainerStyle={{
+        padding: 16,
+        gap: 16,
+        paddingTop: 16 + (StatusBar.currentHeight ?? 0),
+      }}
+    >
       <Text className="font-serif text-[22px] leading-[28px] text-ink">{hipotesis.nama}</Text>
       <Text className="text-center font-sans text-[13px] leading-[18px] text-ink-muted">
         {SIMULASI_KETUK_INFO}

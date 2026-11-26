@@ -126,6 +126,17 @@ describe('Simulasi (T-406)', () => {
     await expect(screen.findByText('T')).resolves.toBeTruthy();
   });
 
+  // T-414: judul tidak menabrak status bar (screenshot Alvin 08:25 WIB).
+  it('ScrollView pemutar punya padding atas (status bar)', async () => {
+    await render(<PemutarSimulasi />);
+    const gulir = await screen.findByTestId('pemutar-simulasi');
+    const gaya = gulir.props.contentContainerStyle as {
+      paddingTop?: number;
+    };
+    expect(typeof gaya.paddingTop).toBe('number');
+    expect(gaya.paddingTop ?? 0).toBeGreaterThanOrEqual(16);
+  });
+
   // T-412 (pin wrapper): id tak dikenal → replace ke tab Simulasi.
   it('id tak dikenal → replace ke /(tabs)/simulasi', async () => {
     mockIrama.value = 'tidak-ada';

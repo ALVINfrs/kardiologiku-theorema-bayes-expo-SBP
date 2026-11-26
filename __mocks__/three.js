@@ -30,14 +30,23 @@ class Vector3 {
 
 class Color {
   constructor(c) {
-    this.value = c;
+    // T-414: terima string hex ('#962D2A'), angka, atau Color lain
+    // (komponen mengoper Color hasil clone sebagai color/emissive).
+    this.value = c instanceof Color ? c.value : c;
   }
   set(c) {
-    this.value = c;
+    this.value = c instanceof Color ? c.value : c;
     return this;
   }
   clone() {
     return new Color(this.value);
+  }
+  // T-414: tes memeriksa warna material lewat getHexString().
+  getHexString() {
+    const v = this.value;
+    if (typeof v === 'string') return v.replace('#', '').toLowerCase();
+    if (typeof v === 'number') return v.toString(16).padStart(6, '0');
+    return '000000';
   }
 }
 
@@ -45,6 +54,18 @@ class MeshStandardMaterial {
   constructor(params = {}) {
     Object.assign(this, params);
     this.isMeshStandardMaterial = true;
+    this.color = new Color(params.color);
+    this.emissive = new Color(params.emissive ?? 0);
+    this.emissiveIntensity = params.emissiveIntensity ?? 1;
+  }
+}
+
+// T-414: MeshPhysicalMaterial (clearcoat) — bentuk sama seperti Standard,
+// ditambah penanda isMeshPhysicalMaterial.
+class MeshPhysicalMaterial {
+  constructor(params = {}) {
+    Object.assign(this, params);
+    this.isMeshPhysicalMaterial = true;
     this.color = new Color(params.color);
     this.emissive = new Color(params.emissive ?? 0);
     this.emissiveIntensity = params.emissiveIntensity ?? 1;
@@ -135,6 +156,7 @@ module.exports = {
   Vector3,
   Color,
   MeshStandardMaterial,
+  MeshPhysicalMaterial,
   MeshBasicMaterial,
   CatmullRomCurve3,
   TubeGeometry,

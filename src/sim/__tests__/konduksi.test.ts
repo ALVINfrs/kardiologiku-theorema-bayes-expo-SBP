@@ -7,6 +7,7 @@ import {
   jendelaDelta,
   jendelaEktopik,
   jendelaTerblokir,
+  posisiDunia,
   posisiImpuls,
   posisiWaveletAf,
 } from '../konduksi';
@@ -186,5 +187,31 @@ describe('faseDariJalur (T-411)', () => {
     const p = posisiImpuls(jadwal('fibrilasi_atrium'), 0);
     expect(p).not.toBeNull();
     expect(faseDariJalur(p?.jalurId ?? null)).toBe('Nodus SA');
+  });
+});
+
+describe('posisiDunia (T-414)', () => {
+  it('tanpa putaran → titik E.3 + offset y 0.3', () => {
+    expect(posisiDunia([-0.66, 0.84, 0.08], 0, 0)).toEqual([-0.66, 1.14, 0.08]);
+  });
+
+  it('tidak mengubah titik asal', () => {
+    const p: [number, number, number] = [0.5, -0.2, 0.1];
+    posisiDunia(p, 0.3, -0.5);
+    expect(p).toEqual([0.5, -0.2, 0.1]);
+  });
+
+  it('putaran Y 90° → (x,y,z) jadi (z, y, -x) + 0.3', () => {
+    const [x, y, z] = posisiDunia([1, 0, 0], 0, Math.PI / 2);
+    expect(x).toBeCloseTo(0, 10);
+    expect(y).toBeCloseTo(0.3, 10);
+    expect(z).toBeCloseTo(-1, 10);
+  });
+
+  it('putaran X 90° → (0,1,0) jadi (0, 0.3, 1)', () => {
+    const [x, y, z] = posisiDunia([0, 1, 0], Math.PI / 2, 0);
+    expect(x).toBeCloseTo(0, 10);
+    expect(y).toBeCloseTo(0.3, 10);
+    expect(z).toBeCloseTo(1, 10);
   });
 });

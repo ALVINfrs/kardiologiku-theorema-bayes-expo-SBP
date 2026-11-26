@@ -3,7 +3,6 @@
 // factory R3F, DATA_PALSU, reset store; TANPA restoreAllMocks di afterEach
 // — pelajaran T-408 #3).
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import * as Haptics from 'expo-haptics';
 import { KB } from '../../knowledge/seed';
 import { CIRI_IRAMA } from '../../content/ciriIrama';
 import { SIMULASI_PILIH_IRAMA } from '../../content/strings';
