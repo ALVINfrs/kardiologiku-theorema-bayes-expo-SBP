@@ -6,7 +6,12 @@ import { MeshStandardMaterial } from 'three';
 import { buatJadwal } from '../../sim/beatSchedule';
 import { iramaDariId } from '../../sim/rhythms';
 import type { BeatSchedule } from '../../sim/beatSchedule';
-import { SIMULASI_2D_GAGAL } from '../../content/strings';
+import {
+  SIMULASI_2D_GAGAL,
+  SIMULASI_2D_GAGAL_SUB,
+  SIMULASI_MEMUAT,
+  SIMULASI_MEMUAT_SUB,
+} from '../../content/strings';
 import { WARNA_LABEL_CHIP, tema, warnaSimulasi } from '../theme';
 import * as MuatGlb from '../sim/muatGlb';
 import type { GlbTermuat } from '../sim/muatGlb';
@@ -617,5 +622,38 @@ describe('Bola impuls kedua (T-416)', () => {
     await render416(0.155);
     const kedua = await screen.findByTestId('impuls-emas-kedua-3d');
     expect(kedua.props.visible).toBe(true);
+  });
+});
+
+// T-418: status memuat terlihat + banner gagal jelas (bukan spinner
+// tanpa teks / satu baris kecil).
+describe('Loading + fallback jelas (T-418)', () => {
+  async function render418(gagal: boolean): Promise<void> {
+    mockMuat(null, gagal);
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+  }
+
+  it('memuat: teks SIMULASI_MEMUAT + sub tampil di panggung gelap', async () => {
+    await render418(false);
+    expect(await screen.findByText(SIMULASI_MEMUAT)).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_MEMUAT_SUB)).toBeTruthy();
+    const wadah = await screen.findByTestId('heart-view-3d-memuat');
+    expect(wadah.props.style.backgroundColor).toBe(tema.light.panggung);
+  });
+
+  it('gagal: banner judul + sub di atas jantung 2D', async () => {
+    await render418(true);
+    expect(await screen.findByTestId('banner-2d-gagal')).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_2D_GAGAL)).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_2D_GAGAL_SUB)).toBeTruthy();
+    expect(await screen.findByTestId('jantung-2d')).toBeTruthy();
   });
 });

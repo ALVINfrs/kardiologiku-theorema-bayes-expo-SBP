@@ -75,7 +75,9 @@ import { useReduceMotion } from '../useReduceMotion';
 import {
   NAMA_BAGIAN_JANTUNG,
   SIMULASI_2D_GAGAL,
+  SIMULASI_2D_GAGAL_SUB,
   SIMULASI_MEMUAT,
+  SIMULASI_MEMUAT_SUB,
   SIMULASI_RESET_KAMERA,
   SIMULASI_ZOOM_KELUAR,
   SIMULASI_ZOOM_MASUK,
@@ -1081,9 +1083,27 @@ export function HeartView3D({
 
   if (gagal) {
     // T-411: fallback 2D menampilkan keterangan (tidak lagi silent).
+    // T-418: banner jelas (judul + penjelasan) di atas 2D.
     return (
       <View testID="heart-view-3d" style={{ flex: 1 }}>
-        <Text style={{ textAlign: 'center' }}>{SIMULASI_2D_GAGAL}</Text>
+        <View
+          testID="banner-2d-gagal"
+          style={{
+            backgroundColor: warna.surface,
+            borderWidth: 1.5,
+            borderColor: warna.line,
+            borderRadius: 12,
+            padding: 12,
+            marginBottom: 8,
+          }}
+        >
+          <Text className="text-center font-sans-medium text-[15px] leading-[22px] text-ink">
+            {SIMULASI_2D_GAGAL}
+          </Text>
+          <Text className="mt-1 text-center font-sans text-[13px] leading-[18px] text-ink-muted">
+            {SIMULASI_2D_GAGAL_SUB}
+          </Text>
+        </View>
         <HeartView2D
           schedule={schedule}
           getTime={getTime}
@@ -1097,13 +1117,35 @@ export function HeartView3D({
   }
 
   if (data === null) {
+    // T-418: status memuat TERLIHAT — panggung gelap + spinner + teks
+    // (mockup: overlay gelap + spinner + teks tebal + sub-teks).
     return (
       <View
         testID="heart-view-3d-memuat"
         accessibilityLabel={SIMULASI_MEMUAT}
-        style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: warna.panggung,
+          borderRadius: 12,
+          borderWidth: 1.5,
+          borderColor: warna.line,
+        }}
       >
-        <ActivityIndicator />
+        <ActivityIndicator color={warnaSimulasi.impulse} />
+        <Text
+          className="mt-3 text-center font-sans-medium text-[15px] leading-[22px]"
+          style={{ color: WARNA_LABEL_CHIP.teks }}
+        >
+          {SIMULASI_MEMUAT}
+        </Text>
+        <Text
+          className="mt-1 px-6 text-center font-sans text-[13px] leading-[18px]"
+          style={{ color: WARNA_LABEL_CHIP.teks }}
+        >
+          {SIMULASI_MEMUAT_SUB}
+        </Text>
       </View>
     );
   }

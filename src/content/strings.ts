@@ -31,6 +31,8 @@ export const SIMULASI_MODE_KATUP_JELAS =
 export const SIMULASI_ZOOM_MASUK = 'Perbesar';
 export const SIMULASI_ZOOM_KELUAR = 'Perkecil';
 export const SIMULASI_MEMUAT = 'Memuat jantung 3D…';
+// T-418: sub-teks status memuat (terlihat, bukan hanya spinner).
+export const SIMULASI_MEMUAT_SUB = 'Model jantung dan pembuluh sedang dimuat dari perangkat.';
 export const SIMULASI_PUTAR = 'Putar';
 export const SIMULASI_JEDA = 'Jeda';
 export const SIMULASI_DETAK_BERIKUT = 'Detak berikut';
@@ -49,6 +51,9 @@ export const SIMULASI_LABEL_QT = 'QT';
 // readouts, tap badge, legenda.
 export const SIMULASI_2D_OTOMATIS = 'Tampilan 3D dialihkan ke 2D karena performa perangkat.';
 export const SIMULASI_2D_GAGAL = 'Model 3D gagal dimuat — menampilkan 2D.';
+// T-418: penjelasan banner gagal (2D tetap fungsional).
+export const SIMULASI_2D_GAGAL_SUB =
+  'Tampilan 2D menampilkan irama yang sama dan tetap bisa diketuk untuk info.';
 export const SIMULASI_KETUK_INFO = 'Ketuk bagian jantung untuk melihat info';
 export const SIMULASI_BAGIAN_TUTUP = 'Tutup detail';
 export const SIMULASI_DENYUT = 'Denyut';
