@@ -102,7 +102,7 @@ describe('Tab Simulasi 3D-first (T-412)', () => {
   beforeEach(() => {
     useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
     usePengaturanGerak.setState({ manual: null, tampilan3d: true });
-    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false, progres: 0, fase: 'jantung' });
   });
 
   afterEach(() => {
@@ -175,7 +175,7 @@ describe('Mode tampilan (T-417)', () => {
   beforeEach(() => {
     useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
     usePengaturanGerak.setState({ manual: null, tampilan3d: true });
-    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false, progres: 0, fase: 'jantung' });
   });
 
   it('default Realistis: caption realistis tampil, jalur dalam tidak ada, opacity bilik 1', async () => {
@@ -210,7 +210,7 @@ describe('Kontrol mockup (T-420)', () => {
   beforeEach(() => {
     useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
     usePengaturanGerak.setState({ manual: null, tampilan3d: true });
-    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false, progres: 0, fase: 'jantung' });
   });
 
   // Urutan tombol di tree (getAllByRole mengikuti urutan render).
@@ -343,7 +343,7 @@ describe('Sumber Pahatan (T-421)', () => {
   beforeEach(() => {
     useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
     usePengaturanGerak.setState({ manual: null, tampilan3d: true });
-    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false, progres: 0, fase: 'jantung' });
   });
 
   it('default GLB: mesh GLB tampil, mesh pahatan tidak ada', async () => {
@@ -365,7 +365,7 @@ describe('Sumber Pahatan (T-421)', () => {
   });
 
   it('GLB gagal → pahatan + banner cadangan + tombol GLB nonaktif', async () => {
-    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: null, gagal: true });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: null, gagal: true, progres: 0, fase: 'jantung' });
     await render(<TabSimulasi />);
     expect(await screen.findByTestId('mesh-pahatan-ventricle_l')).toBeTruthy();
     expect(await screen.findByTestId('banner-proc-cadangan')).toBeTruthy();

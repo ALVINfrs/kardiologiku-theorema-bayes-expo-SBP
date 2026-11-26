@@ -87,7 +87,12 @@ import {
   NAMA_BAGIAN_JANTUNG,
   SIMULASI_GLB_GAGAL,
   SIMULASI_MEMUAT,
-  SIMULASI_MEMUAT_SUB,
+  SIMULASI_MEMUAT_JANTUNG,
+  SIMULASI_MEMUAT_PARSE,
+  SIMULASI_MEMUAT_PEMBULUH,
+  SIMULASI_MUAT_STATUS_JANTUNG,
+  SIMULASI_MUAT_STATUS_PARSE,
+  SIMULASI_MUAT_STATUS_PEMBULUH,
   SIMULASI_ZOOM_KELUAR,
   SIMULASI_ZOOM_MASUK,
 } from '../../content/strings';
@@ -1248,7 +1253,7 @@ export function HeartView3D({
   sumber = 'glb',
   onGlbGagal,
 }: HeartView3DProps) {
-  const { data, gagal } = useMuatGlb();
+  const { data, gagal, progres = 0, fase = 'jantung' } = useMuatGlb();
   // T-414: warna tema untuk panggung gelap (TokenWarna.panggung).
   const warna = useTema();
   // T-421: GLB gagal → beritahu pemutar sekali (tombol GLB nonaktif +
@@ -1361,6 +1366,20 @@ export function HeartView3D({
     // T-418: status memuat TERLIHAT — panggung gelap + spinner + teks
     // (mockup: overlay gelap + spinner + teks tebal + sub-teks).
     // T-421: Pahatan tidak menunggu GLB — langsung tampil.
+    // T-423: persen BYTE NYATA + status per berkas (pola mockup line 1945:
+    // 'Memuat model GLB… X% dari berkas lokal assets/heart.glb').
+    const teksMuat =
+      fase === 'pembuluh'
+        ? SIMULASI_MEMUAT_PEMBULUH.replace('{persen}', String(progres))
+        : fase === 'parse'
+          ? SIMULASI_MEMUAT_PARSE
+          : SIMULASI_MEMUAT_JANTUNG.replace('{persen}', String(progres));
+    const statusMuat =
+      fase === 'pembuluh'
+        ? SIMULASI_MUAT_STATUS_PEMBULUH
+        : fase === 'parse'
+          ? SIMULASI_MUAT_STATUS_PARSE
+          : SIMULASI_MUAT_STATUS_JANTUNG;
     return (
       <View
         testID="heart-view-3d-memuat"
@@ -1380,13 +1399,13 @@ export function HeartView3D({
           className="mt-3 text-center font-sans-medium text-[15px] leading-[22px]"
           style={{ color: WARNA_LABEL_CHIP.teks }}
         >
-          {SIMULASI_MEMUAT}
+          {teksMuat}
         </Text>
         <Text
           className="mt-1 px-6 text-center font-sans text-[13px] leading-[18px]"
           style={{ color: WARNA_LABEL_CHIP.teks }}
         >
-          {SIMULASI_MEMUAT_SUB}
+          {statusMuat}
         </Text>
       </View>
     );

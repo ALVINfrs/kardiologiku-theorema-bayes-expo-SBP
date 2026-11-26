@@ -9,11 +9,10 @@ import type { BeatSchedule } from '../../sim/beatSchedule';
 import {
   SIMULASI_GLB_GAGAL,
   SIMULASI_MEMUAT,
-  SIMULASI_MEMUAT_SUB,
 } from '../../content/strings';
 import { WARNA_LABEL_CHIP, tema, warnaSimulasi } from '../theme';
 import * as MuatGlb from '../sim/muatGlb';
-import type { GlbTermuat } from '../sim/muatGlb';
+import type { FaseMuat, GlbTermuat } from '../sim/muatGlb';
 import { HeartView3D } from '../sim/HeartView3D';
 
 jest.mock('@react-three/fiber/native', () => {
@@ -72,8 +71,13 @@ function jadwal(id: string): BeatSchedule {
   return buatJadwal(iramaDariId(id), 10000, 1);
 }
 
-function mockMuat(data: GlbTermuat | null, gagal = false): void {
-  jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data, gagal });
+function mockMuat(
+  data: GlbTermuat | null,
+  gagal = false,
+  progres = 0,
+  fase: FaseMuat = 'jantung',
+): void {
+  jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data, gagal, progres, fase });
 }
 
 describe('HeartView3D (T-405)', () => {
@@ -695,12 +699,49 @@ describe('Loading + fallback jelas (T-418)', () => {
     );
   }
 
-  it('memuat: teks SIMULASI_MEMUAT + sub tampil di panggung gelap', async () => {
+  it('memuat: teks persen + status per berkas tampil di panggung gelap (T-423: pola mockup "… X% dari berkas lokal …")', async () => {
     await render418(false);
-    expect(await screen.findByText(SIMULASI_MEMUAT)).toBeTruthy();
-    expect(await screen.findByText(SIMULASI_MEMUAT_SUB)).toBeTruthy();
+    expect(
+      await screen.findByText('Memuat jantung 3D… 0% dari berkas lokal assets/heart.glb'),
+    ).toBeTruthy();
+    expect(await screen.findByText('Jantung … · Pembuluh …')).toBeTruthy();
     const wadah = await screen.findByTestId('heart-view-3d-memuat');
     expect(wadah.props.style.backgroundColor).toBe(tema.light.panggung);
+    expect(wadah.props.accessibilityLabel).toBe(SIMULASI_MEMUAT);
+  });
+
+  it('memuat pembuluh: persen 50–100 + jantung sudah ✓ (T-423)', async () => {
+    mockMuat(null, false, 73, 'pembuluh');
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+    expect(
+      await screen.findByText(
+        'Memuat pembuluh 3D… 73% dari berkas lokal assets/blood-vasculature.glb',
+      ),
+    ).toBeTruthy();
+    expect(await screen.findByText('Jantung ✓ · Pembuluh …')).toBeTruthy();
+  });
+
+  it('parse: teks memproses + kedua berkas ✓ (T-423)', async () => {
+    mockMuat(null, false, 100, 'parse');
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+    expect(await screen.findByText('Memproses model 3D…')).toBeTruthy();
+    expect(await screen.findByText('Jantung ✓ · Pembuluh ✓')).toBeTruthy();
   });
 
   it('gagal: banner cadangan + pahatan tampil (T-421: GLB-gagal → Pahatan, bukan 2D)', async () => {

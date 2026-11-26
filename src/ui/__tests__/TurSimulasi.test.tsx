@@ -89,7 +89,7 @@ describe('Tur terpandu (T-410)', () => {
     jest.mocked(Haptics.impactAsync).mockClear();
     useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
     usePengaturanGerak.setState({ manual: null, tampilan3d: true });
-    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false, progres: 0, fase: 'jantung' });
   });
 
   afterEach(() => {

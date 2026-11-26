@@ -43,8 +43,17 @@ export const SIMULASI_MEKA_ANGKA = 'Kenapa angkanya begitu';
 export const SIMULASI_MEKA_EKG = 'Kenapa EKG-nya begitu';
 export const SIMULASI_MEKA_JALUR = 'Jalur impuls';
 export const SIMULASI_MEMUAT = 'Memuat jantung 3D…';
-// T-418: sub-teks status memuat (terlihat, bukan hanya spinner).
-export const SIMULASI_MEMUAT_SUB = 'Model jantung dan pembuluh sedang dimuat dari perangkat.';
+// T-423: teks muat per berkas + persen byte nyata (pola mockup:
+// 'Memuat model GLB anatomi asli… X% dari berkas lokal assets/heart.glb').
+// {persen} diganti angka 0–100 di komponen; status per berkas di bawahnya.
+export const SIMULASI_MEMUAT_JANTUNG =
+  'Memuat jantung 3D… {persen}% dari berkas lokal assets/heart.glb';
+export const SIMULASI_MEMUAT_PEMBULUH =
+  'Memuat pembuluh 3D… {persen}% dari berkas lokal assets/blood-vasculature.glb';
+export const SIMULASI_MEMUAT_PARSE = 'Memproses model 3D…';
+export const SIMULASI_MUAT_STATUS_JANTUNG = 'Jantung … · Pembuluh …';
+export const SIMULASI_MUAT_STATUS_PEMBULUH = 'Jantung ✓ · Pembuluh …';
+export const SIMULASI_MUAT_STATUS_PARSE = 'Jantung ✓ · Pembuluh ✓';
 export const SIMULASI_PUTAR = '▶ Putar';
 // T-421: toggle sumber 3D (mockup btnSrcGlb/btnSrcProc) + status fallback.
 export const SIMULASI_SUMBER_GLB = 'Sumber: GLB asli';
@@ -67,7 +76,9 @@ export const SIMULASI_LABEL_QT = 'QT';
 // T-411: keterangan fallback 3D→2D (tidak lagi silent), kartu detail,
 // readouts, tap badge, legenda.
 export const SIMULASI_2D_OTOMATIS = 'Tampilan 3D dialihkan ke 2D karena performa perangkat.';
-export const SIMULASI_2D_GAGAL = 'Model 3D gagal dimuat — menampilkan 2D.';
+// T-423: GL tak tersedia di perangkat (mockup #glError) — 2D + banner.
+// SIMULASI_2D_GAGAL dihapus: GLB-gagal ditangani T-421 (→ Pahatan).
+export const SIMULASI_2D_GL = 'WebGL tidak tersedia di perangkat ini — menampilkan 2D.';
 // T-418: penjelasan banner gagal (2D tetap fungsional).
 export const SIMULASI_2D_GAGAL_SUB =
   'Tampilan 2D menampilkan irama yang sama dan tetap bisa diketuk untuk info.';

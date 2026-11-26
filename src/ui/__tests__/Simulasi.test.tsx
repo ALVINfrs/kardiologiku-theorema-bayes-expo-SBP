@@ -89,7 +89,7 @@ describe('Simulasi (T-406)', () => {
     mockGanti.mockClear();
     mockIrama.value = 'fibrilasi_atrium';
     useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
-    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false, progres: 0, fase: 'jantung' });
   });
 
   afterEach(() => {
@@ -161,7 +161,7 @@ describe('Paritas mockup (T-411)', () => {
     mockIrama.value = 'fibrilasi_atrium';
     useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
     usePengaturanGerak.setState({ manual: null, tampilan3d: true });
-    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false, progres: 0, fase: 'jantung' });
   });
 
   afterEach(() => {
@@ -230,7 +230,7 @@ describe('Autoplay (T-416)', () => {
     mockGanti.mockClear();
     mockIrama.value = 'normal';
     useSimulasi.setState({ iramaId: 'normal', berjalan: true, kecepatan: 1, haptic: true });
-    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false, progres: 0, fase: 'jantung' });
   });
 
   it('mount dengan berjalan=true tetap berjalan (efek tidak stop)', async () => {
@@ -261,7 +261,7 @@ describe('Haptic + reduceMotion (T-408)', () => {
     // dengan berjalan=true dan label tombol jadi 'Jeda'.
     useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
     usePengaturanGerak.setState({ manual: null, tampilan3d: true });
-    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false, progres: 0, fase: 'jantung' });
   });
 
   afterEach(() => {

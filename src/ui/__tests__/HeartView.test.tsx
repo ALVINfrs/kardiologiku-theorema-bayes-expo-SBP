@@ -143,3 +143,38 @@ describe('HeartView (T-405)', () => {
     expect(await screen.findByTestId('heart-view-3d')).toBeTruthy();
   });
 });
+
+describe('GL tak tersedia → 2D + banner (T-423)', () => {
+  beforeEach(() => {
+    usePengaturanGerak.setState({ tampilan3d: true });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    usePengaturanGerak.setState({ tampilan3d: true });
+  });
+
+  it('Canvas 3D throw (log HP Alvin: "GL is currently not available") → 2D + banner SIMULASI_2D_GL', async () => {
+    // React mencatat galat yang ditangkap boundary ke console.error —
+    // dibungkam khusus untuk tes ini.
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.spyOn(HeartView3DModule, 'HeartView3D').mockImplementation(() => {
+      throw new Error('GL is currently not available');
+    });
+    await render(
+      <HeartView
+        schedule={jadwalNormal()}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel
+        tembusPandang
+      />,
+    );
+    expect(await screen.findByTestId('heart-view-2d')).toBeTruthy();
+    expect(await screen.findByTestId('banner-2d-gl')).toBeTruthy();
+    expect(
+      await screen.findByText('WebGL tidak tersedia di perangkat ini — menampilkan 2D.'),
+    ).toBeTruthy();
+  });
+});

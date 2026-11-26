@@ -4,13 +4,16 @@
 // memaksa 2D bila false. T-411: alih karena fps menampilkan keterangan
 // (tidak silent) dan pulih saat pengguna mematikan–menghidupkan lagi
 // tampilan 3D di Pengaturan (transisi false→true mereset fpsRendah).
+// T-423: GL tak tersedia (boundary BatasGalatGl menangkap throw Canvas)
+// → 2D + banner SIMULASI_2D_GL; pulih dengan cara yang sama (toggle).
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { usePengaturanGerak } from '../../store/pengaturan';
 import { HeartView2D } from './HeartView2D';
 import { HeartView3D } from './HeartView3D';
+import { BatasGalatGl } from './BatasGalatGl';
 import type { HeartView3DProps } from './HeartView3D';
-import { SIMULASI_2D_OTOMATIS } from '../../content/strings';
+import { SIMULASI_2D_GAGAL_SUB, SIMULASI_2D_GL, SIMULASI_2D_OTOMATIS } from '../../content/strings';
 
 export const USE_3D = true;
 
@@ -19,22 +22,32 @@ export function HeartView({
   ...props
 }: HeartView3DProps & { pakai3d?: boolean }) {
   const [fpsRendah, setFpsRendah] = useState(false);
+  // T-423: GL tak tersedia (Canvas throw) — 2D + banner, bukan layar kosong.
+  const [glGagal, setGlGagal] = useState(false);
   const tampilan3d = usePengaturanGerak((s) => s.tampilan3d);
   // T-411: pulih dari fallback fps hanya pada transisi false→true —
   // effect polos `if (tampilan3d && fpsRendah) setFpsRendah(false)` akan
   // langsung membatalkan fallback begitu pemicunya menyala.
+  // T-423: glGagal pulih dengan transisi yang sama (toggle coba lagi 3D).
   const tampilan3dSebelum = useRef(tampilan3d);
   useEffect(() => {
     if (tampilan3dSebelum.current === false && tampilan3d) {
       setFpsRendah(false);
+      setGlGagal(false);
     }
     tampilan3dSebelum.current = tampilan3d;
   }, [tampilan3d]);
 
-  if (!pakai3d || !tampilan3d || fpsRendah) {
+  if (!pakai3d || !tampilan3d || fpsRendah || glGagal) {
     return (
       <View testID="heart-view-2d" style={{ flex: 1 }}>
         {fpsRendah ? <Text>{SIMULASI_2D_OTOMATIS}</Text> : null}
+        {glGagal ? (
+          <View testID="banner-2d-gl">
+            <Text>{SIMULASI_2D_GL}</Text>
+            <Text>{SIMULASI_2D_GAGAL_SUB}</Text>
+          </View>
+        ) : null}
         <HeartView2D
           schedule={props.schedule}
           getTime={props.getTime}
@@ -48,12 +61,14 @@ export function HeartView({
   }
 
   return (
-    <HeartView3D
-      {...props}
-      onFpsRendah={() => {
-        setFpsRendah(true);
-        props.onFpsRendah?.();
-      }}
-    />
+    <BatasGalatGl onGalat={() => setGlGagal(true)}>
+      <HeartView3D
+        {...props}
+        onFpsRendah={() => {
+          setFpsRendah(true);
+          props.onFpsRendah?.();
+        }}
+      />
+    </BatasGalatGl>
   );
 }
