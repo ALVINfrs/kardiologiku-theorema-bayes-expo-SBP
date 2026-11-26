@@ -861,6 +861,78 @@ describe('Label jalur tappable + chip mode khusus (T-425)', () => {
   });
 });
 
+describe('Semua label bisa diketuk + hitSlop 48dp (T-430)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('setiap chip label yang tampil: hitSlop 12 + ketuk → kartu info (onPilihBagian id kebab)', async () => {
+    mockMuat(DATA_PALSU);
+    const pilih = jest.fn();
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel
+        tampilkanJalur
+        tembusPandang
+        onPilihBagian={pilih}
+      />,
+    );
+    // Lima label jalur yang dikeluhkan Alvin (12:34 WIB) harus ada.
+    for (const id of [
+      'label-jalur-nodus-sa',
+      'label-jalur-nodus-av',
+      'label-jalur-berkas-his',
+      'label-jalur-cabang-berkas',
+      'label-jalur-serabut-purkinje',
+    ]) {
+      expect(await screen.findByTestId(id)).toBeTruthy();
+    }
+    // Tekan SEMUA chip yang tampil (bagian + pahatan + jalur) satu-satu.
+    // (Titik emas di dalam chip — `${awalan}-dot-${id}` — bukan chip.)
+    // Pola tekan HARUS findByTestId per chip (await di antaranya, ala
+    // T-425): menekan node hasil queryAllByTestId dalam loop sinkron
+    // meracuni render tes berikutnya di file ini (tree kosong — kelas
+    // yang sama dengan T-408 yang harus di akhir).
+    const idChip = screen
+      .queryAllByTestId(/^label(-pahatan|-jalur)?-/)
+      .map((c) => c.props.testID as string)
+      .filter((id) => !id.includes('-dot-'));
+    expect(idChip.length).toBeGreaterThanOrEqual(5);
+    for (const id of idChip) {
+      const c = await screen.findByTestId(id);
+      // hitSlop 12 → area ketuk ~52dp (chip visual ~28dp + 24).
+      // RNTL mengembalikan host View (tanpa hitSlop — Pressable
+      // menyimpannya di composite); naik ke leluhur sampai ketemu.
+      let leluhur: {
+        props?: Record<string, unknown>;
+        parent?: unknown;
+      } | null = c as unknown as {
+        props?: Record<string, unknown>;
+        parent?: unknown;
+      };
+      let hitSlop: unknown;
+      while (leluhur) {
+        if (leluhur.props && 'hitSlop' in leluhur.props) {
+          hitSlop = leluhur.props.hitSlop;
+          break;
+        }
+        leluhur = (leluhur.parent ?? null) as {
+          props?: Record<string, unknown>;
+          parent?: unknown;
+        } | null;
+      }
+      expect(hitSlop).toBe(12);
+      fireEvent.press(c);
+      expect(pilih).toHaveBeenCalledWith(
+        id.replace(/^label(-pahatan|-jalur)?-/, ''),
+      );
+    }
+});
+});
+
 describe('Jantung kelihatan di panggung gelap (T-426)', () => {
   afterEach(() => {
     jest.restoreAllMocks();

@@ -1825,6 +1825,11 @@ export function HeartView3D({
               testID={`${awalan}-${c.id}`}
               accessibilityLabel={c.teks}
               accessibilityRole="button"
+              // T-430: hitSlop 12 — chip visual cuma ~28dp, di bawah
+              // target minimal 48dp (DoD); area ketuk jadi ~52dp tanpa
+              // mengubah tampilan. Tanpa ini, ketukan yang meleset
+              // sedikit dari chip kecil tidak ter-register di HP.
+              hitSlop={12}
               onPress={() => onPilihBagian?.(c.id)}
               style={{
                 position: 'absolute',
