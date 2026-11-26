@@ -89,13 +89,18 @@ export function Beranda() {
         />
       </View>
 
+      {/* T-429: strip hero full-bleed — keluar dari px-6 (24dp) wadah,
+          kertas + kisi + trace mentok ke tepi layar (seperti strip
+          Simulasi T-427). Catatan SIMULASI_NOTE tetap di dalam padding. */}
       <View className="mt-6">
-        <EkgStrip
-          schedule={jadwalHero}
-          getTime={getTimeHero}
-          lebar={Math.min(320, width - 48)}
-          testID="beranda-strip-ekg"
-        />
+        <View testID="beranda-strip-penuh" style={{ marginHorizontal: -24 }}>
+          <EkgStrip
+            schedule={jadwalHero}
+            getTime={getTimeHero}
+            lebar={width}
+            testID="beranda-strip-ekg"
+          />
+        </View>
         <Text className="mt-2 text-center font-sans text-[13px] leading-[18px] text-ink-muted">
           {SIMULASI_NOTE}
         </Text>

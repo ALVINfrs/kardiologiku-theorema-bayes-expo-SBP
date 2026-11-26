@@ -2,6 +2,7 @@
 // Jest + RNTL; render async. Lihat catatan T-107/T-108: query UI async
 // (findBy*), set store langsung TANPA act(), re-query setelah render ulang.
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 import {
   BERANDA_HALO,
   BERANDA_HASIL_TERAKHIR,
@@ -82,5 +83,22 @@ describe('Beranda (T-111)', () => {
     await render(<Beranda />);
     fireEvent.press(await screen.findByText(BERANDA_MULAI_DETEKSI));
     expect(mockDorong).toHaveBeenCalledWith('/(tabs)/deteksi');
+  });
+});
+
+describe('Strip hero full-bleed (T-429)', () => {
+  beforeEach(() => {
+    aturBukti({});
+  });
+
+  it('kertas hero selebar layar + pembungkus margin negatif (keluar dari px-6)', async () => {
+    await render(<Beranda />);
+    // Dulu: lebar = min(320, width−48) di dalam px-6 (24dp) — kertas
+    // menjorok 35dp dari tiap tepi. Kini: selebar layar, mentok tepi.
+    const kertas = await screen.findByTestId('beranda-strip-ekg-kertas');
+    expect(kertas.props.style.width).toBe(Dimensions.get('window').width);
+    expect(
+      screen.getByTestId('beranda-strip-penuh').props.style.marginHorizontal,
+    ).toBe(-24);
   });
 });
