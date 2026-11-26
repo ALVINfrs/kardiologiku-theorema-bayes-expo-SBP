@@ -4,6 +4,11 @@ import { iramaDariId } from '../rhythms';
 import type { BeatSchedule } from '../beatSchedule';
 import {
   detakKini,
+  JARI_BOLA_IMPULS,
+  JARI_BOLA_IMPULS_DALAM,
+  JARI_HALO_IMPULS,
+  JEJAK_IMPULS,
+  jejakPerbarui,
   jendelaDelta,
   jendelaEktopik,
   jendelaTerblokir,
@@ -41,17 +46,25 @@ describe('posisiImpuls (T-403)', () => {
     expect(p?.jalurId).toBe('bb_r');
   });
 
-  it('setelah VENT_START+50 ms kedua bola hilang (fase Purkinje dihapus, T-422)', () => {
+  it('tahan di ujung cabang sampai VENT_END, lalu hilang (T-428: dulu VENT_START+50)', () => {
     const s = jadwal('normal');
     const vent = s.events.find((e) => e.kind === 'VENT_START');
+    const ventEnd = s.events.find((e) => e.kind === 'VENT_END');
     expect(vent).toBeDefined();
+    expect(ventEnd).toBeDefined();
     const vs = vent?.tMs ?? 0;
-    // Hold di ujung cabang sampai VENT_START+50.
+    const ve = ventEnd?.tMs ?? 0;
+    // Hold di ujung cabang sampai VENT_END (paritas fase mockup: bola
+    // hilang 50 ms setelah puncak R; VENT_END ≈ 45 ms setelah puncak R).
     const tahan = posisiImpuls(s, vs + 40);
     expect(tahan).not.toBeNull();
     expect(tahan?.jalurId).toBe('bb_r');
-    expect(posisiImpuls(s, vs + 60)).toBeNull();
-    expect(posisiImpulsKedua(s, vs + 60)).toBeNull();
+    expect(posisiImpuls(s, vs + 60)).not.toBeNull();
+    expect(posisiImpulsKedua(s, vs + 60)).not.toBeNull();
+    expect(posisiImpuls(s, ve)).not.toBeNull();
+    expect(posisiImpulsKedua(s, ve)).not.toBeNull();
+    expect(posisiImpuls(s, ve + 1)).toBeNull();
+    expect(posisiImpulsKedua(s, ve + 1)).toBeNull();
   });
 
   it('sebelum SA_FIRE pertama → null', () => {
@@ -465,5 +478,57 @@ describe('detakKini (T-420)', () => {
       mulaiMs: 0,
       rrMs: 800,
     });
+  });
+});
+
+describe('bola impuls besar + jejak (T-428)', () => {
+  it('jari bola/halo = 2× mockup (0,062/0,115) — samakan tampak + BESAR', () => {
+    // Kamera mockup identik app (fov 40, z 7,6); panggung 470 vs 320 px
+    // → samakan tampak butuh ×1,47; Alvin minta BESAR → ×2.
+    expect(JARI_BOLA_IMPULS).toBe(0.124);
+    expect(JARI_BOLA_IMPULS).toBe(0.062 * 2);
+    expect(JARI_BOLA_IMPULS_DALAM).toBe(0.1);
+    expect(JARI_BOLA_IMPULS_DALAM).toBe(0.05 * 2);
+    expect(JARI_HALO_IMPULS).toBe(0.23);
+    expect(JARI_HALO_IMPULS).toBe(0.115 * 2);
+    expect(JARI_BOLA_IMPULS).toBeGreaterThan(0.062 * 1.47);
+  });
+
+  it('jejak: 6 hantu, jari + alfa mengecil ke belakang', () => {
+    expect(JEJAK_IMPULS).toHaveLength(6);
+    for (let i = 1; i < JEJAK_IMPULS.length; i++) {
+      expect(JEJAK_IMPULS[i].jari).toBeLessThan(JEJAK_IMPULS[i - 1].jari);
+      expect(JEJAK_IMPULS[i].alfa).toBeLessThan(JEJAK_IMPULS[i - 1].alfa);
+    }
+    expect(JEJAK_IMPULS[0].alfa).toBeLessThanOrEqual(0.5);
+    expect(JEJAK_IMPULS[0].jari).toBeLessThan(JARI_BOLA_IMPULS);
+  });
+
+  it('jejakPerbarui: null → kosong; jalur sama → unshift + cap 7', () => {
+    const s = jadwal('normal');
+    const p30 = posisiImpuls(s, 30);
+    expect(p30).not.toBeNull();
+    expect(jejakPerbarui([], null)).toEqual([]);
+    let jejak = jejakPerbarui([], p30);
+    expect(jejak).toEqual([p30]);
+    // 8 pembaruan jalur sama → antrean mentok 7 (6 hantu + posisi kini).
+    for (let t = 31; t <= 38; t++) {
+      const p = posisiImpuls(s, t);
+      if (p) jejak = jejakPerbarui(jejak, p);
+    }
+    expect(jejak.length).toBe(7);
+    expect(jejak[0].jalurId).toBe('internodal');
+    // Bola hilang (antar detak) → jejak kosong.
+    expect(jejakPerbarui(jejak, null)).toEqual([]);
+  });
+
+  it('jejakPerbarui: ganti jalur → reset (tanpa garis lurus Kent/retro)', () => {
+    const s = jadwal('normal');
+    const pInternodal = posisiImpuls(s, 30);
+    const pHis = posisiImpuls(s, 145);
+    expect(pInternodal?.jalurId).toBe('internodal');
+    expect(pHis?.jalurId).toBe('bundle_his');
+    const jejak = jejakPerbarui([pInternodal!], pHis);
+    expect(jejak).toEqual([pHis]);
   });
 });

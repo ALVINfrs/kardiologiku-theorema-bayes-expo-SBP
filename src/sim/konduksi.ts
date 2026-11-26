@@ -441,9 +441,19 @@ function posisiDalamDetak(
       'bb_r',
     );
   }
-  // T-422: bola menahan di ujung cabang sampai VENT_START+50, lalu hilang
-  // (fase Purkinje dihapus — aktivasi ventrikel dibawa glow ruang).
-  if (ventStart !== undefined && tMs > ventStart && tMs <= ventStart + 50) {
+  // T-428: bola menahan di ujung cabang sampai VENT_END (dulu
+  // VENT_START+50) — paritas fase mockup: mockup menyembunyikan bola
+  // 50 ms SETELAH puncak R (0,35 vs 0,30); puncak R app ≈ VENT_START +
+  // QRS/2, jadi VENT_END ≈ 45 ms setelah puncak R. Teks fase selama
+  // tahan ini sudah benar ('Ventrikel terdepolarisasi (QRS)').
+  const batasTahan =
+    ventEnd ?? (ventStart !== undefined ? ventStart + 50 : undefined);
+  if (
+    ventStart !== undefined &&
+    batasTahan !== undefined &&
+    tMs > ventStart &&
+    tMs <= batasTahan
+  ) {
     const bbR = jalur('bb_r');
     return posisi(bbR[bbR.length - 1], 'bb_r');
   }
@@ -462,6 +472,38 @@ function posisiDalamDetak(
     );
   }
   return null;
+}
+
+// T-428: bola impuls BESAR + jelas (keluhan Alvin 12:39 WIB — "kekecilan").
+// Kamera mockup identik dengan app (fov 40, CAM_HOME z 7,6) — yang beda
+// hanya lebar panggung (mockup 470 px vs app 320 px) → samakan ukuran
+// TAMPAK butuh ×1,47; Alvin minta BESAR dan jelas terlihat → ×2.
+// Bola: diameter 0,248 unit ≈ 14 px di panggung 320 px (≈4,5% lebar).
+export const JARI_BOLA_IMPULS = 0.124; // bola emas overlay (dulu 0,062)
+export const JARI_BOLA_IMPULS_DALAM = 0.1; // bola dalam condGroup (dulu 0,05)
+export const JARI_HALO_IMPULS = 0.23; // halo (dulu 0,115)
+
+// T-428: jejak bola — hantu emas yang mengikuti bola utama, memudar.
+// Antrean posisi (terbaru dulu), maks 7 = 6 hantu + posisi kini; hantu
+// ke-i memakai posisi i+1 frame lalu. Reset tiap ganti jalur (Kent,
+// retro, cabang) supaya jejak tak menarik garis lurus saat bola
+// "melompat" antar jalur.
+export const JEJAK_IMPULS: { jari: number; alfa: number }[] = [
+  { jari: 0.1, alfa: 0.5 },
+  { jari: 0.085, alfa: 0.4 },
+  { jari: 0.07, alfa: 0.3 },
+  { jari: 0.055, alfa: 0.22 },
+  { jari: 0.04, alfa: 0.14 },
+  { jari: 0.03, alfa: 0.08 },
+];
+
+export function jejakPerbarui(
+  jejak: PosisiImpuls[],
+  posisi: PosisiImpuls | null,
+): PosisiImpuls[] {
+  if (posisi === null) return [];
+  if (jejak.length === 0 || jejak[0].jalurId !== posisi.jalurId) return [posisi];
+  return [posisi, ...jejak].slice(0, JEJAK_IMPULS.length + 1);
 }
 
 export function posisiImpuls(schedule: BeatSchedule, tMs: number): PosisiImpuls | null {
@@ -508,6 +550,7 @@ export function posisiImpulsKedua(schedule: BeatSchedule, tMs: number): PosisiIm
     const avExit = waktuDetak(d, 'AV_EXIT');
     const his = waktuDetak(d, 'HIS');
     const ventStart = waktuDetak(d, 'VENT_START');
+    const ventEnd = waktuDetak(d, 'VENT_END');
     // Sebar atrium: bachmann (paralel internodal bola utama).
     if (avEnter !== undefined && tMs < avEnter) {
       return posisi(
@@ -524,8 +567,15 @@ export function posisiImpulsKedua(schedule: BeatSchedule, tMs: number): PosisiIm
     if (his !== undefined && ventStart !== undefined && tMs <= ventStart) {
       return posisi(sepanjang(jalur('bb_l'), (tMs - his) / (ventStart - his)), 'bb_l');
     }
-    // T-422: hold di ujung cabang sampai VENT_START+50 (seperti bola utama).
-    if (ventStart !== undefined && tMs > ventStart && tMs <= ventStart + 50) {
+    // T-428: hold di ujung cabang sampai VENT_END (seperti bola utama).
+    const batasTahanKedua =
+      ventEnd ?? (ventStart !== undefined ? ventStart + 50 : undefined);
+    if (
+      ventStart !== undefined &&
+      batasTahanKedua !== undefined &&
+      tMs > ventStart &&
+      tMs <= batasTahanKedua
+    ) {
       const bbL = jalur('bb_l');
       return posisi(bbL[bbL.length - 1], 'bb_l');
     }

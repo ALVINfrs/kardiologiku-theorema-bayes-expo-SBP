@@ -13,6 +13,12 @@ import {
 import { WARNA_LABEL_CHIP, tema, warnaSimulasi } from '../theme';
 import * as MuatGlb from '../sim/muatGlb';
 import type { FaseMuat, GlbTermuat } from '../sim/muatGlb';
+import {
+  JARI_BOLA_IMPULS,
+  JARI_BOLA_IMPULS_DALAM,
+  JARI_HALO_IMPULS,
+  JEJAK_IMPULS,
+} from '../../sim/konduksi';
 import { HeartView3D } from '../sim/HeartView3D';
 
 jest.mock('@react-three/fiber/native', () => {
@@ -633,7 +639,8 @@ describe('Bola impuls kedua (T-416)', () => {
 });
 
 // T-422: paritas impuls mockup — swap bola cabang (utama BbR, kedua BbL)
-// + bola hilang setelah VENT_START+50 (fase Purkinje dihapus).
+// + bola hilang setelah VENT_END (T-428: dulu VENT_START+50; fase
+// Purkinje dihapus, tahan di ujung cabang selama QRS).
 describe('Impuls mockup parity (T-422)', () => {
   async function render422(waktuDetik: number): Promise<void> {
     mockMuat(DATA_PALSU);
@@ -662,7 +669,7 @@ describe('Impuls mockup parity (T-422)', () => {
     expect(kedua.props.position).toEqual([0.08, -0.5, 0.02]);
   });
 
-  it('t=200 ms (hold VENT_START+50): kedua bola tampil di ujung cabang', async () => {
+  it('t=200 ms (hold sampai VENT_END): kedua bola tampil di ujung cabang', async () => {
     await render422(0.2);
     const utama = await screen.findByTestId('impuls-emas-3d');
     const kedua = await screen.findByTestId('impuls-emas-kedua-3d');
@@ -672,8 +679,8 @@ describe('Impuls mockup parity (T-422)', () => {
     expect(kedua.props.position).toEqual([0.4, -1, -0.02]);
   });
 
-  it('t=250 ms (setelah VENT_START+50): kedua bola + halo hilang', async () => {
-    await render422(0.25);
+  it('t=260 ms (setelah VENT_END): kedua bola + halo hilang', async () => {
+    await render422(0.26);
     const utama = await screen.findByTestId('impuls-emas-3d');
     const kedua = await screen.findByTestId('impuls-emas-kedua-3d');
     const halo = await screen.findByTestId('halo-impuls-3d');
@@ -937,3 +944,52 @@ describe('Label anti-tabrakan + garis penunjuk (T-427)', () => {
   });
 });
 
+
+describe('Bola impuls besar + jejak (T-428)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  async function renderBola() {
+    mockMuat(DATA_PALSU);
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel
+        tampilkanJalur
+        tembusPandang
+        onPilihBagian={() => {}}
+      />,
+    );
+  }
+
+  function jariBola(testID: string): number {
+    const mesh = screen.getByTestId(testID);
+    const geo = mesh.props.children;
+    return (Array.isArray(geo) ? geo[0] : geo).props.args[0];
+  }
+
+  it('bola + halo 2× mockup (0,062 → 0,124; halo 0,115 → 0,23)', async () => {
+    await renderBola();
+    expect(jariBola('impuls-emas-3d')).toBe(JARI_BOLA_IMPULS);
+    expect(jariBola('impuls-emas-3d')).toBe(0.124);
+    expect(jariBola('impuls-emas-kedua-3d')).toBe(JARI_BOLA_IMPULS);
+    expect(jariBola('halo-impuls-3d')).toBe(JARI_HALO_IMPULS);
+    expect(jariBola('halo-impuls-3d')).toBe(0.23);
+    expect(jariBola('impuls-3d')).toBe(JARI_BOLA_IMPULS_DALAM);
+    expect(jariBola('impuls-3d')).toBe(0.1);
+  });
+
+  it('6 hantu jejak ada, jari sesuai JEJAK_IMPULS, awalnya tak terlihat', async () => {
+    await renderBola();
+    for (let i = 0; i < JEJAK_IMPULS.length; i++) {
+      const hantu = await screen.findByTestId(`jejak-impuls-${i}`);
+      expect(jariBola(`jejak-impuls-${i}`)).toBe(JEJAK_IMPULS[i].jari);
+      // useFrame no-op di Jest — hantu diam di visible=false awal.
+      expect(hantu.props.visible).toBe(false);
+    }
+    expect(screen.queryAllByTestId(/^jejak-impuls-/)).toHaveLength(6);
+  });
+});

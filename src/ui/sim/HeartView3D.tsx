@@ -48,6 +48,11 @@ import type { BagianJantung, Titik3 } from '../../sim/heartGeometry';
 import {
   bagianAktif,
   detakKini,
+  JARI_BOLA_IMPULS,
+  JARI_BOLA_IMPULS_DALAM,
+  JARI_HALO_IMPULS,
+  JEJAK_IMPULS,
+  jejakPerbarui,
   jendelaDelta,
   jendelaEktopik,
   jendelaNodus,
@@ -59,6 +64,7 @@ import {
   skalaHalo,
   skalaNodus,
 } from '../../sim/konduksi';
+import type { PosisiImpuls } from '../../sim/konduksi';
 import { ikutiSelesai, posisiKameraIkuti } from '../../sim/ikuti';
 import { arahLedak, langkahLedak, offsetLedak } from '../../sim/ledakan';
 import {
@@ -290,6 +296,10 @@ function Adegan3D({
   // T-416: bola emas kedua (impBall2 mockup).
   const impulsKeduaRef = useRef<THREE.Mesh>(null);
   const haloRef = useRef<THREE.Mesh>(null);
+  // T-428: jejak bola — antre posisi lokal + mesh hantu (di grup putar
+  // yang sama dengan bola, jadi ikut berputar).
+  const jejakRef = useRef<PosisiImpuls[]>([]);
+  const jejakMeshRef = useRef<(THREE.Mesh | null)[]>([]);
   const nodeSaRef = useRef<THREE.Mesh>(null);
   const nodeAvRef = useRef<THREE.Mesh>(null);
   // Penanda mode khusus (T-407): visible di-update useFrame per jendela waktu.
@@ -606,6 +616,20 @@ function Adegan3D({
       }),
     [],
   );
+  // T-428: material hantu jejak — emas sama dengan bola, memudar per hantu.
+  const matJejak = useMemo(
+    () =>
+      JEJAK_IMPULS.map(
+        (j) =>
+          new MeshBasicMaterial({
+            color: warnaSimulasi.impulsTerang,
+            transparent: true,
+            opacity: j.alfa,
+            depthTest: false,
+          }),
+      ),
+    [],
+  );
   const matKent = useMemo(
     () => new MeshBasicMaterial({ color: warnaSimulasi.accessory }),
     [],
@@ -889,6 +913,16 @@ function Adegan3D({
       // tambahan di luar jam.
       if (pImpuls) halo.scale.setScalar(skalaHalo(tMs));
     }
+    // T-428: jejak bola — antre posisi lokal tiap frame; hantu ke-i
+    // memakai posisi i+1 frame lalu (di grup putar yang sama, jadi
+    // ikut berputar; reset tiap ganti jalur ada di jejakPerbarui).
+    jejakRef.current = jejakPerbarui(jejakRef.current, pImpuls);
+    jejakMeshRef.current.forEach((mesh, i) => {
+      if (!mesh) return;
+      const lalu = jejakRef.current[i + 1];
+      mesh.visible = lalu !== undefined;
+      if (lalu) mesh.position.set(lalu.x, lalu.y, lalu.z);
+    });
     // T-416: nodus berdenyut skala ala mockup (1,55 di jendela aktif,
     // else 1+0,18*sin). Fungsi murni dari tMs — diam saat jam diam.
     const skalaNode = skalaNodus(schedule, tMs);
@@ -1195,7 +1229,7 @@ function Adegan3D({
               visible={impulsAwal !== null}
               material={matImpuls as never}
             >
-              <sphereGeometry args={[0.05, 16, 12]} />
+              <sphereGeometry args={[JARI_BOLA_IMPULS_DALAM, 16, 12]} />
             </mesh>
             {/* Visual mode khusus (T-407, §12.5/E.5). */}
             {mode === 'avrt' && (
@@ -1301,7 +1335,7 @@ function Adegan3D({
               material={matImpulsEmas as never}
               renderOrder={1001}
             >
-              <sphereGeometry args={[0.062, 16, 12]} />
+              <sphereGeometry args={[JARI_BOLA_IMPULS, 16, 12]} />
             </mesh>
             {/* T-416: bola emas kedua (impBall2 mockup) — jalur sekunder
             yang berjalan bersamaan dengan bola utama. */}
@@ -1317,7 +1351,7 @@ function Adegan3D({
               material={matImpulsEmas as never}
               renderOrder={1001}
             >
-              <sphereGeometry args={[0.062, 16, 12]} />
+              <sphereGeometry args={[JARI_BOLA_IMPULS, 16, 12]} />
             </mesh>
             <mesh
               ref={haloRef}
@@ -1331,8 +1365,23 @@ function Adegan3D({
               material={matHalo as never}
               renderOrder={1000}
             >
-              <sphereGeometry args={[0.115, 16, 12]} />
+              <sphereGeometry args={[JARI_HALO_IMPULS, 16, 12]} />
             </mesh>
+            {/* T-428: jejak bola utama — 6 hantu emas memudar di belakang bola. */}
+            {JEJAK_IMPULS.map((j, i) => (
+              <mesh
+                key={`jejak-${i}`}
+                ref={(m) => {
+                  jejakMeshRef.current[i] = m;
+                }}
+                testID={`jejak-impuls-${i}`}
+                visible={false}
+                material={matJejak[i] as never}
+                renderOrder={999}
+              >
+                <sphereGeometry args={[j.jari, 12, 10]} />
+              </mesh>
+            ))}
             {/* Penanda emas bagian terpilih (T-411, ala selMarker mockup). */}
             {pusatDipilih ? (
               <mesh
