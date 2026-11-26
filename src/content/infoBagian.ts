@@ -313,6 +313,14 @@ export const PEMETA_BAGIAN_APP: Record<string, keyof typeof INFO_BAGIAN> = {
   otot_papilaris: 'otot_papilaris',
 };
 
+// T-421: kunci pembuluh E.2 (PEMBULUH heartGeometry.ts) → kunci info.
+export const PETA_PEMBULUH_PAHATAN: Record<string, keyof typeof INFO_BAGIAN> = {
+  vessel_aorta: 'aorta',
+  vessel_pulmonal: 'arteri_pulmonal',
+  vessel_vcs: 'vena_kava_sup',
+  vessel_vci: 'vena_kava_inf',
+};
+
 /**
  * Info untuk id bagian apa pun yang dikirim onPilihBagian: id pasti dulu,
  * lalu nama mesh pembuluh GLB (regex = kelompokPembuluh HeartView3D).
@@ -323,6 +331,9 @@ export const PEMETA_BAGIAN_APP: Record<string, keyof typeof INFO_BAGIAN> = {
 export function infoDariIdBagian(id: string): InfoBagian | undefined {
   const kunci = PEMETA_BAGIAN_APP[id];
   if (kunci) return INFO_BAGIAN[kunci];
+  // T-421: kunci pembuluh E.2 (Pahatan) — nama mentah PEMBULUH.
+  const kunciPahatan = PETA_PEMBULUH_PAHATAN[id];
+  if (kunciPahatan) return INFO_BAGIAN[kunciPahatan];
   if (/ascending_aorta|aortic_arch/i.test(id)) return INFO_BAGIAN.aorta;
   if (/pulmonary_trunk|pulmonary_artery/i.test(id)) return INFO_BAGIAN.arteri_pulmonal;
   if (/superior_vena_cava/i.test(id)) return INFO_BAGIAN.vena_kava_sup;

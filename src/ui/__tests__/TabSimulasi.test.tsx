@@ -10,6 +10,7 @@ import {
   SIMULASI_BAGIAN_IRAMA,
   SIMULASI_BAGIAN_MODE,
   SIMULASI_DETAK_BERIKUT,
+  SIMULASI_GLB_GAGAL,
   SIMULASI_HAPTIC,
   SIMULASI_IKUTI_AKTIF,
   SIMULASI_IKUTI_IMPULS,
@@ -35,6 +36,8 @@ import {
   SIMULASI_PUTAR,
   SIMULASI_REALISTIS,
   SIMULASI_RESET_KAMERA,
+  SIMULASI_SUMBER_GLB,
+  SIMULASI_SUMBER_PAHATAN,
   SIMULASI_TUR_MULAI,
 } from '../../content/strings';
 import { usePengaturanGerak } from '../../store/pengaturan';
@@ -222,6 +225,9 @@ describe('Kontrol mockup (T-420)', () => {
       SIMULASI_PUTAR, // berjalan=false di harness ini
       SIMULASI_IKUTI_IMPULS,
       '1×',
+      // T-421: tombol sumber setelah kecepatan, sebelum mode (mockup).
+      SIMULASI_SUMBER_GLB,
+      SIMULASI_SUMBER_PAHATAN,
       SIMULASI_REALISTIS,
       SIMULASI_KONDUKSI,
       SIMULASI_POTONGAN,
@@ -329,5 +335,80 @@ describe('Kontrol mockup (T-420)', () => {
   it('legenda: Lemak epikardium tampil (10 entri mockup)', async () => {
     await render(<TabSimulasi />);
     expect(await screen.findByText(SIMULASI_LEGENDA_LEMAK)).toBeTruthy();
+  });
+});
+
+// T-421: sumber Pahatan prosedural (E.2) + toggle + fallback GLB-gagal.
+describe('Sumber Pahatan (T-421)', () => {
+  beforeEach(() => {
+    useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
+    usePengaturanGerak.setState({ manual: null, tampilan3d: true });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false });
+  });
+
+  it('default GLB: mesh GLB tampil, mesh pahatan tidak ada', async () => {
+    await render(<TabSimulasi />);
+    expect(await screen.findByTestId('mesh-ventricle_l')).toBeTruthy();
+    expect(screen.queryByTestId('mesh-pahatan-ventricle_l')).toBeNull();
+  });
+
+  it('toggle Pahatan: mesh pahatan tampil, mesh GLB hilang, ledakkan disembunyikan', async () => {
+    await render(<TabSimulasi />);
+    fireEvent.press(screen.getByText(SIMULASI_SUMBER_PAHATAN));
+    expect(await screen.findByTestId('mesh-pahatan-ventricle_l')).toBeTruthy();
+    expect(screen.queryByTestId('mesh-ventricle_l')).toBeNull();
+    expect(screen.queryByText(SIMULASI_LEDAKAN)).toBeNull();
+    // Kembali ke GLB.
+    fireEvent.press(screen.getByText(SIMULASI_SUMBER_GLB));
+    expect(await screen.findByTestId('mesh-ventricle_l')).toBeTruthy();
+    expect(screen.queryByTestId('mesh-pahatan-ventricle_l')).toBeNull();
+  });
+
+  it('GLB gagal → pahatan + banner cadangan + tombol GLB nonaktif', async () => {
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: null, gagal: true });
+    await render(<TabSimulasi />);
+    expect(await screen.findByTestId('mesh-pahatan-ventricle_l')).toBeTruthy();
+    expect(await screen.findByTestId('banner-proc-cadangan')).toBeTruthy();
+    // Teks yang sama muncul 2×: banner di atas stage + status persisten
+    // di bawah stage (PemutarSimulasi).
+    expect((await screen.findAllByText(SIMULASI_GLB_GAGAL)).length).toBe(2);
+    const tombolGlb = screen.getByText(SIMULASI_SUMBER_GLB).parent;
+    expect(tombolGlb?.props.accessibilityState?.disabled).toBe(true);
+  });
+
+  it('mode opacity pahatan: Konduksi 0,15, Katup 0,45 (ala mockup proc)', async () => {
+    await render(<TabSimulasi />);
+    fireEvent.press(screen.getByText(SIMULASI_SUMBER_PAHATAN));
+    // Await di sini (bukan setelah Katup): tekan Katup langsung setelah
+    // toggle sumber — tanpa flush — membuat press mode berikutnya gagal.
+    expect(await screen.findByText(SIMULASI_MODE_REALISTIS_JELAS)).toBeTruthy();
+    fireEvent.press(screen.getByText(SIMULASI_POTONGAN));
+    expect(await screen.findByText(SIMULASI_MODE_KATUP_JELAS)).toBeTruthy();
+    const bilikKatup = await screen.findByTestId('mesh-pahatan-ventricle_l');
+    expect(bilikKatup.props.material.opacity).toBe(0.45);
+    fireEvent.press(screen.getByText(SIMULASI_KONDUKSI));
+    expect(await screen.findByText(SIMULASI_MODE_KONDUKSI_JELAS)).toBeTruthy();
+    const bilik = await screen.findByTestId('mesh-pahatan-ventricle_l');
+    expect(bilik.props.material.opacity).toBe(0.15);
+  });
+
+  it('tap mesh pahatan → kartu detail ventrikel kiri', async () => {
+    await render(<TabSimulasi />);
+    fireEvent.press(screen.getByText(SIMULASI_SUMBER_PAHATAN));
+    const mesh = await screen.findByTestId('mesh-pahatan-ventricle_l');
+    mesh.props.onClick({});
+    expect(await screen.findByText('Ventrikel kiri')).toBeTruthy();
+    const namaVt = KB.hipotesis.find((h) => h.id === 'vt')?.nama ?? '';
+    expect(await screen.findByText(`${SIMULASI_BAGIAN_IRAMA}${namaVt}`)).toBeTruthy();
+  });
+
+  it('label pahatan per mode (mockup LABEL_SETS)', async () => {
+    await render(<TabSimulasi />);
+    fireEvent.press(screen.getByText(SIMULASI_SUMBER_PAHATAN));
+    expect(await screen.findByTestId('label-pahatan-aorta')).toBeTruthy();
+    fireEvent.press(screen.getByText(SIMULASI_KONDUKSI));
+    expect(await screen.findByTestId('label-pahatan-nodus_sa')).toBeTruthy();
+    fireEvent.press(screen.getByText(SIMULASI_POTONGAN));
+    expect(await screen.findByTestId('label-pahatan-katup_aorta')).toBeTruthy();
   });
 });

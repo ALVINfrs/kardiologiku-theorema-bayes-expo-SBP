@@ -10,18 +10,30 @@ interface ChipProps {
   // T-420: solid = gaya `.ctl-btn.on` mockup (latar trace penuh, teks
   // putih, tanpa ikon Check) — untuk tombol sim Jalur/Pembuluh/Ledakkan/Label.
   solid?: boolean;
+  // T-421: nonaktif (mockup glbFail: tombol GLB disabled + opacity .5).
+  disabled?: boolean;
 }
 
-export function Chip({ label, aktif, onPress, accessibilityLabel, solid }: ChipProps) {
+export function Chip({
+  label,
+  aktif,
+  onPress,
+  accessibilityLabel,
+  solid,
+  disabled,
+}: ChipProps) {
   const warna = useTema();
   const aktifSolid = aktif && solid;
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="button"
-      accessibilityState={{ selected: aktif }}
+      accessibilityState={{ selected: aktif, disabled }}
       className={`h-10 flex-row items-center gap-1 rounded-chip border-[1.5px] px-4 ${
+        disabled ? 'opacity-50 ' : ''
+      }${
         aktifSolid
           ? 'border-trace bg-trace'
           : aktif

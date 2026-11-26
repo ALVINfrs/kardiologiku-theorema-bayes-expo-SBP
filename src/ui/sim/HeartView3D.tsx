@@ -27,13 +27,13 @@ import {
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
+  SphereGeometry,
   TubeGeometry,
   Vector3,
 } from 'three';
 import type * as THREE from 'three';
 import { useMuatGlb } from './muatGlb';
 import type { MeshGlb } from './muatGlb';
-import { HeartView2D } from './HeartView2D';
 import {
   BAGIAN,
   FOKUS_EKTOPIK,
@@ -41,6 +41,7 @@ import {
   LOOP_AVRT,
   NODE_AV,
   NODE_SA,
+  PEMBULUH,
   titikLoopFlutter,
 } from '../../sim/heartGeometry';
 import type { BagianJantung, Titik3 } from '../../sim/heartGeometry';
@@ -60,6 +61,13 @@ import {
 } from '../../sim/konduksi';
 import { ikutiSelesai, posisiKameraIkuti } from '../../sim/ikuti';
 import { arahLedak, langkahLedak, offsetLedak } from '../../sim/ledakan';
+import {
+  LABEL_PAHATAN,
+  opacityPahatanBilik,
+  opacityPahatanPembuluh,
+  pusatPahatan,
+} from '../../sim/pahatan';
+import type { SumberJantung } from '../../sim/pahatan';
 import type { BeatKind, BeatSchedule } from '../../sim/beatSchedule';
 import type { ModeSimulasi } from '../../sim/rhythms';
 import { buatPenjagaFps } from '../../sim/fpsPenjaga';
@@ -77,8 +85,7 @@ import { WARNA_LABEL_CHIP, warnaSimulasi } from '../theme';
 import { useReduceMotion } from '../useReduceMotion';
 import {
   NAMA_BAGIAN_JANTUNG,
-  SIMULASI_2D_GAGAL,
-  SIMULASI_2D_GAGAL_SUB,
+  SIMULASI_GLB_GAGAL,
   SIMULASI_MEMUAT,
   SIMULASI_MEMUAT_SUB,
   SIMULASI_ZOOM_KELUAR,
@@ -203,6 +210,10 @@ export interface HeartView3DProps {
   onAkhiriIkuti?: () => void;
   /** T-420: ledakkan bagian (mockup btnExplode) — true = bagian menjauh. */
   ledakkan?: boolean;
+  /** T-421: sumber 3D (mockup btnSrcGlb/btnSrcProc) — default GLB. */
+  sumber?: SumberJantung;
+  /** T-421: dipanggil sekali saat GLB gagal dimuat (mockup glbFail). */
+  onGlbGagal?: () => void;
 }
 
 interface Putaran {
@@ -238,9 +249,12 @@ function Adegan3D({
   data,
   ledakkan,
   onAkhiriIkuti,
+  sumber = 'glb',
 }: HeartView3DProps & {
   putaran: React.MutableRefObject<Putaran>;
-  data: NonNullable<ReturnType<typeof useMuatGlb>['data']>;
+  // T-421: boleh null — Pahatan tidak butuh data GLB (render saat GLB
+  // masih memuat / gagal).
+  data: ReturnType<typeof useMuatGlb>['data'];
 }) {
   const warna = useTema();
   const reduceMotion = useReduceMotion();
@@ -277,6 +291,16 @@ function Adegan3D({
     ven: MeshPhysicalMaterial;
     cor: MeshStandardMaterial;
   } | null>(null);
+  // T-421: cermin material Pahatan untuk useFrame (pola matBilikRef).
+  const matPahatanRef = useRef<Record<
+    BagianJantung,
+    MeshPhysicalMaterial
+  > | null>(null);
+  const matPahatanPembuluhRef = useRef<{
+    art: MeshPhysicalMaterial;
+    ven: MeshPhysicalMaterial;
+    cor: MeshStandardMaterial;
+  } | null>(null);
   // T-420: ikuti-impuls (mockup btnFollow) — snapshot kamera awal + detak
   // awal/RR saat mulai; pulihkan kamera saat berakhir (satu detak RR /
   // 7 detik) atau saat dimatikan dari luar. Follow HANYA menggerakkan
@@ -294,6 +318,7 @@ function Adegan3D({
   const ledakCurRef = useRef(0);
   const pusatBilik = useMemo(() => {
     const keluar = new Map<string, Titik3>();
+    if (!data) return keluar;
     const c = data.jantung.pusat;
     const s = data.jantung.skala;
     for (const m of data.jantung.mesh) {
@@ -308,15 +333,20 @@ function Adegan3D({
     return keluar;
   }, [data]);
 
-  const { jantung, pembuluh } = data;
+  // T-421: data GLB boleh null (Pahatan) — semua pemakaian GLB menjaga.
+  const jantung = data?.jantung ?? null;
+  const pembuluh = data?.pembuluh ?? null;
   const tampilKent = mode === 'wpw' || mode === 'avrt';
   const tampilJalurNyata = tampilkanJalur && tembusPandang;
 
   // Material milik komponen (T-414: ala mockup — MeshPhysicalMaterial,
   // warna asli GLB, clearcoat, opacity mengikuti setView mockup).
+  // T-421: tanpa data GLB (Pahatan), matBilik kosong — mesh GLB tidak
+  // dirender, jadi nilainya tak dipakai; useFrame menjaga null.
   const matBilik = useMemo(() => {
     const keluar = {} as Record<BagianJantung, MeshPhysicalMaterial>;
     const op = opacityBilik(tembusPandang, potongan ?? false);
+    if (!data) return keluar;
     for (const id of Object.keys(BAGIAN) as BagianJantung[]) {
       const mesh = data.jantung.mesh.find(
         (m) => klasifikasiMesh(m.nama).id === id,
@@ -343,7 +373,7 @@ function Adegan3D({
   }, [tembusPandang, potongan, data]);
 
   const matDalam = useMemo(() => {
-    const meshDalam = data.jantung.mesh.find((m) => {
+    const meshDalam = data?.jantung.mesh.find((m) => {
       const k = klasifikasiMesh(m.nama);
       return (
         k.jenis === 'katup' || k.jenis === 'septum' || k.jenis === 'papilaris'
@@ -405,6 +435,99 @@ function Adegan3D({
       }),
     };
   }, [tembusPandang, potongan]);
+
+  // T-421: material Pahatan (mockup proc setView) — satu material per
+  // ruang (emissive per ruang, seperti matBilik) + pembuluh proc.
+  const matPahatan = useMemo(() => {
+    const keluar = {} as Record<BagianJantung, MeshPhysicalMaterial>;
+    const op = opacityPahatanBilik(tembusPandang, potongan ?? false);
+    const dasar = new Color(warnaSimulasi.heartRest);
+    for (const id of Object.keys(BAGIAN) as BagianJantung[]) {
+      keluar[id] = new MeshPhysicalMaterial({
+        color: dasar,
+        roughness: 0.42,
+        metalness: 0,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.5,
+        transparent: true,
+        opacity: op,
+        depthWrite: op >= 0.99,
+        side: DoubleSide,
+        emissive: dasar,
+        emissiveIntensity: 0,
+      });
+    }
+    return keluar;
+  }, [tembusPandang, potongan]);
+
+  const matPahatanPembuluh = useMemo(() => {
+    const op = opacityPahatanPembuluh(tembusPandang, potongan ?? false);
+    const tulis = op >= 0.99;
+    return {
+      art: new MeshPhysicalMaterial({
+        color: warnaSimulasi.vesselArt,
+        roughness: 0.32,
+        metalness: 0,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.45,
+        transparent: true,
+        opacity: op,
+        depthWrite: tulis,
+        emissive: new Color(warnaSimulasi.vesselArt),
+        emissiveIntensity: 0,
+      }),
+      ven: new MeshPhysicalMaterial({
+        color: warnaSimulasi.vesselVen,
+        roughness: 0.38,
+        metalness: 0,
+        clearcoat: 0.45,
+        clearcoatRoughness: 0.5,
+        transparent: true,
+        opacity: op,
+        depthWrite: tulis,
+        emissive: new Color(warnaSimulasi.vesselVen),
+        emissiveIntensity: 0,
+      }),
+      cor: new MeshStandardMaterial({
+        color: warnaSimulasi.vesselCor,
+        roughness: 0.42,
+        metalness: 0,
+        transparent: true,
+        opacity: op,
+        depthWrite: tulis,
+        emissive: new Color(warnaSimulasi.vesselCor),
+        emissiveIntensity: 0,
+      }),
+    };
+  }, [tembusPandang, potongan]);
+
+  // T-421: geometri Pahatan (sekali, dari E.2) — bola per ruang
+  // (skala/pos/rotZ) + tube per pembuluh dekoratif.
+  const geometriPahatan = useMemo(() => {
+    const bola = (Object.keys(BAGIAN) as BagianJantung[]).map((id) => ({
+      id,
+      geometri: new SphereGeometry(1, BAGIAN[id].segmen[0], BAGIAN[id].segmen[1]),
+    }));
+    const tabung = Object.entries(PEMBULUH).map(([id, p]) => ({
+      id,
+      geometri: new TubeGeometry(
+        new CatmullRomCurve3(p.titik.map((t) => new Vector3(t[0], t[1], t[2]))),
+        40,
+        p.radius,
+        8,
+        false,
+      ),
+    }));
+    return { bola, tabung };
+  }, []);
+
+  useEffect(
+    () => () => {
+      for (const b of geometriPahatan.bola) b.geometri.dispose();
+      for (const t of geometriPahatan.tabung) t.geometri.dispose();
+    },
+    [geometriPahatan],
+  );
 
   // T-414: jalur dalam pucat (condGroup mockup) — warna tetap di panggung
   // gelap kedua tema (bukan conductionIdle tema yang gelap di mode gelap).
@@ -571,7 +694,9 @@ function Adegan3D({
     matBilikRef.current = matBilik;
     matNodeRef.current = matNode;
     matPembuluhRef.current = matPembuluh;
-  }, [camera, matBilik, matNode, matPembuluh]);
+    matPahatanRef.current = matPahatan;
+    matPahatanPembuluhRef.current = matPahatanPembuluh;
+  }, [camera, matBilik, matNode, matPembuluh, matPahatan, matPahatanPembuluh]);
 
   useFrame((_, delta) => {
     const tMs = getTime() * 1000;
@@ -634,15 +759,21 @@ function Adegan3D({
     // sepanjang arah (pusat ternormalisasi − pusat jantung) × ledakCur ×
     // 0,55; ledakCur mendekati target dengan lerp 0,12 per frame.
     // Posisi mesh lokal (di dalam grup skala): offset dunia ÷ skala.
-    ledakCurRef.current = langkahLedak(ledakCurRef.current, ledakkan ? 1 : 0);
+    // T-421: hanya GLB (mockup menyembunyikan explode bila Pahatan).
+    ledakCurRef.current = langkahLedak(
+      ledakCurRef.current,
+      ledakkan && sumber === 'glb' ? 1 : 0,
+    );
     const ledakCur = ledakCurRef.current;
-    meshLedakRef.current.forEach((mesh, id) => {
-      const pusat = pusatBilik.get(id);
-      if (!pusat) return;
-      const off = offsetLedak(arahLedak(pusat), ledakCur);
-      const s = data.jantung.skala;
-      mesh.position.set(off[0] / s, off[1] / s, off[2] / s);
-    });
+    if (sumber === 'glb' && data) {
+      meshLedakRef.current.forEach((mesh, id) => {
+        const pusat = pusatBilik.get(id);
+        if (!pusat) return;
+        const off = offsetLedak(arahLedak(pusat), ledakCur);
+        const s = data.jantung.skala;
+        mesh.position.set(off[0] / s, off[1] / s, off[2] / s);
+      });
+    }
     // Impuls (E.5): bola emas mengikuti posisiImpuls; hilang di luar detak.
     // T-414: bola dalam (condGroup) + bola emas + halo (overlay) memakai
     // posisi yang sama.
@@ -689,17 +820,24 @@ function Adegan3D({
     if (!reduceMotion) {
       const aktif = bagianAktif(schedule, tMs);
       const node = nodeAktif(schedule, tMs);
-      const matBilikKini = matBilikRef.current;
+      // T-421: material aktif mengikuti sumber (GLB vs Pahatan).
+      const matBilikKini =
+        sumber === 'pahatan' ? matPahatanRef.current : matBilikRef.current;
       if (matBilikKini) {
         for (const id of Object.keys(BAGIAN) as BagianJantung[]) {
           const menyala = id.startsWith('atrium')
             ? aktif.atrium
             : aktif.ventrikel;
-          matBilikKini[id].emissiveIntensity = menyala ? 0.25 : 0;
+          // T-421: tanpa data GLB, matBilik kosong — jaga undefined.
+          const bahan = matBilikKini[id];
+          if (bahan) bahan.emissiveIntensity = menyala ? 0.25 : 0;
         }
       }
       // T-414: pembuluh ikut berdenyut (ala mockup: emissive mengikuti detak).
-      const matPembuluhKini = matPembuluhRef.current;
+      const matPembuluhKini =
+        sumber === 'pahatan'
+          ? matPahatanPembuluhRef.current
+          : matPembuluhRef.current;
       if (matPembuluhKini) {
         const nyalaPembuluh = aktif.ventrikel ? 0.25 : 0;
         matPembuluhKini.art.emissiveIntensity = nyalaPembuluh;
@@ -739,15 +877,21 @@ function Adegan3D({
   const kentMasuk: Titik3 = kentJalur
     ? kentJalur.titik[kentJalur.titik.length - 1]
     : FOKUS_EKTOPIK;
-  const meshJantung = jantung.mesh;
-  const meshPembuluh = pembuluh.mesh;
+  // T-421: bungkus useMemo sendiri — `?? []` polos membuat identitas
+  // array baru tiap render dan memicu warning exhaustive-deps di
+  // useMemo pusatDipilih (lint harus 0 warning).
+  const meshJantung = useMemo(() => jantung?.mesh ?? [], [jantung]);
+  const meshPembuluh = useMemo(() => pembuluh?.mesh ?? [], [pembuluh]);
   // T-411: penanda emas bagian terpilih (ala selMarker mockup) — pusat mesh
   // yang diketuk (nama mesh persis untuk pembuluh, id klasifikasi untuk
   // bilik/katup/septum/papilaris). Tanpa pilihan → null (tidak dirender).
   // T-414: pusat mentah GLB dinormalisasi (pusat - jantung.pusat) * skala —
   // penanda dirender di dalam grup putar (frame ternormalisasi + offset 0.3).
+  // T-421: Pahatan memakai pusatPahatan (E.2 + LABEL_PAHATAN).
   const pusatDipilih: Titik3 | null = useMemo(() => {
     if (!bagianDipilih) return null;
+    if (sumber === 'pahatan') return pusatPahatan(bagianDipilih);
+    if (!data) return null;
     const semua = [...meshJantung, ...meshPembuluh];
     const ketemu = semua.find(
       (m) =>
@@ -763,7 +907,7 @@ function Adegan3D({
       (ketemu.pusat[1] - c[1]) * s,
       (ketemu.pusat[2] - c[2]) * s,
     ];
-  }, [bagianDipilih, meshJantung, meshPembuluh, data]);
+  }, [bagianDipilih, meshJantung, meshPembuluh, data, sumber]);
 
   return (
     <>
@@ -777,10 +921,11 @@ function Adegan3D({
         position={[0, 0.3, 0]}
       >
         {/* Skala normalisasi hanya untuk mesh GLB mentah. */}
-        <group scale={jantung.skala}>
-          <group
-            position={[-jantung.pusat[0], -jantung.pusat[1], -jantung.pusat[2]]}
-          >
+        {sumber === 'glb' && jantung ? (
+          <group scale={jantung.skala}>
+            <group
+              position={[-jantung.pusat[0], -jantung.pusat[1], -jantung.pusat[2]]}
+            >
             {meshJantung.map((m) => {
               const k = klasifikasiMesh(m.nama);
               if (k.jenis === 'lain') {
@@ -851,7 +996,43 @@ function Adegan3D({
                 );
               })}
           </group>
-        </group>
+          </group>
+        ) : null}
+        {/* T-421: Pahatan prosedural (E.2) — bola per ruang + tube per
+            pembuluh, langsung di frame E.3 (tanpa normalisasi GLB). */}
+        {sumber === 'pahatan' ? (
+          <>
+            {geometriPahatan.bola.map(({ id, geometri }) => {
+              const g = BAGIAN[id];
+              return (
+                <mesh
+                  key={id}
+                  testID={`mesh-pahatan-${id}`}
+                  geometry={geometri as never}
+                  material={matPahatan[id] as never}
+                  position={g.posisi as never}
+                  scale={g.skala as never}
+                  rotation={[0, 0, g.rotZ] as never}
+                  onClick={() => onPilihBagian?.(id)}
+                />
+              );
+            })}
+            {tampilkanPembuluh &&
+              geometriPahatan.tabung.map(({ id, geometri }) => {
+                const kelompok =
+                  id === 'vessel_vcs' || id === 'vessel_vci' ? 'ven' : 'art';
+                return (
+                  <mesh
+                    key={id}
+                    testID={`mesh-pahatan-${id}`}
+                    geometry={geometri as never}
+                    material={matPahatanPembuluh[kelompok] as never}
+                    onClick={() => onPilihBagian?.(id)}
+                  />
+                );
+              })}
+          </>
+        ) : null}
         {tampilJalurNyata && (
           <group>
             {tubeJalur
@@ -1064,10 +1245,23 @@ export function HeartView3D({
   bagianDipilih,
   onAkhiriIkuti,
   ledakkan,
+  sumber = 'glb',
+  onGlbGagal,
 }: HeartView3DProps) {
   const { data, gagal } = useMuatGlb();
   // T-414: warna tema untuk panggung gelap (TokenWarna.panggung).
   const warna = useTema();
+  // T-421: GLB gagal → beritahu pemutar sekali (tombol GLB nonaktif +
+  // status cadangan); panggung tetap menampilkan Pahatan (bukan 2D).
+  const sudahPanggilGlbGagal = useRef(false);
+  useEffect(() => {
+    if (gagal && !sudahPanggilGlbGagal.current) {
+      sudahPanggilGlbGagal.current = true;
+      onGlbGagal?.();
+    }
+  }, [gagal, onGlbGagal]);
+  // T-421: sumber efektif — GLB gagal selalu jatuh ke Pahatan.
+  const sumberEfektif: SumberJantung = sumber === 'pahatan' || gagal ? 'pahatan' : 'glb';
   const putaran = useRef<Putaran>({
     y: PUTAR_Y_AWAL,
     x: 0,
@@ -1163,44 +1357,10 @@ export function HeartView3D({
     return labelPos(x, y);
   };
 
-  if (gagal) {
-    // T-411: fallback 2D menampilkan keterangan (tidak lagi silent).
-    // T-418: banner jelas (judul + penjelasan) di atas 2D.
-    return (
-      <View testID="heart-view-3d" style={{ flex: 1 }}>
-        <View
-          testID="banner-2d-gagal"
-          style={{
-            backgroundColor: warna.surface,
-            borderWidth: 1.5,
-            borderColor: warna.line,
-            borderRadius: 12,
-            padding: 12,
-            marginBottom: 8,
-          }}
-        >
-          <Text className="text-center font-sans-medium text-[15px] leading-[22px] text-ink">
-            {SIMULASI_2D_GAGAL}
-          </Text>
-          <Text className="mt-1 text-center font-sans text-[13px] leading-[18px] text-ink-muted">
-            {SIMULASI_2D_GAGAL_SUB}
-          </Text>
-        </View>
-        <HeartView2D
-          schedule={schedule}
-          getTime={getTime}
-          mode={mode}
-          tampilkanLabel={tampilkanLabel}
-          tembusPandang={tembusPandang}
-          bagianDipilih={bagianDipilih}
-        />
-      </View>
-    );
-  }
-
-  if (data === null) {
+  if (data === null && sumberEfektif === 'glb') {
     // T-418: status memuat TERLIHAT — panggung gelap + spinner + teks
     // (mockup: overlay gelap + spinner + teks tebal + sub-teks).
+    // T-421: Pahatan tidak menunggu GLB — langsung tampil.
     return (
       <View
         testID="heart-view-3d-memuat"
@@ -1232,13 +1392,24 @@ export function HeartView3D({
     );
   }
 
-  const labelBagian = data.jantung.mesh
-    .map((m) => ({ mesh: m, k: klasifikasiMesh(m.nama) }))
-    .filter(
-      ({ k }) =>
-        k.jenis === 'bilik' ||
-        (potongan && (k.jenis === 'katup' || k.jenis === 'septum')),
-    );
+  // T-421: label GLB hanya bila sumber GLB + data ada; label Pahatan
+  // dari LABEL_PAHATAN per mode (mockup LABEL_SETS).
+  const labelBagian =
+    sumberEfektif === 'glb' && data
+      ? data.jantung.mesh
+          .map((m) => ({ mesh: m, k: klasifikasiMesh(m.nama) }))
+          .filter(
+            ({ k }) =>
+              k.jenis === 'bilik' ||
+              (potongan && (k.jenis === 'katup' || k.jenis === 'septum')),
+          )
+      : [];
+  const modePahatan: 'realistis' | 'konduksi' | 'katup' = potongan
+    ? 'katup'
+    : tembusPandang
+      ? 'konduksi'
+      : 'realistis';
+  const labelPahatan = sumberEfektif === 'pahatan' ? LABEL_PAHATAN[modePahatan] : [];
 
   return (
     <View
@@ -1254,6 +1425,26 @@ export function HeartView3D({
         overflow: 'hidden',
       }}
     >
+      {/* T-421: banner cadangan (mockup glbFail) — hanya saat GLB gagal
+          dan sumber masih GLB; setelah pemutar pindah ke Pahatan, status
+          persisten tampil di pemutar. */}
+      {gagal && sumber === 'glb' ? (
+        <View
+          testID="banner-proc-cadangan"
+          style={{
+            backgroundColor: warna.surface,
+            borderWidth: 1.5,
+            borderColor: warna.line,
+            borderRadius: 12,
+            padding: 12,
+            marginBottom: 8,
+          }}
+        >
+          <Text className="text-center font-sans-medium text-[15px] leading-[22px] text-ink">
+            {SIMULASI_GLB_GAGAL}
+          </Text>
+        </View>
+      ) : null}
       <Canvas
         testID="canvas-3d"
         camera={{ position: KAMERA_RUMAH, fov: 40 }}
@@ -1283,6 +1474,7 @@ export function HeartView3D({
           data={data}
           ledakkan={ledakkan}
           onAkhiriIkuti={onAkhiriIkuti}
+          sumber={sumberEfektif}
         />
       </Canvas>
       <View
@@ -1336,6 +1528,56 @@ export function HeartView3D({
                   }}
                 >
                   {NAMA_BAGIAN_JANTUNG[k.id] ?? k.id}
+                </Text>
+              </Pressable>
+            );
+          })}
+        {/* T-421: label Pahatan (mockup LABEL_SETS) — chip tappable,
+            posisi dari titik E.2 + offset grup 0.3. */}
+        {tampilkanLabel &&
+          labelPahatan.map((l) => {
+            const pos = labelPos(l.posisi[0], l.posisi[1] + 0.3);
+            const dipilih = bagianDipilih === l.id;
+            return (
+              <Pressable
+                key={l.id}
+                testID={`label-pahatan-${l.id}`}
+                accessibilityLabel={l.teks}
+                onPress={() => onPilihBagian?.(l.id)}
+                style={{
+                  position: 'absolute',
+                  left: pos.left as never,
+                  top: pos.top as never,
+                  backgroundColor: WARNA_LABEL_CHIP.latar,
+                  borderWidth: dipilih ? 2 : 1,
+                  borderColor: dipilih
+                    ? warnaSimulasi.impulse
+                    : WARNA_LABEL_CHIP.garis,
+                  borderRadius: 999,
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                <View
+                  testID={`label-pahatan-dot-${l.id}`}
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: 3,
+                    backgroundColor: warnaSimulasi.nodeGlow,
+                  }}
+                />
+                <Text
+                  style={{
+                    color: WARNA_LABEL_CHIP.teks,
+                    fontSize: 10.5,
+                    fontWeight: '600',
+                  }}
+                >
+                  {l.teks}
                 </Text>
               </Pressable>
             );

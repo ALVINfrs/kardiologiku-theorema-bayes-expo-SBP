@@ -46,6 +46,11 @@ export const SIMULASI_MEMUAT = 'Memuat jantung 3D…';
 // T-418: sub-teks status memuat (terlihat, bukan hanya spinner).
 export const SIMULASI_MEMUAT_SUB = 'Model jantung dan pembuluh sedang dimuat dari perangkat.';
 export const SIMULASI_PUTAR = '▶ Putar';
+// T-421: toggle sumber 3D (mockup btnSrcGlb/btnSrcProc) + status fallback.
+export const SIMULASI_SUMBER_GLB = 'Sumber: GLB asli';
+export const SIMULASI_SUMBER_PAHATAN = 'Sumber: Pahatan';
+export const SIMULASI_GLB_GAGAL =
+  'Model GLB gagal dimuat — menampilkan pahatan prosedural sebagai cadangan.';
 export const SIMULASI_JEDA = '⏸ Jeda';
 export const SIMULASI_DETAK_BERIKUT = 'Detak berikut';
 export const SIMULASI_KECEPATAN = 'Kecepatan';

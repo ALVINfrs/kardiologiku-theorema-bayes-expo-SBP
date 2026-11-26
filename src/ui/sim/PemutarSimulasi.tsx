@@ -23,6 +23,7 @@ import {
   SIMULASI_DENYUT,
   SIMULASI_DETAK_BERIKUT,
   SIMULASI_FASE,
+  SIMULASI_GLB_GAGAL,
   SIMULASI_HAPTIC,
   SIMULASI_IKUTI_AKTIF,
   SIMULASI_IKUTI_IMPULS,
@@ -70,8 +71,11 @@ import {
   SIMULASI_QTC,
   SIMULASI_REALISTIS,
   SIMULASI_RESET_KAMERA,
+  SIMULASI_SUMBER_GLB,
+  SIMULASI_SUMBER_PAHATAN,
   SIMULASI_TUR_MULAI,
 } from '../../content/strings';
+import type { SumberJantung } from '../../sim/pahatan';
 import { useSimulasi, type KecepatanSimulasi } from '../../store/simulasi';
 import type { LabelStrip } from './EkgStrip';
 import { EkgStrip } from './EkgStrip';
@@ -250,6 +254,10 @@ export function PemutarSimulasi({
   // hardcode true; ledakkan tidak ada) — dikendalikan tombol mockup.
   const [tampilkanLabel, setTampilkanLabel] = useState(true);
   const [ledakkan, setLedakkan] = useState(false);
+  // T-421: sumber 3D (mockup btnSrcGlb/btnSrcProc) — default GLB; bila
+  // GLB gagal dimuat, tombol GLB nonaktif + status cadangan tampil.
+  const [sumber, setSumber] = useState<SumberJantung>('glb');
+  const [glbGagal, setGlbGagal] = useState(false);
   const [label, setLabel] = useState<LabelStrip>({ p: false, qrs: false, t: false, pr: false, qt: false });
   const [caliper, setCaliper] = useState(false);
   const [resetSignal, setResetSignal] = useState(0);
@@ -367,8 +375,16 @@ export function PemutarSimulasi({
           // T-415: tombol zoom/reset mengakhiri ikuti-impuls (endFollow mockup).
           onAkhiriIkuti={() => setIkutiImpuls(false)}
           onPilihBagian={(idBagian) => setBagianDipilih(idBagian)}
+          // T-421: sumber 3D + GLB gagal → pahatan (mockup glbFail).
+          sumber={sumber}
+          onGlbGagal={() => setGlbGagal(true)}
         />
       </View>
+      {glbGagal ? (
+        <Text className="text-center font-sans-medium text-[13px] leading-[18px] text-ink">
+          {SIMULASI_GLB_GAGAL}
+        </Text>
+      ) : null}
       {turAktif ? (
         <TurSimulasi
           iramaId={hipotesis.id}
@@ -453,7 +469,7 @@ export function PemutarSimulasi({
             </View>
           ) : null}
           {/* T-420: urutan kontrol = urutan `.sim-controls` mockup:
-          pemilih → Putar/Jeda → Ikuti → kecepatan → mode besar →
+          pemilih → Putar/Jeda → Ikuti → kecepatan → sumber → mode besar →
           Jalur/Pembuluh/Ledakkan/Label → Reset kamera. Kontrol PRD
           (Detak berikut, Tur, strip-label, kaliper, Haptic) tetap ada,
           diletakkan SETELAH blok mockup. */}
@@ -494,6 +510,23 @@ export function PemutarSimulasi({
               />
             ))}
           </View>
+          {/* T-421: toggle sumber (mockup btnSrcGlb/btnSrcProc) — setelah
+          kecepatan, sebelum mode. GLB nonaktif bila gagal dimuat. */}
+          <View className="flex-row flex-wrap gap-2">
+            <Chip
+              solid
+              label={SIMULASI_SUMBER_GLB}
+              aktif={sumber === 'glb'}
+              disabled={glbGagal}
+              onPress={() => setSumber('glb')}
+            />
+            <Chip
+              solid
+              label={SIMULASI_SUMBER_PAHATAN}
+              aktif={sumber === 'pahatan'}
+              onPress={() => setSumber('pahatan')}
+            />
+          </View>
           <View className="flex-row gap-2">
             <TombolBesar
               label={SIMULASI_REALISTIS}
@@ -528,12 +561,16 @@ export function PemutarSimulasi({
               aktif={tampilkanPembuluh}
               onPress={() => setTampilkanPembuluh(!tampilkanPembuluh)}
             />
-            <Chip
-              solid
-              label={ledakkan ? SIMULASI_LEDAKAN_TUTUP : SIMULASI_LEDAKAN}
-              aktif={ledakkan}
-              onPress={() => setLedakkan(!ledakkan)}
-            />
+            {/* T-421: ledakkan hanya untuk GLB (mockup: btnExplode
+            disembunyikan bila sumber Pahatan). */}
+            {sumber === 'glb' ? (
+              <Chip
+                solid
+                label={ledakkan ? SIMULASI_LEDAKAN_TUTUP : SIMULASI_LEDAKAN}
+                aktif={ledakkan}
+                onPress={() => setLedakkan(!ledakkan)}
+              />
+            ) : null}
             <Chip
               solid
               label={tampilkanLabel ? SIMULASI_LABEL_NYALA : SIMULASI_LABEL_MATI}

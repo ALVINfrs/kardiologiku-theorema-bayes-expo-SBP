@@ -7,8 +7,7 @@ import { buatJadwal } from '../../sim/beatSchedule';
 import { iramaDariId } from '../../sim/rhythms';
 import type { BeatSchedule } from '../../sim/beatSchedule';
 import {
-  SIMULASI_2D_GAGAL,
-  SIMULASI_2D_GAGAL_SUB,
+  SIMULASI_GLB_GAGAL,
   SIMULASI_MEMUAT,
   SIMULASI_MEMUAT_SUB,
 } from '../../content/strings';
@@ -233,7 +232,7 @@ describe('HeartView3D (T-405)', () => {
     expect(await screen.findByTestId('jalur-internodal')).toBeTruthy();
   });
 
-  it('GLB gagal muat → fallback 2D, bukan layar kosong', async () => {
+  it('GLB gagal muat → fallback Pahatan, bukan layar kosong (T-421)', async () => {
     mockMuat(null, true);
     await render(
       <HeartView3D
@@ -244,9 +243,10 @@ describe('HeartView3D (T-405)', () => {
         tembusPandang
       />,
     );
-    expect(await screen.findByTestId('jantung-2d')).toBeTruthy();
-    expect(screen.queryByTestId('canvas-3d')).toBeNull();
-    expect(await screen.findByText(SIMULASI_2D_GAGAL)).toBeTruthy();
+    expect(await screen.findByTestId('mesh-pahatan-ventricle_l')).toBeTruthy();
+    expect(await screen.findByTestId('canvas-3d')).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_GLB_GAGAL)).toBeTruthy();
+    expect(screen.queryByTestId('jantung-2d')).toBeNull();
   });
 
   it('bagianDipilih → penanda emas bagian-dipilih ada di pusat bilik itu (T-411)', async () => {
@@ -652,11 +652,11 @@ describe('Loading + fallback jelas (T-418)', () => {
     expect(wadah.props.style.backgroundColor).toBe(tema.light.panggung);
   });
 
-  it('gagal: banner judul + sub di atas jantung 2D', async () => {
+  it('gagal: banner cadangan + pahatan tampil (T-421: GLB-gagal → Pahatan, bukan 2D)', async () => {
     await render418(true);
-    expect(await screen.findByTestId('banner-2d-gagal')).toBeTruthy();
-    expect(await screen.findByText(SIMULASI_2D_GAGAL)).toBeTruthy();
-    expect(await screen.findByText(SIMULASI_2D_GAGAL_SUB)).toBeTruthy();
-    expect(await screen.findByTestId('jantung-2d')).toBeTruthy();
+    expect(await screen.findByTestId('banner-proc-cadangan')).toBeTruthy();
+    expect(await screen.findByText(SIMULASI_GLB_GAGAL)).toBeTruthy();
+    expect(await screen.findByTestId('mesh-pahatan-ventricle_l')).toBeTruthy();
+    expect(screen.queryByTestId('jantung-2d')).toBeNull();
   });
 });
