@@ -270,6 +270,8 @@ export function PemutarSimulasi({
           resetSignal={resetSignal}
           bagianDipilih={bagianDipilih}
           sorotan={turAktif ? sorotanTur : undefined}
+          // T-415: tombol zoom/reset mengakhiri ikuti-impuls (endFollow mockup).
+          onAkhiriIkuti={() => setIkutiImpuls(false)}
           onPilihBagian={(idBagian) => setBagianDipilih(idBagian)}
         />
       </View>

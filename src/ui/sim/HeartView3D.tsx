@@ -56,7 +56,15 @@ import {
 import type { BeatKind, BeatSchedule } from '../../sim/beatSchedule';
 import type { ModeSimulasi } from '../../sim/rhythms';
 import { buatPenjagaFps } from '../../sim/fpsPenjaga';
-import { deltaZoomCubit, jarakCubit } from '../../sim/cubit';
+import { jarakCubit } from '../../sim/cubit';
+import {
+  jepitZoom,
+  KAMERA_RUMAH_Z,
+  PUTAR_Y_AWAL,
+  putarBaru,
+  zoomRasio,
+  zoomTombol,
+} from '../../sim/kamera';
 import { useTema } from '../useTema';
 import { WARNA_LABEL_CHIP, warnaSimulasi } from '../theme';
 import { useReduceMotion } from '../useReduceMotion';
@@ -70,13 +78,8 @@ import {
 } from '../../content/strings';
 
 // DEC-62: kamera/skala paritas mockup (bukan E.4/E.6 yang ditulis untuk primitif).
-const KAMERA_RUMAH: [number, number, number] = [0, 0.28, 7.6];
-const KAMERA_MIN_Z = 3.4;
-const KAMERA_MAX_Z = 12;
-const PUTAR_Y_AWAL = -0.35;
-const PUTAR_Y_BATAS = 1.0;
-const PUTAR_X_BATAS = 0.6;
-const ZOOM_LANGKAH = 1.0;
+// T-415: angka kamera pindah ke src/sim/kamera.ts (modul murni, dites Vitest).
+const KAMERA_RUMAH: [number, number, number] = [0, 0.28, KAMERA_RUMAH_Z];
 
 export const PEMETA_MESH_GLB: Record<string, BagianJantung> = {
   VH_F_left_ventricle: 'ventricle_l',
@@ -188,6 +191,8 @@ export interface HeartView3DProps {
   resetSignal?: number;
   /** T-411: id bagian terpilih (dari onPilihBagian) — penanda emas. */
   bagianDipilih?: string | null;
+  /** T-415: dipanggil tombol zoom/reset — akhiri ikuti-impuls (endFollow mockup). */
+  onAkhiriIkuti?: () => void;
 }
 
 interface Putaran {
@@ -941,6 +946,7 @@ export function HeartView3D({
   berjalan = true,
   resetSignal,
   bagianDipilih,
+  onAkhiriIkuti,
 }: HeartView3DProps) {
   const { data, gagal } = useMuatGlb();
   // T-414: warna tema untuk panggung gelap (TokenWarna.panggung).
@@ -952,6 +958,11 @@ export function HeartView3D({
   });
   // T-411: jarak cubit terakhir (null = belum ada cubit aktif).
   const jarakCubitTerakhir = useRef<number | null>(null);
+  // T-415: dx/dy move sebelumnya — rotasi memakai DELTA inkremental
+  // (mockup: e.clientX - px), bukan g.dx/g.dy kumulatif yang menembak
+  // batas dalam satu seretan. Diperbarui juga saat cubit supaya transisi
+  // cubit→seret tidak meloncat.
+  const seretTerakhir = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
 
   // T-406: sinyal reset kamera dari pemutar (luar) — kembali ke posisi awal.
   useEffect(() => {
@@ -959,11 +970,10 @@ export function HeartView3D({
     putaran.current = { y: PUTAR_Y_AWAL, x: 0, z: KAMERA_RUMAH[2] };
   }, [resetSignal]);
 
-  const aturZoom = (delta: number): void => {
-    putaran.current.z = Math.max(
-      KAMERA_MIN_Z,
-      Math.min(KAMERA_MAX_Z, putaran.current.z + delta),
-    );
+  // T-415: zoom absolut + jepit (mockup setZoom) — menggantikan aturZoom
+  // aditif. Dipakai tombol zoom; cubit memakai zoomRasio langsung.
+  const setZoom = (zBaru: number): void => {
+    putaran.current.z = jepitZoom(zBaru);
   };
 
   // PanResponder dibuat sekali via lazy-init useState (bukan useMemo/ref):
@@ -978,38 +988,52 @@ export function HeartView3D({
         const seret = Math.abs(g.dx) > 5 || Math.abs(g.dy) > 5;
         return cubit || seret;
       },
+      onPanResponderGrant: () => {
+        seretTerakhir.current = { dx: 0, dy: 0 };
+      },
       onPanResponderMove: (evt, g) => {
         if (g.numberActiveTouches === 2) {
-          // T-411: cubit zoom (E.6) — jarak antar dua sentuhan dari
-          // nativeEvent (gestureState tidak menyediakannya).
+          // T-411/T-415: cubit zoom rasio (mockup: z * pinchDist/d) —
+          // jarak antar dua sentuhan dari nativeEvent (gestureState tidak
+          // menyediakannya).
           const sentuhan = evt.nativeEvent.touches;
           if (sentuhan.length === 2) {
             const jarak = jarakCubit(
               { x: sentuhan[0].locationX, y: sentuhan[0].locationY },
               { x: sentuhan[1].locationX, y: sentuhan[1].locationY },
             );
-            aturZoom(deltaZoomCubit(jarakCubitTerakhir.current, jarak));
+            putaran.current.z = zoomRasio(
+              putaran.current.z,
+              jarakCubitTerakhir.current,
+              jarak,
+            );
             jarakCubitTerakhir.current = jarak;
           }
+          // T-415: jangkar seret di posisi cubit berakhir supaya transisi
+          // cubit→seret tidak meloncat oleh g.dx kumulatif.
+          seretTerakhir.current = { dx: g.dx, dy: g.dy };
           return;
         }
-        putaran.current.y = Math.max(
-          -PUTAR_Y_BATAS,
-          Math.min(PUTAR_Y_BATAS, putaran.current.y + g.dx * 0.01),
-        );
-        putaran.current.x = Math.max(
-          -PUTAR_X_BATAS,
-          Math.min(PUTAR_X_BATAS, putaran.current.x + g.dy * 0.01),
-        );
+        // T-415: rotasi delta INKREMENTAL (mockup: e.clientX - px) —
+        // g.dx/g.dy kumulatif menembak batas dalam satu seretan.
+        const ddx = g.dx - seretTerakhir.current.dx;
+        const ddy = g.dy - seretTerakhir.current.dy;
+        seretTerakhir.current = { dx: g.dx, dy: g.dy };
+        const baru = putarBaru(putaran.current, ddx, ddy);
+        putaran.current.y = baru.y;
+        putaran.current.x = baru.x;
       },
       onPanResponderRelease: () => {
         jarakCubitTerakhir.current = null;
+        seretTerakhir.current = { dx: 0, dy: 0 };
       },
     }),
   );
 
   const resetKamera = (): void => {
     putaran.current = { y: PUTAR_Y_AWAL, x: 0, z: KAMERA_RUMAH[2] };
+    // T-415: reset kamera mengakhiri ikuti-impuls (endFollow mockup).
+    onAkhiriIkuti?.();
   };
 
   // Label overlay: posisi persentase dari titik ternormalisasi.
@@ -1082,7 +1106,12 @@ export function HeartView3D({
       <Canvas
         testID="canvas-3d"
         camera={{ position: KAMERA_RUMAH, fov: 40 }}
-        frameloop={berjalan ? 'always' : 'demand'}
+        // T-415: frameloop SELALU 'always' — kamera (zoom/putar/reset)
+        // diterapkan di useFrame, dan mode 'demand' saat jeda membuat
+        // kontrol kamera mati (Ruling R1: menyimpang dari huruf PRD E.5
+        // demi paritas mockup yang rAF-nya jalan terus). Guard fps tetap
+        // hanya mengukur saat berjalan (T-411).
+        frameloop="always"
       >
         <Adegan3D
           schedule={schedule}
@@ -1208,7 +1237,12 @@ export function HeartView3D({
           <Pressable
             testID="zoom-masuk"
             accessibilityLabel={SIMULASI_ZOOM_MASUK}
-            onPress={() => aturZoom(-ZOOM_LANGKAH)}
+            onPress={() => {
+              // T-415: tombol zoom rasio (mockup z*0,72) + akhiri
+              // ikuti-impuls (endFollow mockup).
+              setZoom(zoomTombol(putaran.current.z, 'masuk'));
+              onAkhiriIkuti?.();
+            }}
             style={{
               width: 48,
               height: 48,
@@ -1221,7 +1255,12 @@ export function HeartView3D({
           <Pressable
             testID="zoom-keluar"
             accessibilityLabel={SIMULASI_ZOOM_KELUAR}
-            onPress={() => aturZoom(ZOOM_LANGKAH)}
+            onPress={() => {
+              // T-415: tombol zoom rasio (mockup z*1,38) + akhiri
+              // ikuti-impuls (endFollow mockup).
+              setZoom(zoomTombol(putaran.current.z, 'keluar'));
+              onAkhiriIkuti?.();
+            }}
             style={{
               width: 48,
               height: 48,

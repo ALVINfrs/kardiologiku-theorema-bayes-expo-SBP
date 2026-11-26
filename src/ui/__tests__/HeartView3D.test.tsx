@@ -1,7 +1,7 @@
 // HeartView 3D (T-405): struktur, mode, label, tap, fallback — Jest.
 // R3F di-mock (Canvas → View; useFrame no-op); GLB dimuat lewat hook
 // useMuatGlb yang di-spyOn. Animasi useFrame TIDAK diamati di Jest.
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { MeshStandardMaterial } from 'three';
 import { buatJadwal } from '../../sim/beatSchedule';
 import { iramaDariId } from '../../sim/rhythms';
@@ -18,8 +18,18 @@ jest.mock('@react-three/fiber/native', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- require di dalam factory mock
   const { View } = require('react-native');
   return {
-    Canvas: ({ children, testID }: { children?: unknown; testID?: string }) => (
-      <View testID={testID ?? 'r3f-canvas'}>{children as never}</View>
+    Canvas: ({
+      children,
+      testID,
+      frameloop,
+    }: {
+      children?: unknown;
+      testID?: string;
+      frameloop?: string;
+    }) => (
+      <View testID={testID ?? 'r3f-canvas'} frameloop={frameloop}>
+        {children as never}
+      </View>
     ),
     useFrame: () => {},
     useThree: () => ({
@@ -521,5 +531,54 @@ describe('Panggung 3D sama persis mockup (T-414)', () => {
     await render414({ tampilkanLabel: true, tampilkanJalur: false });
     expect(screen.queryByTestId('label-jalur-nodus-sa')).toBeNull();
     expect(screen.queryByTestId('label-jalur-serabut-purkinje')).toBeNull();
+  });
+});
+
+// T-415: kamera hidup + zoom rasio + ikuti-impuls berhenti saat zoom/reset.
+describe('Kamera (T-415)', () => {
+  async function render415(props?: {
+    berjalan?: boolean;
+    onAkhiriIkuti?: () => void;
+  }): Promise<void> {
+    mockMuat(DATA_PALSU);
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+        berjalan={props?.berjalan}
+        onAkhiriIkuti={props?.onAkhiriIkuti}
+      />,
+    );
+  }
+
+  it("frameloop selalu 'always' — kamera hidup walau jeda (bukan demand)", async () => {
+    await render415({ berjalan: false });
+    const kanvas = await screen.findByTestId('canvas-3d');
+    expect(kanvas.props.frameloop).toBe('always');
+  });
+
+  it("frameloop 'always' juga saat berjalan", async () => {
+    await render415({ berjalan: true });
+    const kanvas = await screen.findByTestId('canvas-3d');
+    expect(kanvas.props.frameloop).toBe('always');
+  });
+
+  it('tekan zoom-masuk / zoom-keluar / reset-kamera → onAkhiriIkuti dipanggil (endFollow mockup)', async () => {
+    const panggilan: number[] = [];
+    await render415({ onAkhiriIkuti: () => panggilan.push(1) });
+    fireEvent.press(await screen.findByTestId('zoom-masuk'));
+    fireEvent.press(await screen.findByTestId('zoom-keluar'));
+    fireEvent.press(await screen.findByTestId('reset-kamera'));
+    expect(panggilan.length).toBe(3);
+  });
+
+  it('tombol zoom/reset bisa dipencet tanpa onAkhiriIkuti (prop opsional)', async () => {
+    await render415({});
+    fireEvent.press(await screen.findByTestId('zoom-masuk'));
+    fireEvent.press(await screen.findByTestId('reset-kamera'));
+    expect(await screen.findByTestId('canvas-3d')).toBeTruthy();
   });
 });
