@@ -24,6 +24,7 @@ import {
   PAKAR_PERTANYAAN_LABEL,
   PAKAR_SIMPAN,
 } from '../../../src/content/strings';
+import { RUANG_TAB_BAWAH } from '../../../src/ui/theme';
 
 const KE_INPUT =
   'h-12 rounded-card border-[1.5px] border-line bg-surface px-4 font-sans text-[15px] text-ink';
@@ -119,7 +120,7 @@ function LayarDalam() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-paper px-6 pb-8 pt-14">
+    <ScrollView className="flex-1 bg-paper px-6 pt-14" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
       <Text className="font-display text-[28px] text-ink">{detail.pertanyaan}</Text>
 
       <View className="mt-6 gap-4">

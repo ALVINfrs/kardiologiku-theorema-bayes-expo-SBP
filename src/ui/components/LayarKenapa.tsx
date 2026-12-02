@@ -23,6 +23,7 @@ import { formatPersen, formatSkor } from '../../lib/format';
 import { useDeteksi } from '../../store/deteksi';
 import { Card } from './Card';
 import { SectionTitle } from './SectionTitle';
+import { RUANG_TAB_BAWAH } from '../theme';
 
 export function LayarKenapa() {
   const { hasil } = useDeteksi();
@@ -44,7 +45,7 @@ export function LayarKenapa() {
 
   return (
     <View className="flex-1 bg-paper">
-      <ScrollView className="flex-1 px-4 pt-4">
+      <ScrollView className="flex-1 px-4 pt-4" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
         <View className="gap-4 pb-4">
           <View>
             <SectionTitle judul={CERITA_JUDUL} />

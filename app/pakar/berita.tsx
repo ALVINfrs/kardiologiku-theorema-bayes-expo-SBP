@@ -36,6 +36,7 @@ import { Card } from '../../src/ui/components/Card';
 import { Dialog } from '../../src/ui/components/Dialog';
 import { EmptyState } from '../../src/ui/components/EmptyState';
 import { RequireRole } from '../../src/ui/components/RequireRole';
+import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
 
 const KELAS_INPUT =
   'h-12 rounded-card border-[1.5px] border-line bg-surface px-4 font-sans text-[15px] text-ink';
@@ -113,7 +114,7 @@ function LayarBeritaPakarDalam() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-paper px-6 pb-8 pt-14">
+    <ScrollView className="flex-1 bg-paper px-6 pt-14" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
       <Text className="mb-4 font-display text-[24px] leading-[30px] text-ink">
         {EDUKASI_BERITA_JUDUL}
       </Text>

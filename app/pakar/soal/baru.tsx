@@ -19,6 +19,7 @@ import {
   PAKAR_SIMPAN,
   PAKAR_SOAL_BARU_JUDUL,
 } from '../../../src/content/strings';
+import { RUANG_TAB_BAWAH } from '../../../src/ui/theme';
 
 type TipeSoal = SoalPakarBaru['tipe'];
 const TIPE: TipeSoal[] = ['pg', 'bs', 'urut', 'cocok', 'ekg', 'hitung', 'kasus'];
@@ -125,7 +126,7 @@ function LayarDalam() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-paper px-6 pb-8 pt-14">
+    <ScrollView className="flex-1 bg-paper px-6 pt-14" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
       <Text className="font-display text-[28px] text-ink">{PAKAR_SOAL_BARU_JUDUL}</Text>
 
       <View className="mt-6 gap-4">

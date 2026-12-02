@@ -17,6 +17,7 @@ import {
   PAKAR_SIMPAN,
   PAKAR_STATUS_LABEL,
 } from '../../../src/content/strings';
+import { RUANG_TAB_BAWAH } from '../../../src/ui/theme';
 
 const STATUS: StatusArtikel[] = ['draf', 'siap'];
 
@@ -66,7 +67,7 @@ function LayarDalam() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-paper px-6 pb-8 pt-14">
+    <ScrollView className="flex-1 bg-paper px-6 pt-14" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
       <Text className="font-display text-[28px] text-ink">{artikel.judul}</Text>
       <Text className="mt-1 font-sans text-[15px] text-ink-muted">
         Status saat ini: {artikel.status}

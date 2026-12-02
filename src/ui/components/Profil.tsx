@@ -39,6 +39,7 @@ import { Button } from './Button';
 import { Card } from './Card';
 import { Dialog } from './Dialog';
 import { FieldSandi } from './FieldAuth';
+import { RUANG_TAB_BAWAH } from '../theme';
 
 const LABEL_PERAN = {
   user: PROFIL_PERAN_USER,
@@ -115,7 +116,7 @@ export function Profil() {
 
   return (
     <View className="flex-1 bg-paper">
-      <ScrollView className="flex-1 px-4 pt-4">
+      <ScrollView className="flex-1 px-4 pt-4" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
         <Text className="mb-4 font-display text-[24px] leading-[30px] text-ink">
           {PROFIL_JUDUL}
         </Text>

@@ -21,6 +21,7 @@ import {
 import * as layananBelajar from '../../src/services/belajar';
 import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
+import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
 
 const MODE: { id: string; nama: string; deskripsi: string }[] = [
   { id: 'latihan', nama: KUIS_MODE_LATIHAN, deskripsi: KUIS_MODE_LATIHAN_DESKRIPSI },
@@ -49,7 +50,7 @@ export default function LayarKuisIndex() {
     };
   }, [params.topik]);
   return (
-    <ScrollView className="flex-1 bg-paper px-6 pb-8 pt-14">
+    <ScrollView className="flex-1 bg-paper px-6 pt-14" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
       <View className="gap-4">
         <Text className="font-display text-[24px] leading-[30px] text-ink">
           {KUIS_JUDUL}

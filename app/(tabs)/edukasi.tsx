@@ -25,6 +25,7 @@ import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
 import { Chip } from '../../src/ui/components/Chip';
 import { EmptyState } from '../../src/ui/components/EmptyState';
+import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
 
 type Segmen = 'belajar' | 'artikel' | 'kuis' | 'referensi';
 
@@ -70,10 +71,10 @@ export default function Layar() {
   );
 
   return (
-    <ScrollView className="flex-1 bg-paper px-6 pb-8 pt-14">
+    <ScrollView className="flex-1 bg-paper px-6 pt-14" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
       <Text className="font-display text-[28px] leading-[34px] text-ink">{EDUKASI_JUDUL}</Text>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-4">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-4" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
         <View className="flex-row gap-2">
           {SEGMEN.map((s) => (
             <Chip
@@ -98,7 +99,7 @@ export default function Layar() {
               onChangeText={setKueri}
               className="h-12 rounded-card border-[1.5px] border-line bg-surface px-4 font-sans text-[15px] text-ink"
             />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
               <View className="flex-row gap-2">
                 <Chip
                   label={EDUKASI_SEMUA}

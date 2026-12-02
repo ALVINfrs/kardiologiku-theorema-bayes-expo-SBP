@@ -27,6 +27,7 @@ import { Button } from './Button';
 import { Card } from './Card';
 import { TraceDraw } from './motion';
 import { EkgStrip } from '../sim/EkgStrip';
+import { RUANG_TAB_BAWAH } from '../theme';
 
 export function Beranda() {
   const router = useRouter();
@@ -50,7 +51,7 @@ export function Beranda() {
   const getTimeHero = (): number => (waktuHero.value % 10000) / 1000;
 
   return (
-    <ScrollView className="flex-1 bg-paper px-6 pb-8 pt-14">
+    <ScrollView className="flex-1 bg-paper px-6 pt-14" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
       <View className="flex-row items-center justify-between">
         <Text className="font-display text-[28px] leading-[34px] text-ink">
           {BERANDA_HALO}

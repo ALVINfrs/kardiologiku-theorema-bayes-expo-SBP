@@ -24,6 +24,7 @@ import {
   PENGATURAN_TERANG,
 } from '../src/content/strings';
 import { Chip } from '../src/ui/components/Chip';
+import { RUANG_TAB_BAWAH } from '../src/ui/theme';
 
 const PILIHAN_TEMA: { nilai: SetelanApp['tema']; label: string }[] = [
   { nilai: 'sistem', label: PENGATURAN_SISTEM },
@@ -84,7 +85,7 @@ export default function Pengaturan() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-paper px-6 pb-8 pt-14">
+    <ScrollView className="flex-1 bg-paper px-6 pt-14" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
       <Text className="font-display text-[28px] leading-[34px] text-ink">
         {PENGATURAN_JUDUL}
       </Text>

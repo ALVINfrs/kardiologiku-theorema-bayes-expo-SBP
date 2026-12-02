@@ -18,6 +18,7 @@ import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
 import { EmptyState } from '../../src/ui/components/EmptyState';
 import { GrafikTren } from '../../src/ui/components/GrafikTren';
+import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
 
 export default function LayarDaftarRiwayat() {
   const router = useRouter();
@@ -52,7 +53,7 @@ export default function LayarDaftarRiwayat() {
 
   return (
     <View className="flex-1 bg-paper">
-      <ScrollView className="flex-1 px-4 pt-4">
+      <ScrollView className="flex-1 px-4 pt-4" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
         <Text className="mb-4 font-display text-[24px] leading-[30px] text-ink">
           {RIWAYAT_JUDUL}
         </Text>

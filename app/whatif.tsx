@@ -17,6 +17,7 @@ import {
 import { Chip } from '../src/ui/components/Chip';
 import { SectionTitle } from '../src/ui/components/SectionTitle';
 import { TabelWhatIf } from '../src/ui/components/TabelWhatIf';
+import { RUANG_TAB_BAWAH } from '../src/ui/theme';
 
 export default function LayarWhatIf() {
   const { bukti } = useDeteksi();
@@ -26,7 +27,7 @@ export default function LayarWhatIf() {
 
   if (!variabel) {
     return (
-      <ScrollView className="flex-1 bg-paper px-4 pt-12">
+      <ScrollView className="flex-1 bg-paper px-4 pt-12" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
         <SectionTitle judul={WHATIF_JUDUL} />
         <View className="mt-4">
           <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
@@ -43,7 +44,7 @@ export default function LayarWhatIf() {
     .map((d) => ({ id: d.id, posterior: d.posterior }));
   const berpengaruh = palingBerpengaruh(baris);
   return (
-    <ScrollView className="flex-1 bg-paper px-4 pt-4">
+    <ScrollView className="flex-1 bg-paper px-4 pt-4" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
       <View className="gap-4 pb-6">
         <SectionTitle judul={WHATIF_JUDUL} />
         <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">

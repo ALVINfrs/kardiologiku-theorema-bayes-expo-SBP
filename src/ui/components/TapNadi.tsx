@@ -35,6 +35,7 @@ import { SectionTitle } from './SectionTitle';
 import { StripEkgKetukan } from './StripEkgKetukan';
 import { useReduceMotion } from '../useReduceMotion';
 import { useTema } from '../useTema';
+import { RUANG_TAB_BAWAH } from '../theme';
 
 const TARGET_DETIK = 15;
 
@@ -102,7 +103,7 @@ export function TapNadi({ jam = () => performance.now() }: { jam?: () => number 
   };
 
   return (
-    <ScrollView className="flex-1 bg-paper px-4 pt-4">
+    <ScrollView className="flex-1 bg-paper px-4 pt-4" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
       <View className="gap-4 pb-6">
         <SectionTitle judul={TAP_NADI_JUDUL} />
         <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">

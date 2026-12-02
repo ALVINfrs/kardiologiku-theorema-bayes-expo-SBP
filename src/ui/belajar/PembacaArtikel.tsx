@@ -47,6 +47,7 @@ import { BayesSlider } from './widget/BayesSlider';
 import { NadiHitung } from './widget/NadiHitung';
 import { BandingkanEkg } from './widget/BandingkanEkg';
 import { ILUSTRASI, Ilustrasi } from './ilustrasi';
+import { RUANG_TAB_BAWAH } from '../theme';
 
 const GAYA_CALLOUT: Record<string, string> = {
   info: EDUKASI_CALLOUT_INFO,
@@ -219,7 +220,8 @@ export function PembacaArtikel({
   return (
     <ScrollView
       testID="pembaca-gulir"
-      className="flex-1 bg-paper px-6 pb-8 pt-14"
+      className="flex-1 bg-paper px-6 pt-14"
+      contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}
       onScroll={(e) => {
         const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
         const total = contentSize.height - layoutMeasurement.height;

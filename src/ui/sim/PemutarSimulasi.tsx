@@ -98,7 +98,7 @@ import type { LabelStrip } from './EkgStrip';
 import { EkgStrip } from './EkgStrip';
 import { HeartView } from './HeartView';
 import { TurSimulasi } from './TurSimulasi';
-import { warnaSimulasi } from '../theme';
+import { RUANG_TAB_BAWAH, warnaSimulasi } from '../theme';
 import { useReduceMotion } from '../useReduceMotion';
 import { useTema } from '../useTema';
 import { Button } from '../components/Button';
@@ -444,6 +444,7 @@ export function PemutarSimulasi({
         padding: 16,
         gap: 16,
         paddingTop: 16 + (StatusBar.currentHeight ?? 0),
+        paddingBottom: RUANG_TAB_BAWAH,
       }}
     >
       <Text className="font-serif text-[22px] leading-[28px] text-ink">{hipotesis.nama}</Text>

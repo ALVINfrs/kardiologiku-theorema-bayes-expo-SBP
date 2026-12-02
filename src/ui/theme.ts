@@ -1,6 +1,8 @@
-// Satu-satunya sumber hex (DESIGN §3, §15.1).
-// Komponen dilarang memakai hex langsung — pakai token ini lewat
-// themeVars.ts (kelas Tailwind) atau useTema() (nilai JS, mis. ikon).
+// Ruang bawah untuk ScrollView di layar yang bisa dijangkau dari tab:
+// tinggi tab bar (~50–60dp) + safe area. B3 — tanpa ini konten paling
+// bawah ketutup tab bar dan tidak bisa digulir ke atasnya (Android:
+// padding di ScrollView sendiri tidak menambah area gulir).
+export const RUANG_TAB_BAWAH = 96;
 
 export type TemaMode = 'light' | 'dark';
 

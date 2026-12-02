@@ -29,6 +29,7 @@ import {
   PAKAR_SIMPAN,
   PAKAR_STATUS_LABEL,
 } from '../../../src/content/strings';
+import { RUANG_TAB_BAWAH } from '../../../src/ui/theme';
 
 const KEPARAHAN: Keparahan[] = ['rendah', 'sedang', 'tinggi', 'darurat'];
 const STATUS: StatusData[] = ['estimasi', 'literatur', 'tervalidasi'];
@@ -122,7 +123,7 @@ function LayarDalam() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-paper px-6 pb-8 pt-14">
+    <ScrollView className="flex-1 bg-paper px-6 pt-14" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
       <Text className="font-display text-[28px] text-ink">{detail.nama}</Text>
 
       <View className="mt-6 gap-4">

@@ -101,11 +101,11 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 - Consumes: `ScrollView` RN; tab bar bawah menutupi ~50–60dp konten + safe area
 - Produces: konten paling bawah tiap layar tab-reachable terlihat penuh + bisa diketuk
 
-- [ ] **Step 1: Write the failing test** — `ruangTab.test.ts`: pindai semua berkas layar tab-reachable, asersi tiap ScrollView vertikal memakai `contentContainerStyle` dengan `paddingBottom` ≥ 96 (bukan `pb-8` pada ScrollView itu sendiri).
-- [ ] **Step 2: Run test to verify it fails** — FAIL (22 berkas masih pola `pb-8`).
-- [ ] **Step 3: Implement** — terapkan `contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}` ke semua ScrollView vertikal dalam scope (hapus `pb-8` yang bersangkutan dari className ScrollView); naikkan konstanta bila tab bar masih menutupi saat cek HP.
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP per layar utama: hub Edukasi ("Lihat semua lencana" penuh + ketuk jalan), pembaca artikel (blok terakhir + "Tandai selesai" + "Kuis topik ini" penuh), sesi kuis, Beranda, Simulasi, Profil.
-- [ ] **Step 5: Commit** — `B3: scroll sampai bawah semua layar tab`.
+- [x] **Step 1: Write the failing test** — `ruangTab.test.ts`: pindai semua berkas layar tab-reachable, asersi tiap ScrollView vertikal memakai `contentContainerStyle` dengan `paddingBottom` ≥ 96 (bukan `pb-8` pada ScrollView itu sendiri).
+- [x] **Step 2: Run test to verify it fails** — FAIL (22 berkas masih pola `pb-8`).
+- [x] **Step 3: Implement** — terapkan `contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}` ke semua ScrollView vertikal dalam scope (hapus `pb-8` yang bersangkutan dari className ScrollView); naikkan konstanta bila tab bar masih menutupi saat cek HP.
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP per layar utama: hub Edukasi ("Lihat semua lencana" penuh + ketuk jalan), pembaca artikel (blok terakhir + "Tandai selesai" + "Kuis topik ini" penuh), sesi kuis, Beranda, Simulasi, Profil.
+- [x] **Step 5: Commit** — `B3: scroll sampai bawah semua layar tab`.
 
 ### Task B4: Loading spinner + persen + fallback per-widget (keluhan 17:51)
 

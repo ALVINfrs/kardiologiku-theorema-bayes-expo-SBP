@@ -43,6 +43,7 @@ import { StripEkgAnimasi } from './StripEkgAnimasi';
 import { StripEkgMini } from './StripEkgMini';
 import { Toast } from './Toast';
 import { TriToggle, type NilaiTriToggle } from './TriToggle';
+import { RUANG_TAB_BAWAH } from '../theme';
 
 const URUTAN_KELOMPOK: Kelompok[] = ['denyut', 'gejala', 'risiko', 'ekg'];
 
@@ -252,7 +253,7 @@ export function WizardDeteksi() {
       : undefined;
     return (
       <View className="flex-1 bg-paper">
-        <ScrollView className="flex-1 px-4 pt-4">
+        <ScrollView className="flex-1 px-4 pt-4" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
           <View className="gap-4 pb-4">
             <SectionTitle judul={ADAPTIF_TOMBOL} />
             <Text className="font-sans text-[15px] leading-[22px] text-ink">
@@ -278,7 +279,7 @@ export function WizardDeteksi() {
 
   return (
     <View className="flex-1 bg-paper">
-      <ScrollView className="flex-1 px-4 pt-4">
+      <ScrollView className="flex-1 px-4 pt-4" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
         <View className="gap-4 pb-4">
           <View className="flex-row gap-2">
             <Chip

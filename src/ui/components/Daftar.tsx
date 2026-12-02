@@ -34,6 +34,7 @@ import { FieldSandi, FieldTeks } from './FieldAuth';
 import { LatarKertas } from './LatarKertas';
 import { LogoHero } from './Logo';
 import { Stagger, TraceDraw } from './motion';
+import { RUANG_TAB_BAWAH } from '../theme';
 
 type Galat = {
   nama?: string;
@@ -124,8 +125,8 @@ export function Daftar() {
       <LatarKertas />
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ flexGrow: 1 }}
-        className="px-6 pb-8 pt-16"
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: RUANG_TAB_BAWAH }}
+        className="px-6 pt-16"
       >
         <Stagger>
           <View className="items-center">

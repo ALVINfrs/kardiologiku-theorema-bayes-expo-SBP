@@ -51,6 +51,7 @@ import { StripEkgAnimasi } from './StripEkgAnimasi';
 import { StripEkgMini } from './StripEkgMini';
 import { Toast } from './Toast';
 import { KartuRekomendasi } from '../belajar/KartuRekomendasi';
+import { RUANG_TAB_BAWAH } from '../theme';
 
 const VARIAN_FLAG: Record<RedFlag['tingkat'], VarianBanner> = {
   darurat: 'danger',
@@ -118,7 +119,7 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
 
   return (
     <View className="flex-1 bg-paper">
-      <ScrollView className="flex-1 px-4 pt-4">
+      <ScrollView className="flex-1 px-4 pt-4" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
         <View className="gap-4 pb-4">
           {hasilTampil.flags.map((flag) => (
             <Banner

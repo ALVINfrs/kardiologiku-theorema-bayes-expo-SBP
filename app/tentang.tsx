@@ -12,10 +12,11 @@ import {
   TENTANG_VERSI_KB,
 } from '../src/content/strings';
 import { Banner } from '../src/ui/components/Banner';
+import { RUANG_TAB_BAWAH } from '../src/ui/theme';
 
 export default function Tentang() {
   return (
-    <ScrollView className="flex-1 bg-paper px-6 pb-8 pt-14">
+    <ScrollView className="flex-1 bg-paper px-6 pt-14" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
       <Text className="font-display text-[28px] leading-[34px] text-ink">
         {TENTANG_JUDUL}
       </Text>

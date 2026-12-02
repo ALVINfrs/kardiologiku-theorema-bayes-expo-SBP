@@ -43,6 +43,7 @@ import {
   PAKAR_VARIABEL,
   PAKAR_VERSI,
 } from '../../src/content/strings';
+import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
 
 function Baris({
   testID,
@@ -140,7 +141,7 @@ function LayarDalam() {
   );
 
   return (
-    <ScrollView className="flex-1 bg-paper px-6 pb-8 pt-14">
+    <ScrollView className="flex-1 bg-paper px-6 pt-14" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>
       <Text className="font-display text-[28px] text-ink">{PAKAR_JUDUL}</Text>
       <Text className="mt-1 font-sans text-[15px] text-ink-muted">
         {PAKAR_VERSI}: {versi}
