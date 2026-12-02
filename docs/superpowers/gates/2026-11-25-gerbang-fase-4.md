@@ -2,10 +2,8 @@
 
 Tanggal laporan: 2026-11-26 ~00:30 WIB.
 Branch: `fase-4-simulasi` @ `7dc45af` (main = `4abb69d`).
-Status: **MENUNGGU E2E HP — GERBANG TERBUKA.**
-Merge ke `main` + tag `fase-4-selesai` HANYA atas persetujuan Alvin
-setelah E2E HP (§3). DEC penutupan gerbang (DEC-63) dicadangkan dan
-baru dicatat saat gerbang ditutup.
+Status: **DITUTUP 2026-12-02 ~13:13 WIB — E2E HP lulus umum (verdict
+Alvin), merge + tag `fase-4-selesai` (DEC-63, lihat §7).**
 
 ## 1. Cek commit
 
@@ -123,10 +121,13 @@ sempat hilang dan diinstal ulang (`@expo/ngrok@4.1.3`).
 
 ## 6. Yang belum diputuskan / menunggu Alvin
 
-1. **E2E HP 11 butir (§3)** — jalankan di Expo Go lewat link di §3,
-   lalu laporkan per butir (lulus/gagal + apa yang terlihat).
-2. **Persetujuan merge + tag `fase-4-selesai`** — hanya setelah butir
-   E2E lolos.
+1. ~~**E2E HP 11 butir (§3)**~~ — **SELESAI 2026-12-02**: verdict umum
+   Alvin "Oke amann cuii ini semua udahan" (13:08 WIB) + persetujuan
+   eksplisit tutup gerbang 13:09 WIB. Baris per-butir §3 sengaja TIDAK
+   dibalik (preseden Fase 1/2/3).
+2. ~~**Persetujuan merge + tag `fase-4-selesai`**~~ — **SELESAI
+   2026-12-02**: merge fase-4-simulasi → main + tag fase-4-selesai
+   (lihat §7 Penutupan gerbang).
 3. Fase 5 (Edukasi/kuis/pakar) — butuh brainstorm + plan + persetujuan
    terpisah; belum dimulai.
 
@@ -480,3 +481,47 @@ Addendum T-429 — strip hero Beranda full-bleed (26 Nov, perintah 12:59 WIB): s
 Addendum T-430 — semua label bisa diketuk (26 Nov, nudge 13:00 WIB): hitSlop 12 di semua chip label (area ketuk ~52dp; visual chip ~28dp di bawah 48dp DoD — penyebab ketukan meleset tak ter-register yang tersisa setelah T-427); tes baru menekan SEMUA 9 chip yang tampil (4 bilik + 5 jalur) + assert hitSlop + onPilihBagian id kebab. Verifikasi T-430: typecheck 0, lint 0/0, cek:kelas OK, `npm test` 677 hijau (vitest 349 + jest 328; 1 tes baru), expo export --platform android OK (dist 20M). Seri T-420..T-430 SELESAI di kode. Gerbang TETAP TERBUKA; merge + tag `fase-4-selesai` tetap menunggu E2E HP + persetujuan Alvin.
 
 Addendum T-431 — label melayang mengikuti putaran + warna merah pekat ala mockup (26 Nov, perintah 13:30 + 13:32 WIB, 2 screenshot perbandingan app 13:26 vs mockup 13:27): label kini diproyeksikan 3D→2D tiap frame (modul murni proyeksiLabel.ts — matematika = THREE.Vector3.project < 0.5px; arah pandang dari quaternion kamera, bukan titik lookAt; penulis di akhir useFrame → proyeksiRef, versi naik hanya bila berubah > 0.5px; pembaca LapisanLabel lewat rAF — hanya LapisanLabel yang re-render, Canvas tidak tersentuh; first paint statis) + sapuan vertikal mockup di tataLabel (TINGGI_CHIP 24, hitSlop tetap 12 = 48dp) + label pembuluh Aorta + Arteri pulmonal di mode realistis (set realistis = 11 label seperti mockup) + warna: ambient 0.5 #FFE9E2, key 1.15 [2.5,3,4], exposure 1.12, antialias, bidang latar gradasi radial (parameter cahaya/warna kini ANGKA PERSIS mockup; berhenti gradasi di theme.ts WARNA_GRADASI_PANGGUNG — tes theme memindai hex termasuk komentar). Impuls: radius tube jalur app 0.025 = mockup — tidak ada perubahan; bola T-428 (x2 + hold + jejak) sudah di bundle sejak 14:02, setelah screenshot Alvin. Verifikasi T-431: typecheck 0, lint 0/0, cek:kelas OK, TOTAL 705 hijau (vitest 371 + jest 334; baru: proyeksiLabel 10, gradasiPanggung 7, tataLabel 5, HeartView3D 2, theme 1), expo export --platform android OK (dist 20M). Temuan di luar cakupan (dicatat, bukan dikerjakan): offset frame E.3 0.30 — jangkar jalur/label app 0.30 lebih tinggi relatif ke pusat jantung dibanding mockup (bola SA app 0.84 di atas pusat vs mockup 0.54); memperbaiki frame menggeser bola impuls + tube jalur + sinkron EKG — tanyakan dulu ke Alvin. Gerbang TETAP TERBUKA; merge + tag `fase-4-selesai` tetap menunggu E2E HP + persetujuan Alvin — vonis warna + label mengikuti putaran hanya dari screenshot HP Alvin.
+
+Addendum T-432 — pesan ramah saat Debug Remote JS aktif (2 Des, perintah 08:56 WIB "Coba"): redbox "GL is currently not available (Have you enabled remote debugging?)" di HP Alvin 08:52 — akar: Debug Remote JS nyala → JS jalan di Chrome, bukan Hermes → expo-gl throw di callback event _onSurfaceCreate (bukan render) → error boundary tidak menangkap → redbox; 3D mati → label melayang T-431 tak terlihat + kontrol lemot (JS lewat bridge). Perbaikan: deteksi heuristik mesin (dev && HermesInternal === undefined, modul murni debugJarakJauh.ts) + HeartView tidak pernah me-mount GLView saat aktif → 2D + banner "Debug Remote JS sedang aktif — jantung 3D tidak bisa tampil." + cara mematikan (goyang HP → matikan Debug Remote JS → tutup Expo Go → buka lagi tautan); dihitung tiap render, pulih sendiri saat debugging dimatikan (reload app). Verifikasi T-432: typecheck 0, lint 0/0, cek:kelas OK, TOTAL 711 hijau (vitest 375 + jest 336; baru: debugJarakJauh 4, HeartView 2), expo export --platform android OK (dist 20M); jest.setup.js kini menandai HermesInternal = {} (model perangkat Hermes normal). Gerbang TETAP TERBUKA; merge + tag `fase-4-selesai` tetap menunggu E2E HP + persetujuan Alvin.
+
+Addendum T-433 — loading GLB jujur + tahan overlay sampai frame pertama (2 Des, laporan 08:59 WIB: 100% lalu blank 1–2 menit): progres hanya byte unduh (100% saat unduh pembuluh selesai, padahal parse + Box3 belum jalan) + loading unmount saat setData (Canvas baru mount, frame pertama belum keluar → layar hitam). Perbaikan: fase 'parse' sejak sebelum loadAsync ("Memproses model 3D…" tanpa % palsu) + log waktu tiap tahap + overlay TAHAN sampai frame pertama (teks "Menampilkan jantung 3D…" bila data ada tapi frame belum keluar). ENOENT scandir '<root>/heart3d' di log ditelusuri BUKAN dari HP (curl Muse sendiri 08:52, URL salah) — serving GLB sehat. Verifikasi T-433: typecheck 0, lint 0/0, cek:kelas OK, TOTAL 713 hijau (vitest 375 + jest 338; baru 2), expo export --platform android OK (dist 20M). Gerbang TETAP TERBUKA; merge + tag `fase-4-selesai` tetap menunggu E2E HP + persetujuan Alvin.
+
+Addendum T-434 — kontrol 3D selalu bisa dipencet sesudah ketuk label (2 Des, laporan 08:59 WIB): akar utama gulir T-427 ke kartuY-8 membuat panggung 320 px hilang seluruhnya dari layar; akar kedua tombol zoom anak heart-gesture View (ketuk ber-gerak ≥12px dicuri PanResponder). Perbaikan: target gulir kartuY-8-128 (128 px panggung tetap terlihat, kedua tombol zoom di layar) + tombol zoom pindah ke luar heart-gesture View; hitSlop 12 chip utuh. Verifikasi T-434: typecheck 0, lint 0/0, cek:kelas OK, TOTAL 719 hijau (vitest 379 + jest 340; baru: gulirKartu 4, Simulasi 1, HeartView3D 1), expo export --platform android OK (dist 20M). Gerbang TETAP TERBUKA; merge + tag `fase-4-selesai` tetap menunggu E2E HP + persetujuan Alvin.
+
+Addendum T-435 — diagnostik frame pertama lanjutan (2 Des, update 09:04 WIB: saat blank 1–2 menit CUMA label 3D yang muncul, GLB tidak): data sudah ke-load (label GLB hanya bila data ada) — bukan stall unduh/parse; bukan Pahatan (tak ada bentuk jantung sama sekali) — Canvas mount, frame GL belum mempresentasikan mesh; label saat blank = first paint statis (proyeksiRef baru ditulis di akhir useFrame). Perbaikan: log frame kedua "frame pertama terpresentasi (siklus frame 1: Xms)" + log sekali LapisanLabel "label statis — proyeksiRef null". Pengurangan biaya frame pertama hanya sesudah log mengukur. Verifikasi T-435: typecheck 0, lint 0/0, cek:kelas OK, TOTAL 721 hijau (vitest 379 + jest 342; baru 2), expo export --platform android OK (dist 20M). Gerbang TETAP TERBUKA; merge + tag `fase-4-selesai` tetap menunggu E2E HP + persetujuan Alvin.
+
+Addendum T-436 — ambang fallback fps 30 → 15 (2 Des, perintah 09:41 WIB: "kalau Masih 17 20 mah biarin 3d model"): akar: guard T-411 FPS_MIN=30 — HP Alvin jalan 17–20 fps (di bawah 30) → sesudah 3 detik bermain SELALU alih ke 2D; bukan "sesaat" yang salah ukur, ambangnya yang terlalu tinggi untuk HP-nya. Perbaikan: FPS_MIN 30→15; aturan lain tetap (3 detik akumulasi di bawah ambang + reset bila pulih, warm-up 2 dtk, jepit delta 0,1 dtk, hanya saat bermain, terkunci + pulih via toggle Pengaturan). Dip sesaat di bawah 15 (< 3 detik) tetap tidak menembak. DEC-61 (spike ≥30) tidak tersentuh — itu kriteria go/no-go spike, bukan ambang fallback. Verifikasi T-436: typecheck 0, lint 0/0, cek:kelas OK, TOTAL 722 hijau (vitest 380 + jest 342; baru 1), expo export --platform android OK (dist 20M). Gerbang TETAP TERBUKA; merge + tag `fase-4-selesai` tetap menunggu E2E HP + persetujuan Alvin.
+
+## 7. Penutupan gerbang (2026-12-02 ~13:13 WIB)
+
+**Verdict E2E HP:** Alvin 2 Des 13:08 WIB: "Oke amann cuii ini semua
+udahan" — lalu 13:09 WIB menyetujui eksplisit penutupan gerbang
+("Tutup gerbang Fase 4 (merge + tag)"). Sesuai preseden Fase 1/2/3
+(DEC-39/DEC-41/DEC-53/DEC-60), verdict umum ini menutup gerbang;
+baris per-butir §3 sengaja TIDAK dibalik — butir 2–11 tetap
+"BELUM DIJALANKAN" di tabel karena Alvin tidak melaporkan per-butir.
+Butir 1 (spike + fps) sudah LOLOS sejak 25 Nov (57 fps).
+
+**Verifikasi akhir (HEAD c417422, T-436):** typecheck 0, lint 0/0,
+cek:kelas OK, `npm test` 722 hijau (vitest 380 + jest 342),
+`npx expo export --platform android` OK (dist 20M).
+
+**Cek commit akhir:** `git log --oneline main..HEAD` = 39 komit:
+38 komit task (T-400..T-436; T-409 terdiri dari 2 komit) + 1 komit
+docs (`a4a0328` laporan gerbang ini, sudah di-push 29 Nov atas
+perintah Alvin).
+
+**Merge + tag:** branch `fase-4-simulasi` di-merge ke `main`
+(fast-forward) + tag `fase-4-selesai` pada komit penutup gerbang ini
+(DEC-63). Push ke GitHub TIDAK dilakukan — hanya atas perintah Alvin
+(komit T-432..T-436 + merge + tag masih lokal).
+
+**Temuan yang dibawa (bukan penghambat gerbang):** offset frame E.3
+0.30 (pertanyaan ke Alvin, belum dijawab — bola SA app 0.84 vs mockup
+0.54 di atas pusat); kata sandi admin hilang (satu-satunya reset =
+hapus data Expo Go — keputusan ditunda Alvin); fitur lupa sandi
+(ditawarkan 1 Des + 2 Des, menunggu); .gitignore tes (klarifikasi
+dulu sebelum dikerjakan); biaya frame pertama (log T-433/T-435 —
+ukur dulu dari log Metro run berikutnya sebelum optimasi); kesenjangan
+§5 (glow BlurMask, QT blok_av, galat startup SQLite, cutaway Katup
+prosedural, deviasi bola Kent WPW/AVRT).
