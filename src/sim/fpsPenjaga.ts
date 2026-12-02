@@ -5,7 +5,11 @@
 // A2: delta dijepit 0,1 dtk (satu frame macet — compile shader / upload
 // GLB — tidak boleh langsung mengisi akumulasi).
 // A3: 2 detik pertama (warm-up) diabaikan — cold start bukan fps rendah.
-export const FPS_MIN = 30;
+// T-436: ambang 30 → 15 atas perintah Alvin (2 Des 2026) — HP-nya jalan
+// 17–20 fps dan itu dirasa cukup; hanya < 15 selama 3 detik yang alih
+// ke 2D. DEC-61 (spike ≥ 30) tidak tersentuh: itu kriteria go/no-go
+// spike, bukan ambang fallback.
+export const FPS_MIN = 15;
 export const FPS_RENDAH_DETIK = 3;
 
 const DELTA_MAKS_DETIK = 0.1;

@@ -1,6 +1,7 @@
 // HeartView (T-405): pemilih 3D/2D — 3D bila USE_3D dan fps oke, selain itu 2D.
-// fps < 30 selama 3 detik (diukur di useFrame 3D) → alihkan ke 2D + panggil
-// onFpsRendah. T-408: setelan pengguna simulasi_3d (store tampilan3d) juga
+// fps < 15 selama 3 detik (diukur di useFrame 3D) → alihkan ke 2D + panggil
+// onFpsRendah. T-436: ambang 30 → 15 (perintah Alvin 2 Des 2026 —
+// 17–20 fps di HP-nya tetap 3D). T-408: setelan pengguna simulasi_3d (store tampilan3d) juga
 // memaksa 2D bila false. T-411: alih karena fps menampilkan keterangan
 // (tidak silent) dan pulih saat pengguna mematikan–menghidupkan lagi
 // tampilan 3D di Pengaturan (transisi false→true mereset fpsRendah).
