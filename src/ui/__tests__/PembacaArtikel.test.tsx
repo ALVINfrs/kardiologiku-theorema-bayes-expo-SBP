@@ -1,6 +1,7 @@
 // T-509: pembaca artikel interaktif (§14.2). Jest + RNTL; render async;
 // layanan belajar di-spyOn (pola T-109); expo-router di-mock.
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import LayarArtikel from '../../../app/edukasi/artikel/[id]';
 import { PembacaArtikel } from '../belajar/PembacaArtikel';
@@ -14,6 +15,7 @@ import {
   EDUKASI_KUIS_TOPIK_INI,
   EDUKASI_TANDA_SELESAI,
   EDUKASI_VIDEO_OFFLINE,
+  EDUKASI_VIDEO_TONTON,
 } from '../../content/strings';
 
 const mockDorong = jest.fn();
@@ -322,5 +324,34 @@ describe('rute artikel (T-509)', () => {
       .mockResolvedValue({ detail: () => new Promise(() => {}) } as never);
     await render(<LayarArtikel />);
     await waitFor(() => expect(screen.getByTestId('muatan')).toBeTruthy());
+  });
+});
+
+describe('kartu video eksternal YouTube (B7, DEC-70)', () => {
+  it('blok video youtube ⇒ kartu berlabel + tombol buka di YouTube', async () => {
+    pasangRepoProgres();
+    const spyBuka = jest
+      .spyOn(Linking, 'openURL')
+      .mockResolvedValue(undefined as never);
+    const artikelYt = {
+      ...ARTIKEL_PALSU,
+      blokJson: JSON.stringify([
+        {
+          tipe: 'video',
+          sumber: 'youtube',
+          url: 'https://www.youtube.com/watch?v=RYZ4daFwMa8',
+          judul: 'Video eksternal: Jalur konduksi jantung',
+        },
+      ]),
+    };
+    await render(<PembacaArtikel artikel={artikelYt} pengguna={penggunaU1()} />);
+    expect(screen.getByTestId('video-eksternal-RYZ4daFwMa8')).toBeTruthy();
+    expect(screen.getByText('Video eksternal (YouTube)')).toBeTruthy();
+    fireEvent.press(screen.getByText(EDUKASI_VIDEO_TONTON));
+    await waitFor(() =>
+      expect(spyBuka).toHaveBeenCalledWith(
+        'https://www.youtube.com/watch?v=RYZ4daFwMa8',
+      ),
+    );
   });
 });

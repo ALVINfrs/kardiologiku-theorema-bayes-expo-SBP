@@ -50,10 +50,22 @@ export const ARTIKEL_KONDUKSI_EKG: ArtikelSeed = {
     },
     {
       tipe: 'video',
+      sumber: 'youtube',
+      url: 'https://www.youtube.com/watch?v=RYZ4daFwMa8',
+      judul: 'Video eksternal: Jalur konduksi jantung (Alila Medical Media)',
+    },
+    {
+      tipe: 'video',
       sumber: 'bundel',
       assetId: 'ekg-dasar',
       judul: 'Video: Baca strip EKG dasar',
       durasi: '0:30',
+    },
+    {
+      tipe: 'video',
+      sumber: 'youtube',
+      url: 'https://www.youtube.com/watch?v=j8Y8ONy9Fpw',
+      judul: 'Video eksternal: Baca strip EKG dasar (JJ Medicine)',
     },
     {
       tipe: 'gif',

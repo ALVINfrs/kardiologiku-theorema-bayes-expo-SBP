@@ -52,13 +52,45 @@ describe('seed belajar (T-511)', () => {
       sumber?: string;
       assetId?: string;
     }[];
-    const video = blok.filter((b) => b.tipe === 'video');
+    const video = blok.filter((b) => b.tipe === 'video' && b.sumber === 'bundel');
     expect(video.map((b) => b.assetId)).toEqual(['konduksi', 'ekg-dasar']);
     for (const b of video) {
       expect(b.sumber).toBe('bundel');
       expect(
         (ID_ASET_VIDEO as readonly string[]).includes(b.assetId as string),
       ).toBe(true);
+    }
+    tutup();
+  });
+
+  it('artikel konduksi + tanda bahaya punya blok video youtube (DEC-79)', async () => {
+    const { executor, tutup } = buatDbMemori();
+    await inisialisasiDb(executor);
+    for (const [id, url] of [
+      [
+        'art-konduksi-ekg',
+        [
+          'https://www.youtube.com/watch?v=RYZ4daFwMa8',
+          'https://www.youtube.com/watch?v=j8Y8ONy9Fpw',
+        ],
+      ],
+      [
+        'art-tanda-bahaya',
+        ['https://www.youtube.com/watch?v=i58_MiLjAIg'],
+      ],
+    ] as [string, string[]][]) {
+      const baris = await executor.getFirstAsync<{ blok_json: string }>(
+        `SELECT blok_json FROM artikel WHERE id = '${id}'`,
+      );
+      const blok = JSON.parse(baris?.blok_json ?? '[]') as {
+        tipe: string;
+        sumber?: string;
+        url?: string;
+      }[];
+      const yt = blok.filter(
+        (b) => b.tipe === 'video' && b.sumber === 'youtube',
+      );
+      expect(yt.map((b) => b.url)).toEqual(url);
     }
     tutup();
   });
@@ -99,7 +131,7 @@ describe('seed belajar (T-511)', () => {
       sumber?: string;
       assetId?: string;
     }[];
-    const video = blok.filter((b) => b.tipe === 'video');
+    const video = blok.filter((b) => b.tipe === 'video' && b.sumber === 'bundel');
     expect(video.map((b) => b.assetId)).toEqual(['nadi-bahaya']);
     for (const b of video) {
       expect(b.sumber).toBe('bundel');

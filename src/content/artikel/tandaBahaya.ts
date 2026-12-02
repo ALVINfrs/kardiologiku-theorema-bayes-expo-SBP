@@ -41,6 +41,12 @@ export const ARTIKEL_TANDA_BAHAYA: ArtikelSeed = {
       judul: 'Video: Cara raba nadi + tanda bahaya',
       durasi: '0:30',
     },
+    {
+      tipe: 'video',
+      sumber: 'youtube',
+      url: 'https://www.youtube.com/watch?v=i58_MiLjAIg',
+      judul: 'Video eksternal: Cara raba nadi (British Heart Foundation)',
+    },
     { tipe: 'cek-paham', soalId: 'S-bahaya-01' },
     { tipe: 'cek-paham', soalId: 'S-bahaya-02' },
     { tipe: 'sumber', sumberIds: ['aturan_aplikasi'] },

@@ -590,6 +590,7 @@ export const EDUKASI_KUIS_TOPIK_INI = 'Kuis topik ini';
 export const EDUKASI_ARTIKEL_TAK_DITEMUKAN = 'Artikel tidak ditemukan.';
 export const EDUKASI_BLOK_TAK_DIKENAL = 'Blok ini tidak bisa ditampilkan.';
 export const EDUKASI_VIDEO_TONTON = 'Tonton di YouTube';
+export const EDUKASI_VIDEO_EKSTERNAL = 'Video eksternal (YouTube)';
 export const EDUKASI_VIDEO_BUTUH_INTERNET = 'Video streaming — butuh koneksi internet.';
 export const EDUKASI_VIDEO_OFFLINE =
   'Kamu sedang offline — video tidak bisa diputar. Artikel tetap bisa dibaca.';

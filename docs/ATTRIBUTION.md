@@ -51,6 +51,16 @@ Video dibuat Muse dengan Remotion dari kode (sumber: `~/workspace/kardiologiku-v
 | Baca strip EKG dasar | `assets/edukasi/video/ekg-dasar.mp4` | 0:30 | 1,8 MB | 2026-12-02 |
 | Cara raba nadi + tanda bahaya | `assets/edukasi/video/nadi-bahaya.mp4` | 0:30 | 0,3 MB | 2026-12-02 |
 
+## Video eksternal YouTube (B7, DEC-79)
+
+Video pelengkap yang DITAUTKAN (bukan di-bundle, bukan disalin) — dibuka di aplikasi YouTube lewat tombol di kartu `Video eksternal (YouTube)`; butuh internet. Daftar dikurasi + diverifikasi hidup 2026-12-02:
+
+| Video | Channel | URL | Dipakai di |
+| ----- | ------- | --- | ---------- |
+| Cardiac Conduction System and Understanding ECG, Animation. | Alila Medical Media | https://www.youtube.com/watch?v=RYZ4daFwMa8 | `art-konduksi-ekg` |
+| Introduction to ECG \| The Basics \| ECG Paper, PQRST wave, Rate, Rhythm, Axis and Interval | JJ Medicine | https://www.youtube.com/watch?v=j8Y8ONy9Fpw | `art-konduksi-ekg` |
+| How to check your pulse and heart rate | British Heart Foundation | https://www.youtube.com/watch?v=i58_MiLjAIg | `art-tanda-bahaya` |
+
 ## GIF edukasi Fase 5 (B5, DEC-78)
 
 GIF dibuat Muse dengan Remotion dari kode (sumber: `~/workspace/kardiologiku-video/`, komposisi `GifJantung`/`GifKonduksi`/`GifStrip`): strip EKG dari `sintesisEkg` app sendiri + token warna DESIGN — **buatan sendiri, tanpa konten pihak ketiga, tanpa atribusi luar**. Daftar:

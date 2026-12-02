@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Award } from 'lucide-react-native';
+import { Award, Play } from 'lucide-react-native';
 import { uraiBlok, type BlokArtikel } from '../../content/artikelSchema';
 import { GLOSARIUM, type IstilahGlosarium } from '../../content/glosarium';
 import {
@@ -27,6 +27,7 @@ import {
   EDUKASI_TUTUP,
   EDUKASI_VIDEO_GAGAL,
   EDUKASI_VIDEO_BUTUH_INTERNET,
+  EDUKASI_VIDEO_EKSTERNAL,
   EDUKASI_VIDEO_OFFLINE,
   MUAT_VIDEO,
   EDUKASI_VIDEO_TONTON,
@@ -53,8 +54,9 @@ import { ilustrasiPertama } from './ilustrasiPertama';
 import { RUANG_TAB_BAWAH } from '../theme';
 import { BatasGalat } from '../components/BatasGalat';
 import { Muatan } from '../components/Muatan';
-import { useEvent } from 'expo';
+import { idVideoYoutube, miniaturYoutube } from '../../lib/youtube';
 import { Image } from 'expo-image';
+import { useEvent } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { asetVideo } from './videoAset';
 import { asetGif } from '../../content/gif';
@@ -142,6 +144,53 @@ function PemutarVideoBundel({ assetId }: { assetId: string }) {
   );
 }
 
+// Kartu video eksternal YouTube (B7, DEC-70/DEC-79): terpisah jelas dari
+// video bundel — label eksternal + thumbnail + tombol buka di YouTube.
+// Thumbnail remote (i.ytimg.com) — bila gagal dimuat, tampil fallback
+// (kotak + ikon Play), bukan blank. testID di pembungkus (pola B5:
+// Image di-stub null di Jest).
+function VideoEksternal({ url }: { url: string }) {
+  const warna = useTema();
+  const [gagal, setGagal] = useState(false);
+  const videoId = idVideoYoutube(url);
+  const miniatur = miniaturYoutube(url);
+  return (
+    <View
+      testID={`video-eksternal-${videoId ?? 'tak-dikenal'}`}
+      className="mt-3 gap-2"
+    >
+      <Text className="font-sans-bold text-[15px] leading-[22px] text-ink">
+        {EDUKASI_VIDEO_EKSTERNAL}
+      </Text>
+      {miniatur && !gagal ? (
+        <Image
+          source={{ uri: miniatur }}
+          style={{ width: '100%', aspectRatio: 16 / 9 }}
+          contentFit="cover"
+          accessibilityLabel={EDUKASI_VIDEO_EKSTERNAL}
+          onError={() => setGagal(true)}
+        />
+      ) : (
+        <View
+          className="w-full items-center justify-center rounded-card bg-grid-small"
+          style={{ aspectRatio: 16 / 9 }}
+        >
+          <Play size={32} color={warna.inkMuted} />
+        </View>
+      )}
+      <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
+        {EDUKASI_VIDEO_BUTUH_INTERNET}
+      </Text>
+      <Button
+        label={EDUKASI_VIDEO_TONTON}
+        onPress={() => {
+          if (url) void Linking.openURL(url);
+        }}
+      />
+    </View>
+  );
+}
+
 function BlokVideo({ blok, offline }: { blok: Extract<BlokArtikel, { tipe: 'video' }>; offline: boolean }) {
   return (
     <Card>
@@ -156,17 +205,7 @@ function BlokVideo({ blok, offline }: { blok: Extract<BlokArtikel, { tipe: 'vide
           {EDUKASI_VIDEO_OFFLINE}
         </Text>
       ) : blok.sumber === 'youtube' ? (
-        <View className="mt-3 gap-2">
-          <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
-            {EDUKASI_VIDEO_BUTUH_INTERNET}
-          </Text>
-          <Button
-            label={EDUKASI_VIDEO_TONTON}
-            onPress={() => {
-              if (blok.url) void Linking.openURL(blok.url);
-            }}
-          />
-        </View>
+        <VideoEksternal url={blok.url ?? ''} />
       ) : (
         <BatasGalat>
           <PemutarVideoBundel assetId={blok.assetId ?? ''} />
