@@ -593,6 +593,7 @@ export const EDUKASI_VIDEO_BUTUH_INTERNET = 'Video streaming — butuh koneksi i
 export const EDUKASI_VIDEO_OFFLINE =
   'Kamu sedang offline — video tidak bisa diputar. Artikel tetap bisa dibaca.';
 export const EDUKASI_VIDEO_BUNDEL_SEGERA = 'Video ini akan tersedia di dalam aplikasi.';
+export const EDUKASI_VIDEO_GAGAL = 'Video tidak bisa diputar.';
 export const EDUKASI_DIVALIDASI = 'Divalidasi pakar';
 export const EDUKASI_DRAF_BELUM_DIVALIDASI = 'Draf, belum divalidasi';
 export const EDUKASI_MENIT_BACA = 'menit baca';
@@ -620,6 +621,7 @@ export const MUAT_BERITA = 'Memuat berita…';
 export const MUAT_RIWAYAT = 'Memuat riwayat…';
 export const MUAT_PAKAR = 'Memuat Mode Pakar…';
 export const MUAT_LENCANA = 'Memuat lencana…';
+export const MUAT_VIDEO = 'Memuat video…';
 export const EDUKASI_KONDUKSI_NORMAL = 'Konduksi normal';
 export const EDUKASI_KONDUKSI_WPW = 'Konduksi WPW (jalur tambahan)';
 export const EDUKASI_NORMAL = 'Normal';

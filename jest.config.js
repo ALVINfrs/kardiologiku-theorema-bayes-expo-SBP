@@ -31,8 +31,9 @@ module.exports = {
         caller: { name: 'metro', bundler: 'jest', platform: 'ios' },
       },
     ],
-    // .glb: aset biner — Jest tidak bisa parse mentah; stub jadi angka
-    // (sesuai src/types/glb.d.ts) seperti transformer aset preset.
+    // .glb/.mp4: aset biner — Jest tidak bisa parse mentah; stub jadi angka
+    // (sesuai src/types/glb.d.ts + mp4.d.ts) seperti transformer aset preset.
     '^.+\\.glb$': [`${__dirname}/node_modules/jest-expo/src/preset/assetFileTransformer.js`, {}],
+    '^.+\\.mp4$': [`${__dirname}/node_modules/jest-expo/src/preset/assetFileTransformer.js`, {}],
   },
 };

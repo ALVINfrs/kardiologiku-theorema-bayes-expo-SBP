@@ -2,6 +2,7 @@
 // cek-paham merujuk soal yang ada, dan idempotent. Vitest, adapter
 // node:sqlite.
 import { describe, expect, it } from 'vitest';
+import { ID_ASET_VIDEO } from '../../ui/belajar/videoAset';
 import { buatDbMemori } from './bantuanNode';
 import { inisialisasiDb } from '../init';
 
@@ -34,6 +35,30 @@ describe('seed belajar (T-511)', () => {
         if (blokSatu.tipe === 'cek-paham') {
           expect(idSoal.has(blokSatu.soalId as string)).toBe(true);
         }
+      }
+    }
+    tutup();
+  });
+
+  it('artikel konduksi punya blok video bundel + assetId terdaftar', async () => {
+    const { executor, tutup } = buatDbMemori();
+    await inisialisasiDb(executor);
+    const baris = await executor.getFirstAsync<{ blok_json: string }>(
+      "SELECT blok_json FROM artikel WHERE id = 'art-konduksi-ekg'",
+    );
+    const blok = JSON.parse(baris?.blok_json ?? '[]') as {
+      tipe: string;
+      sumber?: string;
+      assetId?: string;
+    }[];
+    const video = blok.find((b) => b.tipe === 'video');
+    expect(video?.sumber).toBe('bundel');
+    expect(video?.assetId).toBe('konduksi');
+    for (const b of blok) {
+      if (b.tipe === 'video' && b.sumber === 'bundel') {
+        expect(
+          (ID_ASET_VIDEO as readonly string[]).includes(b.assetId as string),
+        ).toBe(true);
       }
     }
     tutup();

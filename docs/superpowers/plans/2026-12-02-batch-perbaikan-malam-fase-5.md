@@ -161,6 +161,8 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 
 ### Task B7: Video baru — buatan Muse (inline) + YouTube pelengkap (DEC-70) (keluhan 17:51)
 
+**Update 2 Des 19:12 (DEC-72):** Q1 DITUTUP — topik dipilih Muse, 3 topik: (1) jalur konduksi, (2) baca strip EKG dasar, (3) raba nadi + tanda bahaya; fallback 1 dulu (konduksi) bila 3 tidak feasible. YouTube (Q2) MASIH terbuka — dikerjakan sesudah daftar disetujui. Proyek Remotion di `~/workspace/kardiologiku-video/` (DI LUAR repo app: tsconfig app meng-include `**/*.ts` sehingga proyek video di dalam repo ikut ter-typecheck; MP4 hasil render disalin ke `assets/edukasi/video/`). Browser render: `/opt/meta-chromium/chrome` (sudah ada di VM, tanpa unduh). ffmpeg tersedia.
+
 **Files:**
 - Create: `assets/edukasi/video/` (3 file video)
 - Modify: `src/ui/belajar/PembacaArtikel.tsx` (BlokVideo: pemutar inline untuk `bundel`), `src/content/artikel/<3 artikel>.ts` (blok video `bundel` + tautan YouTube pelengkap), `src/content/strings.ts` (label `Video eksternal (YouTube)`), `docs/ATTRIBUTION.md` (bila memakai aset berlisensi)
@@ -170,13 +172,15 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 - Consumes: `expo-video` (DEC-68; instal via `npx expo install expo-video`); blok video skema sudah mendukung `sumber: 'youtube' | 'bundel'`
 - Produces: video buatan Muse bisa ditonton DI DALAM artikel (inline player, offline); video YouTube pelengkap tampil terpisah, jelas berlabel eksternal (thumbnail + durasi + tombol buka di YouTube)
 
-- [ ] **Step 1: Write the failing test** — reader: blok video `bundel` menampilkan pemutar (testID `video-pemutar-<assetId>`), bukan teks "segera hadir"; blok video `youtube` menampilkan kartu tautan berlabel `Video eksternal (YouTube)` (testID `video-eksternal-<id>`).
-- [ ] **Step 2: Run test to verify it fails** — FAIL (bundel masih "segera hadir"; youtube belum berlabel).
+- [x] **Step 1: Write the failing test** — reader: blok video `bundel` menampilkan pemutar (testID `video-pemutar-<assetId>`), bukan teks "segera hadir"; blok video `youtube` menampilkan kartu tautan berlabel `Video eksternal (YouTube)` (testID `video-eksternal-<id>`).
+- [x] **Step 2: Run test to verify it fails** — FAIL (bundel masih "segera hadir"; youtube belum berlabel).
 - [ ] **Step 3: Implement** — instal `expo-video`; `BlokVideo` untuk `bundel` memakai `VideoView` inline (loading spinner saat buffering + fallback teks bila aset gagal — jangan crash, B8); hasilkan 3 video via Remotion dari kode (DEC-69: synth EKG `src/sim` + token desain; rekam mockup web hanya bila Remotion tidak praktis; AI hanya untuk topik yang tidak bisa digambar) — usulan: konduksi listrik, membaca PQRST, cara menghitung nadi — MENUNGGU konfirmasi Alvin; simpan di `assets/edukasi/video/`, pasang ke 3 blok video artikel; kurasi daftar YouTube pelengkap (MENUNGGU pilihan Alvin — usulan: Khan Academy / Osmosis / Ninja Nerd) sebagai blok `youtube` berlabel eksternal (thumbnail + durasi bila ada + tombol buka di YouTube), terpisah dari video utama. Periksa ukuran tiap video (target ≤3 MB, 720p, 20–45 dtk) + total `dist` (video ≤10 MB).
 - [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: buka artikel bervideo ⇒ video utama bisa diputar di dalam artikel (offline, tanpa internet); video YouTube pelengkap terbuka di YouTube + jelas berlabel eksternal.
 - [ ] **Step 5: Commit** — `B7: video inline buatan Muse + YouTube pelengkap`.
 
 
+
+**Catatan 2 Des ~20:0x:** video 1/3 (konduksi) selesai + ter-commit (lihat PROGRESS); Step 3 sebagian (1/3 video, YouTube Q2 masih menunggu). Video 2 + 3 menyusul.
 ### Task B10: Visual di pilihan jawaban kuis (permintaan Alvin 2 Des 18:29)
 
 **Files:**

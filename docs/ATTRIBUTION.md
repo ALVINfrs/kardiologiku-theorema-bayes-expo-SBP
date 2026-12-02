@@ -39,4 +39,12 @@ Catatan logo hero: kandidat Blausen 0451 CC BY 3.0 (DEC-28) **tidak dipakai** �
 
 ## Ilustrasi belajar Fase 5 (T-510)
 
-Semua ilustrasi belajar (17 id Lampiran F.5: `il_konduksi`, `il_gelombang_pqrst`, `il_ekg_<irama>` × 12, `il_bpm_kategori`, `il_bayes_alur`, `il_nadi_cara`) digambar dari kode (React Native + Skia, mengikuti token DESIGN) — **0 gambar berlisensi dipakai** (`assets/edukasi/` kosong). Bila suatu saat ada gambar berlisensi yang ditambahkan, berkasnya wajib tercatat di tabel `gambar_aset` dan di bagian "Aset terpasang" di atas (judul, pencipta, URL sumber, lisensi + versi, tanggal akses), dan atribusi tampil di bawah gambar di aplikasi (PRD §14.3).
+Semua ilustrasi belajar (17 id Lampiran F.5: `il_konduksi`, `il_gelombang_pqrst`, `il_ekg_<irama>` × 12, `il_bpm_kategori`, `il_bayes_alur`, `il_nadi_cara`) digambar dari kode (React Native + Skia, mengikuti token DESIGN) — **0 gambar berlisensi dipakai**. `assets/edukasi/` berisi satu direktori `video/` (video buatan Muse, lihat bawah). Bila suatu saat ada gambar berlisensi yang ditambahkan, berkasnya wajib tercatat di tabel `gambar_aset` dan di bagian "Aset terpasang" di atas (judul, pencipta, URL sumber, lisensi + versi, tanggal akses), dan atribusi tampil di bawah gambar di aplikasi (PRD §14.3).
+
+## Video edukasi Fase 5 (B7, DEC-69/DEC-72)
+
+Video dibuat Muse dengan Remotion dari kode (sumber: `~/workspace/kardiologiku-video/`): strip EKG dari `sintesisEkg` app sendiri + token warna DESIGN — **buatan sendiri, tanpa konten pihak ketiga, tanpa atribusi luar**. Daftar:
+
+| Video | Berkas | Durasi | Ukuran | Tanggal |
+| ----- | ------ | ------ | ------ | ------- |
+| Jalur konduksi jantung | `assets/edukasi/video/konduksi.mp4` | 0:30 | 1,6 MB | 2026-12-02 |

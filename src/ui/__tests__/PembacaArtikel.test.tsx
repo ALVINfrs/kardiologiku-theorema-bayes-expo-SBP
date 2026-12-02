@@ -24,6 +24,16 @@ jest.mock('expo-router', () => ({
   Redirect: () => null,
 }));
 
+jest.mock('expo-video', () => ({
+  VideoView: () => null,
+  useVideoPlayer: () => ({ status: 'readyToPlay' }),
+}));
+
+jest.mock('expo', () => ({
+  ...(jest.requireActual('expo') as Record<string, unknown>),
+  useEvent: () => ({ status: 'readyToPlay' }),
+}));
+
 jest.mock('expo-secure-store', () => ({
   __esModule: true,
   getItemAsync: jest.fn(async () => null),
@@ -196,6 +206,24 @@ describe('PembacaArtikel (T-509)', () => {
       pathname: '/kuis',
       params: { topik: 'fibrilasi_atrium' },
     });
+  });
+
+  it('blok video bundel ⇒ pemutar inline tampil', async () => {
+    pasangRepoProgres();
+    const artikelVideo = {
+      ...ARTIKEL_PALSU,
+      blokJson: JSON.stringify([
+        {
+          tipe: 'video',
+          sumber: 'bundel',
+          assetId: 'konduksi',
+          judul: 'Jalur konduksi jantung',
+          durasi: '0:30',
+        },
+      ]),
+    };
+    await render(<PembacaArtikel artikel={artikelVideo} pengguna={penggunaU1()} />);
+    expect(screen.getByTestId('video-pemutar-konduksi')).toBeTruthy();
   });
 
   it('blok gambar dengan ilustrasiId ⇒ ilustrasi kode tampil', async () => {

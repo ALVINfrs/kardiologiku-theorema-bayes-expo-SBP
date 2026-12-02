@@ -249,7 +249,8 @@ const TOPIK: { id: string; urutan: number; nama: string; hipotesis: string[] }[]
 const KUNCI_VERSI_TOPIK = 'topik_seed_versi';
 const VERSI_TOPIK = '1';
 const KUNCI_VERSI_BELAJAR = 'belajar_seed_versi';
-const VERSI_BELAJAR = '1';
+// DEC-66: naik ke '2' saat blok video konduksi ditambahkan (2 Des 2026).
+const VERSI_BELAJAR = '2';
 
 /** Isi teks (isi_md) dari blok artikel — untuk kolom lama artikel. */
 function isiMdDariBlok(blok: BlokArtikel[]): string {

@@ -24,9 +24,10 @@ import {
   EDUKASI_SUMBER_JUDUL,
   EDUKASI_TANDA_SELESAI,
   EDUKASI_TUTUP,
-  EDUKASI_VIDEO_BUNDEL_SEGERA,
+  EDUKASI_VIDEO_GAGAL,
   EDUKASI_VIDEO_BUTUH_INTERNET,
   EDUKASI_VIDEO_OFFLINE,
+  MUAT_VIDEO,
   EDUKASI_VIDEO_TONTON,
   GAMIFIKASI_LENCANA_BARU,
   XP_TAMBAH,
@@ -50,6 +51,10 @@ import { ILUSTRASI, Ilustrasi } from './ilustrasi';
 import { ilustrasiPertama } from './ilustrasiPertama';
 import { RUANG_TAB_BAWAH } from '../theme';
 import { BatasGalat } from '../components/BatasGalat';
+import { Muatan } from '../components/Muatan';
+import { useEvent } from 'expo';
+import { useVideoPlayer, VideoView } from 'expo-video';
+import { asetVideo } from './videoAset';
 
 const GAYA_CALLOUT: Record<string, string> = {
   info: EDUKASI_CALLOUT_INFO,
@@ -95,6 +100,45 @@ function ParagrafIstilah({
   );
 }
 
+// Pemutar inline video bundel (B7, DEC-68/DEC-72): expo-video VideoView +
+// nativeControls; spinner saat memuat, teks galat bila gagal / assetId
+// tidak dikenal. Dibungkus BatasGalat oleh BlokVideo.
+function PemutarVideoBundel({ assetId }: { assetId: string }) {
+  const sumber = asetVideo(assetId);
+  const player = useVideoPlayer(sumber);
+  const { status } = useEvent(player, 'statusChange', {
+    status: player.status,
+  });
+  if (sumber === null) {
+    return (
+      <Text className="mt-2 font-sans text-[15px] leading-[22px] text-ink-muted">
+        {EDUKASI_VIDEO_GAGAL}
+      </Text>
+    );
+  }
+  return (
+    <View
+      testID={`video-pemutar-${assetId}`}
+      className="mt-3 overflow-hidden rounded-card bg-paper"
+    >
+      <VideoView
+        player={player}
+        style={{ width: '100%', aspectRatio: 16 / 9 }}
+        nativeControls
+        contentFit="contain"
+      />
+      {status === 'loading' || status === 'idle' ? (
+        <Muatan label={MUAT_VIDEO} />
+      ) : null}
+      {status === 'error' ? (
+        <Text className="mt-2 font-sans text-[15px] leading-[22px] text-ink-muted">
+          {EDUKASI_VIDEO_GAGAL}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 function BlokVideo({ blok, offline }: { blok: Extract<BlokArtikel, { tipe: 'video' }>; offline: boolean }) {
   return (
     <Card>
@@ -121,9 +165,9 @@ function BlokVideo({ blok, offline }: { blok: Extract<BlokArtikel, { tipe: 'vide
           />
         </View>
       ) : (
-        <Text className="mt-2 font-sans text-[15px] leading-[22px] text-ink-muted">
-          {EDUKASI_VIDEO_BUNDEL_SEGERA}
-        </Text>
+        <BatasGalat>
+          <PemutarVideoBundel assetId={blok.assetId ?? ''} />
+        </BatasGalat>
       )}
     </Card>
   );

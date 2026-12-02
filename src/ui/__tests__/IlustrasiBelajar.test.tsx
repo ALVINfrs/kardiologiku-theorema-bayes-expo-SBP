@@ -52,7 +52,9 @@ describe('ilustrasi belajar (T-510)', () => {
     for (const b of berkas) {
       expect(attribution).toContain(b);
     }
-    // Keadaan saat ini: 0 gambar berlisensi (semua ilustrasi dari kode).
-    expect(berkas).toHaveLength(0);
+    // Keadaan saat ini: 0 gambar berlisensi (semua ilustrasi dari kode);
+    // satu-satunya isi adalah direktori video/ (video buatan Muse, tanpa
+    // konten pihak ketiga — tercatat di ATTRIBUTION.md).
+    expect(berkas).toEqual(['video']);
   });
 });
