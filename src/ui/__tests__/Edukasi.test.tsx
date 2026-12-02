@@ -198,8 +198,9 @@ describe('Edukasi (T-502)', () => {
     } as never);
     await render(<LayarEdukasi />);
     fireEvent.press(screen.getByLabelText('segmen-artikel'));
+    // Judul muncul 2× (judul baris + caption thumbnail IlEkg, B6).
     await waitFor(() =>
-      expect(screen.getByText(ARTIKEL[0].judul)).toBeTruthy(),
+      expect(screen.getAllByText(ARTIKEL[0].judul).length).toBeGreaterThan(0),
     );
     expect(screen.queryByText(EDUKASI_ARTIKEL_KOSONG)).toBeNull();
   });
@@ -218,6 +219,46 @@ describe('Edukasi (T-502)', () => {
     await waitFor(() =>
       expect(screen.getByText(EDUKASI_ARTIKEL_KOSONG)).toBeTruthy(),
     );
+  });
+
+  it('Baris artikel menampilkan thumbnail + fallback il_konduksi (B6)', async () => {
+    pasangRepoPalsu();
+    await render(<LayarEdukasi />);
+    fireEvent.press(screen.getByLabelText('segmen-artikel'));
+    await waitFor(() =>
+      expect(screen.getByTestId('artikel-gambar-a1')).toBeTruthy(),
+    );
+    // a1 + a2 tanpa blok gambar ⇒ fallback il_konduksi (2×).
+    expect(screen.getAllByTestId('ilustrasi-il_konduksi')).toHaveLength(2);
+  });
+
+  it('Artikel modul: thumbnail dari gambar pertama (B6)', async () => {
+    jest
+      .spyOn(layananBelajar, 'buatArtikelRepository')
+      .mockResolvedValue({ daftar: async () => [] } as never);
+    jest
+      .spyOn(layananBelajar, 'buatTopikRepository')
+      .mockResolvedValue({ daftar: async () => TOPIK_PALSU } as never);
+    jest
+      .spyOn(layananBelajar, 'buatGamifikasiRepository')
+      .mockResolvedValue({ muat: async () => GAMIFIKASI_PALSU } as never);
+    jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
+      daftar: async () => [],
+      muat: async () => null,
+      simpan: jest.fn(),
+    } as never);
+    await render(<LayarEdukasi />);
+    fireEvent.press(screen.getByLabelText('segmen-artikel'));
+    const gambarPertama = ARTIKEL[0].blok.find((b) => b.tipe === 'gambar');
+    if (!gambarPertama) throw new Error('ARTIKEL[0] tanpa gambar');
+    await waitFor(() =>
+      expect(
+        screen.getByTestId(`artikel-gambar-${ARTIKEL[0].id}`),
+      ).toBeTruthy(),
+    );
+    expect(
+      screen.getByTestId(`ilustrasi-${gambarPertama.ilustrasiId}`),
+    ).toBeTruthy();
   });
 
   it('artikel/topik masih null ⇒ Muatan (B4)', async () => {

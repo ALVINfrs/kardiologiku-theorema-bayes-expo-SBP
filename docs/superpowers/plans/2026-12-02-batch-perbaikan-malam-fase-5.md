@@ -153,11 +153,11 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 - Consumes: `uraiBlok` (`src/content/artikelSchema.ts`), registry ilustrasi (`src/ui/belajar/ilustrasi/index.tsx`), tipe `Artikel.blokJson` (sudah ada di repository)
 - Produces: tiap baris artikel menampilkan thumbnail ilustrasi pertamanya
 
-- [ ] **Step 1: Write the failing test** — Edukasi: tiap baris artikel menampilkan thumbnail (testID `artikel-gambar-<id>`) dari ilustrasi pertama blok gambarnya; artikel tanpa gambar ⇒ thumbnail baku (il_konduksi).
-- [ ] **Step 2: Run test to verify it fails** — FAIL (baris masih teks saja).
-- [ ] **Step 3: Implement** — di hub, untuk tiap artikel: `uraiBlok(a.blokJson)` → blok `gambar` pertama → `ilustrasiId` → `<Ilustrasi id />` dalam kotak tetap (mis. 64×64) di samping judul + ringkasan; tanpa gambar ⇒ `il_konduksi`.
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: daftar artikel menampilkan thumbnail per kartu.
-- [ ] **Step 5: Commit** — `B6: thumbnail daftar artikel`.
+- [x] **Step 1: Write the failing test** — Edukasi: tiap baris artikel menampilkan thumbnail (testID `artikel-gambar-<id>`) dari ilustrasi pertama blok gambarnya; artikel tanpa gambar ⇒ thumbnail baku (il_konduksi).
+- [x] **Step 2: Run test to verify it fails** — FAIL (baris masih teks saja).
+- [x] **Step 3: Implement** — di hub, untuk tiap artikel: `uraiBlok(a.blokJson)` → blok `gambar` pertama → `ilustrasiId` → `<Ilustrasi id />` dalam kotak tetap (mis. 64×64) di samping judul + ringkasan; tanpa gambar ⇒ `il_konduksi`.
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: daftar artikel menampilkan thumbnail per kartu.
+- [x] **Step 5: Commit** — `B6: thumbnail daftar artikel`.
 
 ### Task B7: Video baru — buatan Muse (inline) + YouTube kurasi (keluhan 17:51)
 

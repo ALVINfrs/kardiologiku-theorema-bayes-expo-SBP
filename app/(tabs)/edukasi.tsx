@@ -30,6 +30,8 @@ import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
 import { BatasGalat } from '../../src/ui/components/BatasGalat';
 import { Muatan } from '../../src/ui/components/Muatan';
 import { ARTIKEL } from '../../src/content/artikel';
+import { uraiBlok } from '../../src/content/artikelSchema';
+import { ILUSTRASI, Ilustrasi } from '../../src/ui/belajar/ilustrasi';
 import { artikelSeedKeArtikel } from '../../src/data/seed';
 
 type Segmen = 'belajar' | 'artikel' | 'kuis' | 'referensi';
@@ -40,6 +42,27 @@ const SEGMEN: { id: Segmen; label: string }[] = [
   { id: 'kuis', label: EDUKASI_SEGMENT_KUIS },
   { id: 'referensi', label: EDUKASI_SEGMENT_REFERENSI },
 ];
+
+/** Id ilustrasi gambar pertama artikel; tanpa gambar / id tak dikenal /
+ * blokJson rusak ⇒ 'il_konduksi'. (B6) */
+function ilustrasiPertama(blokJson: string | null): string {
+  try {
+    const mentah = JSON.parse(blokJson ?? '[]') as unknown;
+    if (Array.isArray(mentah)) {
+      for (const m of mentah) {
+        const blok = uraiBlok(m);
+        if (blok && blok.tipe === 'gambar') {
+          // ilustrasiId opsional di skema (T-509) — tanpa id ⇒ lanjut cari.
+          const id = blok.ilustrasiId;
+          if (id && ILUSTRASI[id]) return id;
+        }
+      }
+    }
+  } catch {
+    // blokJson rusak ⇒ fallback
+  }
+  return 'il_konduksi';
+}
 
 export default function Layar() {
   const pengguna = useSesi((s) => s.pengguna);
@@ -148,14 +171,24 @@ export default function Layar() {
                     onPress={() => router.push(`/edukasi/artikel/${a.id}`)}
                   >
                     <Card>
-                      <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
-                        {a.judul}
-                      </Text>
-                      {a.ringkasan ? (
-                        <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
-                          {a.ringkasan}
-                        </Text>
-                      ) : null}
+                      <View className="flex-row gap-3">
+                        <View
+                          testID={`artikel-gambar-${a.id}`}
+                          className="h-16 w-16 overflow-hidden rounded-card bg-paper"
+                        >
+                          <Ilustrasi id={ilustrasiPertama(a.blokJson)} />
+                        </View>
+                        <View className="flex-1">
+                          <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
+                            {a.judul}
+                          </Text>
+                          {a.ringkasan ? (
+                            <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
+                              {a.ringkasan}
+                            </Text>
+                          ) : null}
+                        </View>
+                      </View>
                     </Card>
                   </Pressable>
                 ))}
