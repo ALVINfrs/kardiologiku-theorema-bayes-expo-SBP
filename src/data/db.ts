@@ -37,20 +37,37 @@ export function buatExecutor(db: SQLiteDatabase): SqlExecutor {
 }
 
 let dbTunggal: SQLiteDatabase | null = null;
+// B13: janji init in-flight — pemanggil bersamaan berbagi satu init,
+// bukan masing-masing membuka koneksi + menjalankan migrasi/seed sendiri.
+let janjiDb: Promise<SQLiteDatabase> | null = null;
 
 /** Buka (sekali) DB aplikasi. Dynamic import agar tes Node tidak memuat modul native. */
 export async function dapatkanDb(
   nama = 'kardiologiku.db',
 ): Promise<SQLiteDatabase> {
   if (dbTunggal) return dbTunggal;
-  const SQLite = await import('expo-sqlite');
-  const db = await SQLite.openDatabaseAsync(nama);
-  // Pragma koneksi di luar transaksi (panduan expo-sqlite SDK 58).
-  await db.execAsync('PRAGMA foreign_keys = ON;');
-  // Skema + seed WAJIB jalan sebelum ada query apa pun — tanpa ini DB segar
-  // tidak punya tabel `users` dan gerbang sesi crash (perbaikan T-201).
-  const { inisialisasiDb } = await import('./init');
-  await inisialisasiDb(buatExecutor(db));
-  dbTunggal = db;
-  return db;
+  if (janjiDb) return janjiDb;
+  janjiDb = (async () => {
+    const mulai = Date.now();
+    const SQLite = await import('expo-sqlite');
+    const db = await SQLite.openDatabaseAsync(nama);
+    // Pragma koneksi di luar transaksi (panduan expo-sqlite SDK 58).
+    await db.execAsync('PRAGMA foreign_keys = ON;');
+    // Skema + seed WAJIB jalan sebelum ada query apa pun — tanpa ini DB segar
+    // tidak punya tabel `users` dan gerbang sesi crash (perbaikan T-201).
+    const { inisialisasiDb } = await import('./init');
+    await inisialisasiDb(buatExecutor(db));
+    dbTunggal = db;
+    // B13: waktu init terukur — macetnya seed terlihat di log Metro.
+    console.log('[db] dapatkanDb', `${Date.now() - mulai}ms`);
+    return db;
+  })();
+  try {
+    return await janjiDb;
+  } catch (e) {
+    // Init gagal ⇒ janji dibuang supaya percobaan berikut boleh mencoba lagi
+    // (janji yang menolak tidak boleh di-cache selamanya).
+    janjiDb = null;
+    throw e;
+  }
 }

@@ -23,6 +23,41 @@ export interface ArtikelBaru {
 
 export type Artikel = ArtikelBaru;
 
+type BarisArtikel = {
+  id: string;
+  kategori: string;
+  judul: string;
+  ringkasan: string | null;
+  isi_md: string;
+  hipotesis_id: string | null;
+  sumber_id: string | null;
+  divalidasi: number;
+  bawaan: number;
+  topik_id: string | null;
+  blok_json: string | null;
+  menit_baca: number | null;
+  status: string;
+};
+
+/** Pemetaan baris → Artikel (dipakai detail() dan daftar(), B13). */
+function barisKeArtikel(baris: BarisArtikel): Artikel {
+  return {
+    id: baris.id,
+    kategori: baris.kategori,
+    judul: baris.judul,
+    ringkasan: baris.ringkasan,
+    isiMd: baris.isi_md,
+    hipotesisId: baris.hipotesis_id,
+    sumberId: baris.sumber_id,
+    divalidasi: baris.divalidasi,
+    bawaan: baris.bawaan,
+    topikId: baris.topik_id,
+    blokJson: baris.blok_json,
+    menitBaca: baris.menit_baca,
+    status: baris.status as 'draf' | 'siap',
+  };
+}
+
 export interface SoalBaru {
   id: string;
   topikId: string;
@@ -40,6 +75,41 @@ export interface SoalBaru {
 }
 
 export type Soal = SoalBaru;
+
+type BarisSoal = {
+  id: string;
+  topik_id: string;
+  tipe: string;
+  tingkat: number;
+  pertanyaan: string;
+  ilustrasi_id: string | null;
+  opsi_json: string | null;
+  kunci_json: string;
+  toleransi: number | null;
+  penjelasan: string;
+  sumber_id: string;
+  status: string;
+  bawaan: number;
+};
+
+/** Pemetaan baris → Soal (dipakai detail() dan daftar(), B13). */
+function barisKeSoal(baris: BarisSoal): Soal {
+  return {
+    id: baris.id,
+    topikId: baris.topik_id,
+    tipe: baris.tipe as SoalBaru['tipe'],
+    tingkat: baris.tingkat as 1 | 2 | 3,
+    pertanyaan: baris.pertanyaan,
+    ilustrasiId: baris.ilustrasi_id,
+    opsiJson: baris.opsi_json,
+    kunciJson: baris.kunci_json,
+    toleransi: baris.toleransi,
+    penjelasan: baris.penjelasan,
+    sumberId: baris.sumber_id,
+    status: baris.status,
+    bawaan: baris.bawaan,
+  };
+}
 
 export interface Mastery {
   userId: string;
@@ -115,55 +185,24 @@ export class ArtikelRepository {
   }
 
   async detail(id: string): Promise<Artikel | null> {
-    const baris = await this.ex.getFirstAsync<{
-      id: string;
-      kategori: string;
-      judul: string;
-      ringkasan: string | null;
-      isi_md: string;
-      hipotesis_id: string | null;
-      sumber_id: string | null;
-      divalidasi: number;
-      bawaan: number;
-      topik_id: string | null;
-      blok_json: string | null;
-      menit_baca: number | null;
-      status: string;
-    }>(
+    const baris = await this.ex.getFirstAsync<BarisArtikel>(
       'SELECT id, kategori, judul, ringkasan, isi_md, hipotesis_id, sumber_id, divalidasi, bawaan, topik_id, blok_json, menit_baca, status FROM artikel WHERE id = ?',
       [id],
     );
     if (!baris) return null;
-    return {
-      id: baris.id,
-      kategori: baris.kategori,
-      judul: baris.judul,
-      ringkasan: baris.ringkasan,
-      isiMd: baris.isi_md,
-      hipotesisId: baris.hipotesis_id,
-      sumberId: baris.sumber_id,
-      divalidasi: baris.divalidasi,
-      bawaan: baris.bawaan,
-      topikId: baris.topik_id,
-      blokJson: baris.blok_json,
-      menitBaca: baris.menit_baca,
-      status: baris.status as 'draf' | 'siap',
-    };
+    return barisKeArtikel(baris);
   }
 
   async daftar(topikId?: string): Promise<Artikel[]> {
-    const baris = await this.ex.getAllAsync<{ id: string }>(
+    // B13: satu query (dulu N+1: 1 SELECT id + N× detail() = 17 panggilan
+    // untuk 16 artikel; di HP lambat layar diam di tahap muat).
+    const baris = await this.ex.getAllAsync<BarisArtikel>(
       topikId
-        ? 'SELECT id FROM artikel WHERE topik_id = ? ORDER BY judul'
-        : 'SELECT id FROM artikel ORDER BY judul',
+        ? 'SELECT id, kategori, judul, ringkasan, isi_md, hipotesis_id, sumber_id, divalidasi, bawaan, topik_id, blok_json, menit_baca, status FROM artikel WHERE topik_id = ? ORDER BY judul'
+        : 'SELECT id, kategori, judul, ringkasan, isi_md, hipotesis_id, sumber_id, divalidasi, bawaan, topik_id, blok_json, menit_baca, status FROM artikel ORDER BY judul',
       topikId ? [topikId] : [],
     );
-    const hasil: Artikel[] = [];
-    for (const b of baris) {
-      const a = await this.detail(b.id);
-      if (a) hasil.push(a);
-    }
-    return hasil;
+    return baris.map(barisKeArtikel);
   }
 
   /** Ubah status + divalidasi (T-506). Mengembalikan jumlah baris. */
@@ -197,55 +236,24 @@ export class SoalRepository {
   }
 
   async detail(id: string): Promise<Soal | null> {
-    const baris = await this.ex.getFirstAsync<{
-      id: string;
-      topik_id: string;
-      tipe: string;
-      tingkat: number;
-      pertanyaan: string;
-      ilustrasi_id: string | null;
-      opsi_json: string | null;
-      kunci_json: string;
-      toleransi: number | null;
-      penjelasan: string;
-      sumber_id: string;
-      status: string;
-      bawaan: number;
-    }>(
+    const baris = await this.ex.getFirstAsync<BarisSoal>(
       'SELECT id, topik_id, tipe, tingkat, pertanyaan, ilustrasi_id, opsi_json, kunci_json, toleransi, penjelasan, sumber_id, status, bawaan FROM soal WHERE id = ?',
       [id],
     );
     if (!baris) return null;
-    return {
-      id: baris.id,
-      topikId: baris.topik_id,
-      tipe: baris.tipe as SoalBaru['tipe'],
-      tingkat: baris.tingkat as 1 | 2 | 3,
-      pertanyaan: baris.pertanyaan,
-      ilustrasiId: baris.ilustrasi_id,
-      opsiJson: baris.opsi_json,
-      kunciJson: baris.kunci_json,
-      toleransi: baris.toleransi,
-      penjelasan: baris.penjelasan,
-      sumberId: baris.sumber_id,
-      status: baris.status,
-      bawaan: baris.bawaan,
-    };
+    return barisKeSoal(baris);
   }
 
   async daftar(topikId?: string): Promise<Soal[]> {
-    const baris = await this.ex.getAllAsync<{ id: string }>(
+    // B13: satu query (dulu N+1: 1 SELECT id + N× detail() = 71 panggilan
+    // untuk 70 soal; di HP lambat layar kuis diam di 'Memuat… 25%').
+    const baris = await this.ex.getAllAsync<BarisSoal>(
       topikId
-        ? 'SELECT id FROM soal WHERE topik_id = ? ORDER BY id'
-        : 'SELECT id FROM soal ORDER BY id',
+        ? 'SELECT id, topik_id, tipe, tingkat, pertanyaan, ilustrasi_id, opsi_json, kunci_json, toleransi, penjelasan, sumber_id, status, bawaan FROM soal WHERE topik_id = ? ORDER BY id'
+        : 'SELECT id, topik_id, tipe, tingkat, pertanyaan, ilustrasi_id, opsi_json, kunci_json, toleransi, penjelasan, sumber_id, status, bawaan FROM soal ORDER BY id',
       topikId ? [topikId] : [],
     );
-    const hasil: Soal[] = [];
-    for (const b of baris) {
-      const s = await this.detail(b.id);
-      if (s) hasil.push(s);
-    }
-    return hasil;
+    return baris.map(barisKeSoal);
   }
 
   /** Ubah status (T-506). Mengembalikan jumlah baris. */

@@ -40,6 +40,12 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(async () => undefined),
 }));
 
+// B13: batas muat dipersingkat supaya tes gantung tidak menunggu 5 detik.
+jest.mock('../../lib/batasWaktu', () => ({
+  ...(jest.requireActual('../../lib/batasWaktu') as Record<string, unknown>),
+  BATAS_MUAT_MS: 50,
+}));
+
 function penggunaU1() {
   return {
     id: 'u1',
@@ -321,5 +327,37 @@ describe('Edukasi (T-502)', () => {
     expect(screen.getByText(EDUKASI_BERITA_LIHAT)).toBeTruthy();
     fireEvent.press(screen.getByText(EDUKASI_BERITA_LIHAT));
     await waitFor(() => expect(mockDorong).toHaveBeenCalledWith('/edukasi/berita'));
+  });
+});
+
+describe('B13: artikel DB lambat/gagal → fallback modul ARTIKEL', () => {
+  it('repo artikel menolak → hub tetap menampilkan artikel dari modul', async () => {
+    pasangRepoPalsu();
+    jest.spyOn(layananBelajar, 'buatArtikelRepository').mockResolvedValue({
+      daftar: async () => {
+        throw new Error('database is locked');
+      },
+    } as never);
+    const spyPeringat = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    await render(<LayarEdukasi />);
+    fireEvent.press(screen.getByLabelText('segmen-artikel'));
+    await waitFor(() =>
+      expect(screen.getByTestId('artikel-art-konduksi-ekg')).toBeTruthy(),
+    );
+    expect(spyPeringat).toHaveBeenCalled();
+    spyPeringat.mockRestore();
+  });
+
+  it('repo artikel menggantung → hub tetap menampilkan artikel sesudah batas waktu', async () => {
+    pasangRepoPalsu();
+    jest.spyOn(layananBelajar, 'buatArtikelRepository').mockResolvedValue({
+      daftar: () => new Promise<never>(() => {}),
+    } as never);
+    await render(<LayarEdukasi />);
+    fireEvent.press(screen.getByLabelText('segmen-artikel'));
+    await waitFor(
+      () => expect(screen.getByTestId('artikel-art-konduksi-ekg')).toBeTruthy(),
+      { timeout: 8000 },
+    );
   });
 });

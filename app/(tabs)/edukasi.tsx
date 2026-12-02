@@ -33,6 +33,7 @@ import { ARTIKEL } from '../../src/content/artikel';
 import { Ilustrasi } from '../../src/ui/belajar/ilustrasi';
 import { ilustrasiPertama } from '../../src/ui/belajar/ilustrasiPertama';
 import { artikelSeedKeArtikel } from '../../src/data/seed';
+import { BATAS_MUAT_MS, denganBatasWaktu } from '../../src/lib/batasWaktu';
 
 type Segmen = 'belajar' | 'artikel' | 'kuis' | 'referensi';
 
@@ -58,11 +59,36 @@ export default function Layar() {
   useEffect(() => {
     let terpasang = true;
     (async () => {
-      const repoArtikel = await layananBelajar.buatArtikelRepository();
-      const repoTopik = await layananBelajar.buatTopikRepository();
-      const daftarTopik = await repoTopik.daftar();
+      // B13: muat DB dibatasi 5 detik + try/catch — hub tidak pernah beku.
+      let daftarTopik: Topik[] = [];
+      try {
+        const repoTopik = await layananBelajar.buatTopikRepository();
+        daftarTopik = await denganBatasWaktu(
+          repoTopik.daftar(),
+          BATAS_MUAT_MS,
+        );
+      } catch {
+        console.warn('[db-lambat] topik DB lambat/gagal — lanjut tanpa topik');
+      }
       if (terpasang) setTahap(33);
-      const daftarArtikel = await repoArtikel.daftar();
+      const mulaiArtikel = Date.now();
+      let daftarArtikel: Artikel[] = [];
+      try {
+        daftarArtikel = await denganBatasWaktu(
+          layananBelajar.buatArtikelRepository().then((repo) => repo.daftar()),
+          BATAS_MUAT_MS,
+        );
+      } catch {
+        console.warn(
+          '[db-lambat] daftar artikel DB lambat/gagal — fallback ke modul ARTIKEL',
+        );
+        daftarArtikel = ARTIKEL.map(artikelSeedKeArtikel);
+      }
+      console.log(
+        '[edukasi] artikel',
+        daftarArtikel.length,
+        `${Date.now() - mulaiArtikel}ms`,
+      );
       if (terpasang) setTahap(66);
       if (terpasang) {
         if (daftarArtikel.length === 0) {

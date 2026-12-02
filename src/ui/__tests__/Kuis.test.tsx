@@ -47,6 +47,12 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(async () => undefined),
 }));
 
+// B13: batas muat dipersingkat supaya tes gantung tidak menunggu 5 detik.
+jest.mock('../../lib/batasWaktu', () => ({
+  ...(jest.requireActual('../../lib/batasWaktu') as Record<string, unknown>),
+  BATAS_MUAT_MS: 50,
+}));
+
 function penggunaU1() {
   return {
     id: 'u1',
@@ -475,5 +481,34 @@ describe('B10: visual di pilihan jawaban kuis', () => {
     for (let i = 0; i < 4; i++) {
       expect(screen.queryByTestId(`opsi-gambar-${i}`)).toBeNull();
     }
+  });
+});
+
+describe('B13: bank DB lambat/gagal → fallback modul SOAL', () => {
+  it('repo soal menolak → kuis tetap jalan dari modul SOAL', async () => {
+    pasangRepoPalsu();
+    jest.spyOn(layananBelajar, 'buatSoalRepository').mockResolvedValue({
+      daftar: async () => {
+        throw new Error('database is locked');
+      },
+    } as never);
+    const spyPeringat = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    await render(<LayarKuisMode />);
+    await waitFor(() => expect(screen.getByText(KUIS_CEK)).toBeTruthy());
+    expect(screen.queryByTestId('muatan')).toBeNull();
+    expect(spyPeringat).toHaveBeenCalled();
+    spyPeringat.mockRestore();
+  });
+
+  it('repo soal menggantung → kuis tetap jalan sesudah batas waktu', async () => {
+    pasangRepoPalsu();
+    jest.spyOn(layananBelajar, 'buatSoalRepository').mockResolvedValue({
+      daftar: () => new Promise<never>(() => {}),
+    } as never);
+    await render(<LayarKuisMode />);
+    await waitFor(() => expect(screen.getByText(KUIS_CEK)).toBeTruthy(), {
+      timeout: 8000,
+    });
+    expect(screen.queryByTestId('muatan')).toBeNull();
   });
 });

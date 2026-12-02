@@ -257,3 +257,46 @@ describe('repository gamifikasi (T-514)', () => {
     tutup();
   });
 });
+
+describe('daftar() satu query (B13)', () => {
+  function penghitung(ex: SqlExecutor) {
+    let getAll = 0;
+    let getFirst = 0;
+    const bungkus: SqlExecutor = {
+      execAsync: (sql) => ex.execAsync(sql),
+      runAsync: (sql, params) => ex.runAsync(sql, params),
+      getAllAsync: async <T>(sql: string, params?: (string | number | null)[]) => {
+        getAll += 1;
+        return ex.getAllAsync<T>(sql, params);
+      },
+      getFirstAsync: async <T>(sql: string, params?: (string | number | null)[]) => {
+        getFirst += 1;
+        return ex.getFirstAsync<T>(sql, params);
+      },
+      withTransactionAsync: (fn) => ex.withTransactionAsync(fn),
+    };
+    return { bungkus, hitung: () => ({ getAll, getFirst }) };
+  }
+
+  it('SoalRepository.daftar: 70 soal dalam 1 getAllAsync, tanpa getFirstAsync', async () => {
+    const { executor, tutup } = buatDbMemori();
+    const { inisialisasiDb } = await import('../init');
+    await inisialisasiDb(executor);
+    const { bungkus, hitung } = penghitung(executor);
+    const semua = await new SoalRepository(bungkus).daftar();
+    expect(semua).toHaveLength(70);
+    expect(hitung()).toEqual({ getAll: 1, getFirst: 0 });
+    tutup();
+  });
+
+  it('ArtikelRepository.daftar: 16 artikel dalam 1 getAllAsync, tanpa getFirstAsync', async () => {
+    const { executor, tutup } = buatDbMemori();
+    const { inisialisasiDb } = await import('../init');
+    await inisialisasiDb(executor);
+    const { bungkus, hitung } = penghitung(executor);
+    const semua = await new ArtikelRepository(bungkus).daftar();
+    expect(semua).toHaveLength(16);
+    expect(hitung()).toEqual({ getAll: 1, getFirst: 0 });
+    tutup();
+  });
+});

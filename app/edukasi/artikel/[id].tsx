@@ -12,6 +12,7 @@ import { EmptyState } from '../../../src/ui/components/EmptyState';
 import { Muatan } from '../../../src/ui/components/Muatan';
 import { ARTIKEL } from '../../../src/content/artikel';
 import { artikelSeedKeArtikel } from '../../../src/data/seed';
+import { BATAS_MUAT_MS, denganBatasWaktu } from '../../../src/lib/batasWaktu';
 
 function dariModul(id: string): Artikel | null {
   const seed = ARTIKEL.find((a) => a.id === id);
@@ -31,9 +32,21 @@ export default function Layar() {
     if (!id) return;
     let terpasang = true;
     (async () => {
-      const repo = await layananBelajar.buatArtikelRepository();
+      // B13: detail() dibatasi 5 detik + try/catch — pembaca tidak beku.
       if (terpasang) setTahap(25);
-      const baris = await repo.detail(id);
+      let baris: Artikel | null = null;
+      try {
+        baris = await denganBatasWaktu(
+          layananBelajar
+            .buatArtikelRepository()
+            .then((repo) => repo.detail(id)),
+          BATAS_MUAT_MS,
+        );
+      } catch {
+        console.warn(
+          '[db-lambat] detail artikel DB lambat/gagal — fallback ke modul',
+        );
+      }
       if (terpasang) setTahap(50);
       // B1: seed belum jalan (DB kosong) — baca dari modul kode.
       if (terpasang) setArtikel(baris ?? dariModul(id));

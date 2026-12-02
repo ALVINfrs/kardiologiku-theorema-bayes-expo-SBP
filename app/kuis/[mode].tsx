@@ -10,6 +10,7 @@ import * as Haptics from 'expo-haptics';
 import { KB } from '../../src/knowledge/seed';
 import { IRAMA } from '../../src/sim/rhythms';
 import { SOAL } from '../../src/content/soal';
+import { BATAS_MUAT_MS, denganBatasWaktu } from '../../src/lib/batasWaktu';
 import {
   KUIS_BACA_ARTIKEL,
   KUIS_CEK,
@@ -211,13 +212,21 @@ export default function LayarKuisMode() {
   useEffect(() => {
     let terpasang = true;
     void (async () => {
-      const repoTopik = await layananBelajar.buatTopikRepository();
-      const [daftarTopik, petaHip] = await Promise.all([
-        repoTopik.daftar(),
-        repoTopik.petaHipotesis(),
-      ]);
+      // B13: muat DB dibatasi 5 detik + try/catch — layar tidak pernah beku
+      // di satu persen bila DB lambat/gagal; fallback ke modul kode.
+      let daftarTopik: { id: string; nama: string }[] = [];
+      let petaHip: Record<string, string[]> = {};
+      try {
+        const repoTopik = await layananBelajar.buatTopikRepository();
+        [daftarTopik, petaHip] = await denganBatasWaktu(
+          Promise.all([repoTopik.daftar(), repoTopik.petaHipotesis()]),
+          BATAS_MUAT_MS,
+        );
+      } catch {
+        console.warn('[db-lambat] topik DB lambat/gagal — lanjut tanpa peta');
+      }
       if (terpasang) setTahap(25);
-      let bankMuatan: Soal[];
+      let bankMuatan: Soal[] = SOAL;
       let masteryMuatan: MasteryRingkas[] = [];
       let laluMuatan: { soalId: string; dijawabPada: string }[] = [];
       let repoM: MasteryRepository | null = null;
@@ -227,7 +236,25 @@ export default function LayarKuisMode() {
       let repoL: LencanaRepository | null = null;
       let repoP: ProgresBacaRepository | null = null;
       if (pengguna) {
-        bankMuatan = await (await layananBelajar.buatSoalRepository()).daftar();
+        const mulaiBank = Date.now();
+        try {
+          bankMuatan = await denganBatasWaktu(
+            layananBelajar
+              .buatSoalRepository()
+              .then((repo) => repo.daftar()),
+            BATAS_MUAT_MS,
+          );
+        } catch {
+          console.warn(
+            '[db-lambat] bank soal DB lambat/gagal — fallback ke modul SOAL',
+          );
+          bankMuatan = SOAL;
+        }
+        console.log(
+          '[kuis] bank',
+          bankMuatan.length,
+          `${Date.now() - mulaiBank}ms`,
+        );
         if (bankMuatan.length === 0) {
           // B1: seed belum jalan (DB kosong) — kuis tetap jalan dari modul kode.
           console.warn(
@@ -236,20 +263,34 @@ export default function LayarKuisMode() {
           bankMuatan = SOAL;
         }
         if (terpasang) setTahap(50);
-        repoM = await layananBelajar.buatMasteryRepository();
-        repoJ = await layananBelajar.buatKuisJawabanRepository();
-        repoG = await layananBelajar.buatGamifikasiRepository();
-        repoS = await layananBelajar.buatKuisSkorRepository();
-        repoL = await layananBelajar.buatLencanaRepository();
-        repoP = await layananBelajar.buatProgresBacaRepository();
-        masteryMuatan = (await repoM.daftar(pengguna.id)).map((m) => ({
-          topikId: m.topikId,
-          pL: m.pl,
-        }));
-        laluMuatan = (await repoJ.daftar(pengguna.id)).map((j) => ({
-          soalId: j.soalId,
-          dijawabPada: j.dibuatPada,
-        }));
+        try {
+          repoM = await layananBelajar.buatMasteryRepository();
+          repoJ = await layananBelajar.buatKuisJawabanRepository();
+          repoG = await layananBelajar.buatGamifikasiRepository();
+          repoS = await layananBelajar.buatKuisSkorRepository();
+          repoL = await layananBelajar.buatLencanaRepository();
+          repoP = await layananBelajar.buatProgresBacaRepository();
+          masteryMuatan = (await repoM.daftar(pengguna.id)).map((m) => ({
+            topikId: m.topikId,
+            pL: m.pl,
+          }));
+          laluMuatan = (await repoJ.daftar(pengguna.id)).map((j) => ({
+            soalId: j.soalId,
+            dijawabPada: j.dibuatPada,
+          }));
+        } catch {
+          console.warn(
+            '[db-lambat] mastery/jawaban DB lambat/gagal — lanjut tanpa riwayat kuis',
+          );
+          repoM = null;
+          repoJ = null;
+          repoG = null;
+          repoS = null;
+          repoL = null;
+          repoP = null;
+          masteryMuatan = [];
+          laluMuatan = [];
+        }
         if (terpasang) setTahap(75);
       } else {
         bankMuatan = SOAL;

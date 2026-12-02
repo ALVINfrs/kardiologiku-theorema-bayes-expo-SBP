@@ -268,3 +268,23 @@ Semua 17 `ilustrasiId` yang dipakai artikel terverifikasi ada di registry
 (`case 'gambar'` → `<Ilustrasi id />` bila id ada); Alvin belum
 pernah melihatnya karena artikel crash duluan (redbox slider) + scroll
 mentok. Tidak ada perbaikan kode untuk 3c — buktinya di HP sesudah B2 + B3.
+
+---
+
+## B13 — Kuis + artikel stuck di "Memuat… 25%" (laporan 2 Des 19:16 WIB; standar ≤5 dtk)
+
+### Penyebab (terverifikasi dari kode, 2 Des ~20:2x WIB — systematic-debugging Fase 1–2)
+1. **N+1 di `daftar()` (pemicu utama).** `SoalRepository.daftar()` = 1 SELECT id + 70× `detail(id)` berurutan = **71 panggilan native**; `ArtikelRepository.daftar()` = 1 + 16 = **17 panggilan**. Pola benar sudah ada di file yang sama: `TopikRepository.daftar()` / `petaHipotesis()` (satu `getAllAsync` + map di JS). Alur kuis: topik+peta → 25% → bank (71 panggilan, langkah terpanjang) → 50% — persen diam di 25% selama bank dimuat. Di HP lambat = "stuck 25%, lemot banget" (bukan gantung selamanya — lambat + persen beku).
+2. **`dapatkanDb()` tanpa memo janji in-flight (risiko laten).** `dbTunggal` baru diisi SESUDAH `inisialisasiDb` selesai; pemanggil bersamaan masing-masing buka koneksi + jalankan init penuh (migrasi + 4 seed) pada file yang sama — lock / double-seed. Bukan pemicu terbukti (Gerbang satu-satunya pemanggil saat startup) — tetap diperbaiki.
+3. **Efek muat kuis/hub/pembaca tanpa try/catch + timeout.** Satu lemparan/gantungan ⇒ Muatan beku selamanya. Fallback B1 hanya jalan bila `daftar()` mengembalikan array kosong, bukan bila menggantung/melempar. Pembaca artikel (`app/edukasi/artikel/[id].tsx`) punya celah yang sama (detail() tanpa batas waktu).
+
+### Perbaikan
+1. `SoalRepository.daftar()` + `ArtikelRepository.daftar()` → **satu query** (SELECT semua kolom + map di JS, pemetaan sama dengan `detail()`).
+2. `dapatkanDb()` memo janji in-flight (`janjiDb`) — pemanggil bersamaan berbagi satu init.
+3. Helper baru `src/lib/batasWaktu.ts`: `denganBatasWaktu(janji, ms)` + konstanta `BATAS_MUAT_MS = 5000`. Efek kuis/hub/pembaca: muat DB dibungkus batas waktu + try/catch; bila timeout/gagal → fallback modul (SOAL/ARTIKEL/`dariModul`) + `console.warn('[db-lambat] …')`; tahap tetap maju (persen tidak beku).
+4. Log waktu: `[db] dapatkanDb …ms` (di `dapatkanDb`), `[seed] <nama> …ms` per seed (di `init.ts`), `[kuis] bank …ms` + `[edukasi] artikel …ms` (di efek) — supaya macetnya terukur di HP.
+
+### DoD
+- tsc/lint/cek:kelas 0; vitest + jest hijau; expo export OK (dist berisi 3 mp4).
+- Tes baru: `daftar()` tepat 1 `getAllAsync` + 0 `getFirstAsync` (soal 70, artikel 16); `denganBatasWaktu` (cepat→nilai, gantung→tolak, tolak→diteruskan); `dapatkanDb` bersamaan → 1× `openDatabaseAsync` + 1× `inisialisasiDb`; layar kuis/hub dengan repo yang menolak/gantung → tampil dari modul, tahap maju.
+- **Lingkup tambahan (perintah blanket 20:20 WIB):** loading ≤5 dtk di SEMUA tempat + login ≤5 dtk — login diselidiki terpisah sesudah B13 (derivasi PBKDF2 100k, DEC-46/DEC-50).
