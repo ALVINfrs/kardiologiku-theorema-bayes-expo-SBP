@@ -20,6 +20,8 @@ import type { BasisPengetahuan, Keparahan, StatusData } from '../engine/types';
 import { can, type Peran } from '../lib/rbac';
 import {
   PAKAR_ALASAN_WAJIB,
+  PAKAR_IMPOR_JSON_TIDAK_VALID,
+  PAKAR_IMPOR_STRUKTUR,
   PAKAR_P_TIDAK_VALID,
   PAKAR_SOAL_TIDAK_VALID,
   PAKAR_STATUS_TIDAK_VALID,
@@ -30,6 +32,7 @@ import {
   PAKAR_TIDAK_DITEMUKAN,
 } from '../content/strings';
 import { keHex } from './kataSandi';
+import { parseBasisPengetahuan } from '../knowledge/validate';
 
 export type { EntriLog };
 
@@ -547,4 +550,167 @@ export async function tambahSoal(
     await repoKb.naikkanVersi(`Pakar: soal baru ${id}`);
   });
   return id;
+}
+
+// --- Ekspor/impor KB JSON (T-507) ------------------------------------------
+// Skema = seed (BasisPengetahuan; validasi zod + konsistensi via
+// parseBasisPengetahuan). Impor mengganti NILAI saja: struktur (ID
+// hipotesis/variabel + nilai kategori + tipe variabel) harus sama dengan
+// DB (DEC-07: tambah/hapus butuh persetujuan) — kalau tidak, ditolak.
+// Versi file diabaikan untuk penomoran: impor selalu menaikkan patch dari
+// versi DB saat ini (seperti edit pakar lain di T-506). Baris hasil impor
+// ditandai diubah_pakar (seed ulang tidak menimpanya). Status per-hipotesis
+// dan sumber_id likelihood tidak ada di skema seed — tidak ikut berkas.
+
+export async function eksporKb(deps: DepsKb = {}): Promise<string> {
+  const kb = await muatKb(deps);
+  return JSON.stringify(kb, null, 2);
+}
+
+export type HasilImpor = { ok: true; versi: string } | { ok: false; galat: string };
+
+/** Impor mengembalikan hasil (tidak melempar untuk data tak valid — plan). */
+export async function imporKb(
+  peran: Peran,
+  json: string,
+  alasan: string,
+  userId: string,
+  deps: DepsKb = {},
+): Promise<HasilImpor> {
+  if (!can(peran, 'ubahKb')) return { ok: false, galat: PAKAR_TIDAK_BOLEH_KB };
+  const alasanBersih = alasan.trim();
+  if (alasanBersih === '') return { ok: false, galat: PAKAR_ALASAN_WAJIB };
+  let data: unknown;
+  try {
+    data = JSON.parse(json);
+  } catch {
+    return { ok: false, galat: PAKAR_IMPOR_JSON_TIDAK_VALID };
+  }
+  let kb: BasisPengetahuan;
+  try {
+    kb = parseBasisPengetahuan(data);
+  } catch (e) {
+    return { ok: false, galat: e instanceof Error ? e.message : String(e) };
+  }
+  const { ex, repoKb } = await konteks(deps);
+  const lama = await repoKb.muat();
+  const galatStruktur = periksaStrukturSama(lama, kb);
+  if (galatStruktur) return { ok: false, galat: galatStruktur };
+  try {
+    const versiBaru = await ex.withTransactionAsync(async () => {
+      const versi = await repoKb.naikkanVersi(kb.catatan);
+      // Sumber dari peta acuan (seperti seed: hanya teks sitasi → 'lainnya').
+      for (const [id, sitasi] of Object.entries(kb.acuan)) {
+        await ex.runAsync(
+          `INSERT INTO sumber (id, jenis, judul) VALUES (?, 'lainnya', ?)
+           ON CONFLICT(id) DO UPDATE SET judul = excluded.judul`,
+          [id, sitasi],
+        );
+      }
+      for (const h of kb.hipotesis) {
+        const berubah = await repoKb.ubahHipotesis(h.id, {
+          prior: h.prior,
+          nama: h.nama,
+          ringkas: h.ringkas,
+          deskripsi: h.deskripsi,
+          saran: h.saran,
+          keparahan: h.keparahan,
+        });
+        if (berubah !== 1) throw new Error(PAKAR_TIDAK_DITEMUKAN);
+        await repoKb.gantiAcuan(h.id, h.acuan);
+      }
+      for (const v of kb.variabel) {
+        const berubah = await repoKb.ubahVariabel(v.id, {
+          pertanyaan: v.pertanyaan,
+          bantuan: v.bantuan ?? null,
+        });
+        if (berubah !== 1) throw new Error(PAKAR_TIDAK_DITEMUKAN);
+        if (v.tipe === 'biner') {
+          for (const [i, pYa] of v.pYa.entries()) {
+            const hipId = kb.hipotesis[i].id;
+            await tulisLikelihood(repoKb, hipId, v.id, 'ya', pYa);
+            await tulisLikelihood(repoKb, hipId, v.id, 'tidak', 1 - pYa);
+          }
+        } else {
+          for (const n of v.nilai) {
+            await ex.runAsync(
+              'UPDATE nilai_variabel SET label = ? WHERE variabel_id = ? AND nilai_id = ?',
+              [n.label, v.id, n.id],
+            );
+          }
+          for (const [i, baris] of v.p.entries()) {
+            const hipId = kb.hipotesis[i].id;
+            for (const [j, p] of baris.entries()) {
+              await tulisLikelihood(repoKb, hipId, v.id, v.nilai[j].id, p);
+            }
+          }
+        }
+      }
+      await repoKb.catatLog({
+        userId,
+        waktu: sekarang(),
+        entitas: 'kb',
+        entitasRef: 'impor',
+        nilaiLama: JSON.stringify({ versi: lama.versi }),
+        nilaiBaru: JSON.stringify({ versi }),
+        alasan: alasanBersih,
+      });
+      return versi;
+    });
+    return { ok: true, versi: versiBaru };
+  } catch (e) {
+    return { ok: false, galat: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+async function tulisLikelihood(
+  repoKb: KbRepository,
+  hipotesisId: string,
+  variabelId: string,
+  nilaiId: string,
+  p: number,
+): Promise<void> {
+  const berubah = await repoKb.ubahLikelihood(hipotesisId, variabelId, nilaiId, {
+    p,
+  });
+  if (berubah !== 1) throw new Error(PAKAR_TIDAK_DITEMUKAN);
+}
+
+/** Struktur impor harus sama dengan DB; kembalikan pesan galat atau null. */
+function periksaStrukturSama(
+  lama: BasisPengetahuan,
+  baru: BasisPengetahuan,
+): string | null {
+  const sama = (a: string[], b: string[]): boolean =>
+    JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+  if (!sama(lama.hipotesis.map((h) => h.id), baru.hipotesis.map((h) => h.id))) {
+    return PAKAR_IMPOR_STRUKTUR;
+  }
+  if (!sama(lama.variabel.map((v) => v.id), baru.variabel.map((v) => v.id))) {
+    return PAKAR_IMPOR_STRUKTUR;
+  }
+  for (const vBaru of baru.variabel) {
+    const vLama = lama.variabel.find((v) => v.id === vBaru.id);
+    if (!vLama || vLama.tipe !== vBaru.tipe) return PAKAR_IMPOR_STRUKTUR;
+    if (vBaru.tipe === 'kategori' && vLama.tipe === 'kategori') {
+      if (!sama(vLama.nilai.map((n) => n.id), vBaru.nilai.map((n) => n.id))) {
+        return PAKAR_IMPOR_STRUKTUR;
+      }
+    }
+  }
+  return null;
+}
+
+/** Tulis JSON ekspor ke berkas + buka lembar bagikan (pola ekspor PDF). */
+export async function bagikanKb(json: string, versi: string): Promise<void> {
+  // Impor dinamis: expo-file-system/sharing tidak boleh dimuat di Node.
+  const { File, Paths } = await import('expo-file-system');
+  const Sharing = await import('expo-sharing');
+  const nama = `kardiologiku-kb-${versi}.json`;
+  const berkas = new File(Paths.document, nama);
+  await berkas.write(json);
+  await Sharing.shareAsync(berkas.uri, {
+    mimeType: 'application/json',
+    dialogTitle: nama,
+  });
 }

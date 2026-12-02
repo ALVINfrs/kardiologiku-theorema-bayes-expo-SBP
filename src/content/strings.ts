@@ -481,6 +481,18 @@ export const PAKAR_SIMPAN = 'Simpan perubahan';
 export const PAKAR_BERHASIL = 'Perubahan tersimpan. Versi KB naik.';
 export const PAKAR_TAMBAH_SOAL = 'Tambah soal';
 export const PAKAR_SOAL_BARU_JUDUL = 'Soal baru';
+export const PAKAR_EKSPOR = 'Ekspor KB (JSON)';
+export const PAKAR_IMPOR = 'Impor KB';
+export const PAKAR_IMPOR_JUDUL = 'Impor basis pengetahuan?';
+export const PAKAR_IMPOR_KONFIRMASI = 'Ya, impor';
+export const PAKAR_IMPOR_ISI =
+  'Impor akan mengganti seluruh basis pengetahuan dengan isi JSON ini. Perubahan dicatat di log dan versi KB naik.';
+export const PAKAR_IMPOR_TEMPEL = 'Tempel JSON basis pengetahuan di sini';
+export const PAKAR_IMPOR_BERHASIL = 'Basis pengetahuan berhasil diimpor.';
+export const PAKAR_EKSPOR_BERHASIL = 'Berkas KB siap dibagikan.';
+export const PAKAR_IMPOR_STRUKTUR =
+  'Struktur basis pengetahuan tidak boleh berubah saat impor (ID hipotesis/variabel dan nilai tidak boleh ditambah atau dihapus).';
+export const PAKAR_IMPOR_JSON_TIDAK_VALID = 'Berkas bukan JSON yang valid.';
 
 export const PROFIL_KELOLA_PENGGUNA = 'Kelola Pengguna';
 

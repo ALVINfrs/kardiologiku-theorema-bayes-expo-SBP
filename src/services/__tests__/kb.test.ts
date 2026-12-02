@@ -18,8 +18,12 @@ import {
   PAKAR_TIDAK_BOLEH_KONTEN,
   PAKAR_TIDAK_DITEMUKAN,
 } from '../../content/strings';
+import { parseBasisPengetahuan } from '../../knowledge/validate';
 import {
   daftarLog,
+  eksporKb,
+  imporKb,
+  muatKb,
   tambahSoal,
   ubahHipotesis,
   ubahStatusArtikel,
@@ -302,5 +306,114 @@ describe('KbService — status artikel/soal + tambah soal (T-506)', () => {
     await expect(
       tambahSoal('pakar', { ...dasar, pertanyaan: '  ' }, 'x', 'u1', { ex }),
     ).rejects.toThrow();
+  });
+});
+
+describe('KbService — ekspor/impor KB JSON (T-507)', () => {
+  let ex: SqlExecutor;
+  beforeEach(async () => {
+    ex = await dbSiap();
+  });
+
+  async function priorDariDb(id: string): Promise<number> {
+    const baris = await ex.getFirstAsync<{ prior: number }>(
+      'SELECT prior FROM hipotesis WHERE id = ?',
+      [id],
+    );
+    return baris?.prior ?? -1;
+  }
+
+  it('ekspor menghasilkan JSON sesuai skema seed', async () => {
+    const json = await eksporKb({ ex });
+    const kb = parseBasisPengetahuan(JSON.parse(json));
+    expect(kb.hipotesis).toHaveLength(12);
+    expect(kb.variabel).toHaveLength(24);
+    expect(kb.hipotesis[0].prior).toBeCloseTo(0.3);
+    expect(kb.versi).toBe('0.1.0');
+  });
+
+  it('ekspor → impor menghasilkan KB identik (versi naik 1)', async () => {
+    const json = await eksporKb({ ex });
+    const diekspor = parseBasisPengetahuan(JSON.parse(json));
+    await ubahHipotesis('pakar', 'normal', { prior: 0.35 }, 'Ubah dulu', 'u1', { ex });
+    expect(await priorDariDb('normal')).toBeCloseTo(0.35);
+    const hasil = await imporKb('pakar', json, 'Kembalikan dari ekspor', 'u1', { ex });
+    expect(hasil.ok).toBe(true);
+    expect(await priorDariDb('normal')).toBeCloseTo(0.3);
+    expect(await versiKb({ ex })).toBe('0.1.2');
+    const sesudah = await muatKb({ ex });
+    expect({ ...sesudah, versi: diekspor.versi }).toEqual(diekspor);
+    const log = await daftarLog({ ex });
+    expect(log[0].entitas).toBe('kb');
+  });
+
+  it('impor dengan prior diubah (jumlah tetap 1) ⇒ prior baru tersimpan', async () => {
+    const json = await eksporKb({ ex });
+    const data = JSON.parse(json) as { hipotesis: { id: string; prior: number }[] };
+    for (const h of data.hipotesis) {
+      if (h.id === 'normal') h.prior = 0.25;
+      if (h.id === 'svt') h.prior = 0.14;
+    }
+    const hasil = await imporKb('pakar', JSON.stringify(data), 'Koreksi prior', 'u1', {
+      ex,
+    });
+    expect(hasil.ok).toBe(true);
+    expect(await priorDariDb('normal')).toBeCloseTo(0.25);
+    expect(await priorDariDb('svt')).toBeCloseTo(0.14);
+  });
+
+  it('data rusak ditolak dengan pesan jelas; DB tidak berubah', async () => {
+    const rusak: [string, string][] = [
+      ['bukan json', 'JSON'],
+      ['{"versi":"0.1.0"}', 'tidak valid'],
+      [JSON.stringify({ ...(JSON.parse(await eksporKb({ ex })) as object), hipotesis: [] }), 'Jumlah prior'],
+    ];
+    for (const [json, kata] of rusak) {
+      const hasil = await imporKb('pakar', json, 'x', 'u1', { ex });
+      expect(hasil.ok).toBe(false);
+      if (!hasil.ok) expect(hasil.galat).toContain(kata);
+    }
+    const data = JSON.parse(await eksporKb({ ex })) as {
+      hipotesis: { id: string; prior: number }[];
+    };
+    for (const h of data.hipotesis) {
+      if (h.id === 'normal') h.prior = 0.5;
+    }
+    const hasil = await imporKb('pakar', JSON.stringify(data), 'x', 'u1', { ex });
+    expect(hasil.ok).toBe(false);
+    if (!hasil.ok) expect(hasil.galat).toContain('Jumlah prior');
+    expect(await priorDariDb('normal')).toBeCloseTo(0.3);
+    expect(await versiKb({ ex })).toBe('0.1.0');
+  });
+
+  it('ubah ID hipotesis atau variabel saat impor ditolak', async () => {
+    // Ganti ID (bukan hapus): parse lolos (jumlah prior tetap 1, panjang
+    // baris tetap 12) — yang menolak harus pemeriksaan struktur.
+    const data = JSON.parse(await eksporKb({ ex })) as {
+      hipotesis: { id: string; prior: number }[];
+      variabel: { id: string }[];
+    };
+    data.hipotesis[data.hipotesis.length - 1].id = 'blok_av_baru';
+    const hasil = await imporKb('pakar', JSON.stringify(data), 'x', 'u1', { ex });
+    expect(hasil.ok).toBe(false);
+    if (!hasil.ok) expect(hasil.galat).toContain('tidak boleh');
+    const data2 = JSON.parse(await eksporKb({ ex })) as {
+      hipotesis: { id: string; prior: number }[];
+      variabel: { id: string }[];
+    };
+    data2.variabel[0].id = 'bpm_baru';
+    const hasil2 = await imporKb('pakar', JSON.stringify(data2), 'x', 'u1', { ex });
+    expect(hasil2.ok).toBe(false);
+    if (!hasil2.ok) expect(hasil2.galat).toContain('tidak boleh');
+    expect(await priorDariDb('normal')).toBeCloseTo(0.3);
+  });
+
+  it('impor sebagai user atau tanpa alasan ditolak', async () => {
+    const json = await eksporKb({ ex });
+    const sebagaiUser = await imporKb('user', json, 'x', 'u2', { ex });
+    expect(sebagaiUser.ok).toBe(false);
+    const tanpaAlasan = await imporKb('pakar', json, '   ', 'u1', { ex });
+    expect(tanpaAlasan.ok).toBe(false);
+    expect(await versiKb({ ex })).toBe('0.1.0');
   });
 });

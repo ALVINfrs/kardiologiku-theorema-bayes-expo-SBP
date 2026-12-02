@@ -559,14 +559,14 @@ Dipakai kembali tanpa diubah: `src/sim/ekgSynth.ts`,
 - Produces: `eksporKb(): string` (JSON), `imporKb(json, userId):
   {ok} | {galat}` — impor menaikkan versi KB
 
-- [ ] **Step 1: Write the failing test** — ekspor→impor
+- [x] **Step 1: Write the failing test** — ekspor→impor
   menghasilkan KB identik; data rusak ditolak dengan pesan jelas;
   impor tanpa konfirmasi tidak berjalan (UI meminta konfirmasi dulu).
-- [ ] **Step 2: Run test to verify it fails** — FAIL (fungsi belum ada).
-- [ ] **Step 3: Implement** — skema = seed; validasi zod; konfirmasi
+- [x] **Step 2: Run test to verify it fails** — FAIL (fungsi belum ada).
+- [x] **Step 3: Implement** — skema = seed; validasi zod; konfirmasi
   di UI sebelum impor; impor menaikkan versi.
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau.
-- [ ] **Step 5: Commit** — `T-507: ekspor/impor KB JSON`.
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau.
+- [x] **Step 5: Commit** — `T-507: ekspor/impor KB JSON`.
 
 ---
 

@@ -7,8 +7,13 @@ import { RequireRole } from '../../src/ui/components/RequireRole';
 import { SectionTitle } from '../../src/ui/components/SectionTitle';
 import { Card } from '../../src/ui/components/Card';
 import { Button } from '../../src/ui/components/Button';
+import { Dialog } from '../../src/ui/components/Dialog';
+import { useSesi } from '../../src/store/sesi';
 import {
+  bagikanKb,
   daftarLog,
+  eksporKb,
+  imporKb,
   muatKb,
   versiKb,
   type EntriLog,
@@ -20,8 +25,17 @@ import {
 import type { BasisPengetahuan } from '../../src/engine/types';
 import type { Artikel, Soal } from '../../src/data/repositories/belajar';
 import {
+  PAKAR_ALASAN_LABEL,
   PAKAR_ARTIKEL,
+  PAKAR_EKSPOR,
+  PAKAR_EKSPOR_BERHASIL,
   PAKAR_HIPOTESIS,
+  PAKAR_IMPOR,
+  PAKAR_IMPOR_BERHASIL,
+  PAKAR_IMPOR_ISI,
+  PAKAR_IMPOR_JUDUL,
+  PAKAR_IMPOR_KONFIRMASI,
+  PAKAR_IMPOR_TEMPEL,
   PAKAR_JUDUL,
   PAKAR_RIWAYAT,
   PAKAR_SOAL,
@@ -61,12 +75,19 @@ export default function Layar() {
 
 function LayarDalam() {
   const { push } = useRouter();
+  const pengguna = useSesi((s) => s.pengguna);
   const [kb, setKb] = useState<BasisPengetahuan | null>(null);
   const [versi, setVersi] = useState('');
   const [artikel, setArtikel] = useState<Artikel[]>([]);
   const [soal, setSoal] = useState<Soal[]>([]);
   const [log, setLog] = useState<EntriLog[]>([]);
   const [cariSoal, setCariSoal] = useState('');
+  const [jsonImpor, setJsonImpor] = useState('');
+  const [alasanImpor, setAlasanImpor] = useState('');
+  const [tanyaImpor, setTanyaImpor] = useState(false);
+  const [galat, setGalat] = useState('');
+  const [berhasil, setBerhasil] = useState('');
+  const [muatUlang, setMuatUlang] = useState(0);
 
   useEffect(() => {
     void (async () => {
@@ -84,7 +105,35 @@ function LayarDalam() {
       setSoal(daftarSoal);
       setLog(logBaru.slice(0, 10));
     })();
-  }, []);
+  }, [muatUlang]);
+
+  const ekspor = async () => {
+    setGalat('');
+    setBerhasil('');
+    try {
+      const json = await eksporKb();
+      await bagikanKb(json, versi);
+      setBerhasil(PAKAR_EKSPOR_BERHASIL);
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const impor = async () => {
+    if (!pengguna) return;
+    setTanyaImpor(false);
+    setGalat('');
+    setBerhasil('');
+    const hasil = await imporKb(pengguna.role, jsonImpor, alasanImpor, pengguna.id);
+    if (!hasil.ok) {
+      setGalat(hasil.galat);
+      return;
+    }
+    setBerhasil(PAKAR_IMPOR_BERHASIL);
+    setJsonImpor('');
+    setAlasanImpor('');
+    setMuatUlang((n) => n + 1);
+  };
 
   const soalTersaring = soal.filter((s) =>
     s.pertanyaan.toLowerCase().includes(cariSoal.toLowerCase()),
@@ -155,6 +204,46 @@ function LayarDalam() {
             onPress={() => push(`/pakar/soal/${s.id}`)}
           />
         ))}
+      </View>
+
+      <View className="mt-6 gap-2">
+        <SectionTitle judul="Ekspor / Impor KB" />
+        <Button label={PAKAR_EKSPOR} onPress={() => void ekspor()} />
+        <TextInput
+          testID="pakar-impor-json"
+          value={jsonImpor}
+          onChangeText={setJsonImpor}
+          placeholder={PAKAR_IMPOR_TEMPEL}
+          multiline
+          className="rounded-card border-[1.5px] border-line bg-surface px-4 py-3 font-sans text-[15px] text-ink"
+        />
+        <TextInput
+          testID="pakar-impor-alasan"
+          value={alasanImpor}
+          onChangeText={setAlasanImpor}
+          placeholder={PAKAR_ALASAN_LABEL}
+          multiline
+          className="rounded-card border-[1.5px] border-line bg-surface px-4 py-3 font-sans text-[15px] text-ink"
+        />
+        <Button label={PAKAR_IMPOR} onPress={() => setTanyaImpor(true)} />
+        {galat !== '' && (
+          <Text testID="pakar-galat" className="font-sans text-[15px] text-warn">
+            {galat}
+          </Text>
+        )}
+        {berhasil !== '' && (
+          <Text testID="pakar-berhasil" className="font-sans text-[15px] text-ink">
+            {berhasil}
+          </Text>
+        )}
+        <Dialog
+          terlihat={tanyaImpor}
+          judul={PAKAR_IMPOR_JUDUL}
+          isi={PAKAR_IMPOR_ISI}
+          labelKonfirmasi={PAKAR_IMPOR_KONFIRMASI}
+          onBatal={() => setTanyaImpor(false)}
+          onKonfirmasi={() => void impor()}
+        />
       </View>
 
       <View className="mt-6 gap-2">

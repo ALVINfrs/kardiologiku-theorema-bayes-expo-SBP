@@ -8,11 +8,18 @@ import LayarVariabel from '../../../app/pakar/variabel/[id]';
 import LayarArtikel from '../../../app/pakar/artikel/[id]';
 import {
   PAKAR_BERHASIL,
+  PAKAR_EKSPOR,
+  PAKAR_EKSPOR_BERHASIL,
+  PAKAR_IMPOR,
+  PAKAR_IMPOR_BERHASIL,
+  PAKAR_IMPOR_JUDUL,
+  PAKAR_IMPOR_KONFIRMASI,
   PAKAR_SIMPAN,
 } from '../../content/strings';
 import { useSesi } from '../../store/sesi';
 import type { BasisPengetahuan } from '../../engine/types';
 import type { DetailHipotesis, DetailVariabel } from '../../data/repositories/kb';
+import type { HasilImpor } from '../../services/kb';
 
 const KB_PALSU: BasisPengetahuan = {
   versi: '0.1.0',
@@ -113,6 +120,11 @@ const mockUbahStatusArtikel = jest.fn(
 );
 const mockUbahStatusSoal = jest.fn(async (..._args: unknown[]): Promise<void> => undefined);
 const mockTambahSoal = jest.fn(async (..._args: unknown[]): Promise<string> => 'S-baru-1');
+const mockEksporKb = jest.fn(async (): Promise<string> => '{"versi":"0.1.0"}');
+const mockImporKb = jest.fn(
+  async (..._args: unknown[]): Promise<HasilImpor> => ({ ok: true, versi: '0.1.1' }),
+);
+const mockBagikanKb = jest.fn(async (..._args: unknown[]): Promise<void> => undefined);
 
 jest.mock('../../services/kb', () => ({
   muatKb: () => mockMuatKb(),
@@ -125,6 +137,9 @@ jest.mock('../../services/kb', () => ({
   ubahStatusArtikel: (...args: unknown[]) => mockUbahStatusArtikel(...args),
   ubahStatusSoal: (...args: unknown[]) => mockUbahStatusSoal(...args),
   tambahSoal: (...args: unknown[]) => mockTambahSoal(...args),
+  eksporKb: () => mockEksporKb(),
+  imporKb: (...args: unknown[]) => mockImporKb(...args),
+  bagikanKb: (...args: unknown[]) => mockBagikanKb(...args),
 }));
 
 const mockDaftarArtikel = jest.fn(async () => [
@@ -221,6 +236,10 @@ beforeEach(() => {
   mockUbahHipotesis.mockClear();
   mockUbahVariabel.mockClear();
   mockUbahStatusArtikel.mockClear();
+  mockEksporKb.mockClear();
+  mockImporKb.mockClear();
+  mockImporKb.mockImplementation(async () => ({ ok: true, versi: '0.1.1' }));
+  mockBagikanKb.mockClear();
 });
 
 describe('Hub Mode Pakar (T-506)', () => {
@@ -334,6 +353,79 @@ describe('Editor variabel (T-506)', () => {
   });
 });
 
+describe('Ekspor/impor KB (T-507)', () => {
+  // Catatan urutan: blok ini HARUS di atas 'Editor status artikel' —
+  // tes editor artikel meracuni render berikutnya di file yang sama
+  // (pola yang sama seperti urutan describe di Simulasi.test.tsx).
+  async function bukaHub() {
+    await render(<LayarPakar />);
+    await waitFor(() => expect(screen.getByText('Normal')).toBeTruthy());
+  }
+
+  async function isiImpor(json: string, alasan: string) {
+    fireEvent.changeText(screen.getByTestId('pakar-impor-json'), json);
+    await waitFor(() =>
+      expect(screen.getByTestId('pakar-impor-json')).toHaveDisplayValue(json),
+    );
+    fireEvent.changeText(screen.getByTestId('pakar-impor-alasan'), alasan);
+    await waitFor(() =>
+      expect(screen.getByTestId('pakar-impor-alasan')).toHaveDisplayValue(alasan),
+    );
+  }
+
+  it('ekspor ⇒ bagikan berkas JSON', async () => {
+    await bukaHub();
+    fireEvent.press(screen.getByText(PAKAR_EKSPOR));
+    await waitFor(() => expect(mockEksporKb).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(mockBagikanKb).toHaveBeenCalledWith('{"versi":"0.1.0"}', '0.1.0'),
+    );
+    await waitFor(() => expect(screen.getByText(PAKAR_EKSPOR_BERHASIL)).toBeTruthy());
+  });
+
+  it('impor minta konfirmasi dulu; batal ⇒ tidak berjalan', async () => {
+    await bukaHub();
+    await isiImpor('{"versi":"0.1.0"}', 'Koreksi');
+    fireEvent.press(screen.getByText(PAKAR_IMPOR));
+    await waitFor(() => expect(screen.getByText(PAKAR_IMPOR_JUDUL)).toBeTruthy());
+    fireEvent.press(screen.getByText('Batal'));
+    await waitFor(() => expect(screen.queryByText(PAKAR_IMPOR_JUDUL)).toBeNull());
+    expect(mockImporKb).not.toHaveBeenCalled();
+  });
+
+  it('impor dikonfirmasi ⇒ imporKb dipanggil + berhasil', async () => {
+    await bukaHub();
+    await isiImpor('{"versi":"0.1.0"}', 'Koreksi');
+    fireEvent.press(screen.getByText(PAKAR_IMPOR));
+    await waitFor(() => expect(screen.getByText(PAKAR_IMPOR_JUDUL)).toBeTruthy());
+    fireEvent.press(screen.getByText(PAKAR_IMPOR_KONFIRMASI));
+    await waitFor(() =>
+      expect(mockImporKb).toHaveBeenCalledWith(
+        'pakar',
+        '{"versi":"0.1.0"}',
+        'Koreksi',
+        'u1',
+      ),
+    );
+    await waitFor(() => expect(screen.getByText(PAKAR_IMPOR_BERHASIL)).toBeTruthy());
+  });
+
+  it('impor gagal ⇒ pesan galat tampil', async () => {
+    mockImporKb.mockImplementation(async () => ({
+      ok: false,
+      galat: 'Berkas bukan JSON yang valid.',
+    }));
+    await bukaHub();
+    await isiImpor('bukan json', 'Koreksi');
+    fireEvent.press(screen.getByText(PAKAR_IMPOR));
+    await waitFor(() => expect(screen.getByText(PAKAR_IMPOR_JUDUL)).toBeTruthy());
+    fireEvent.press(screen.getByText(PAKAR_IMPOR_KONFIRMASI));
+    await waitFor(() =>
+      expect(screen.getByText('Berkas bukan JSON yang valid.')).toBeTruthy(),
+    );
+  });
+});
+
 describe('Editor status artikel (T-506)', () => {
   it('pakar ubah status ke siap ⇒ ubahStatusArtikel dipanggil', async () => {
     mockParamsPalsu = { id: 'art-bayes' };
@@ -356,3 +448,4 @@ describe('Editor status artikel (T-506)', () => {
     );
   });
 });
+
