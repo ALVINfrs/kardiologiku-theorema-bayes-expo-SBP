@@ -2,9 +2,9 @@
 // kurasi artikel/soal. Tiap perubahan: alasan wajib, validasi
 // (0<p<1, jumlah baris = 1), log ke log_perubahan_kb, versi KB naik,
 // baris KB ditandai diubah_pakar (seed ulang tidak menimpanya).
-// Modul ini meng-import expo-crypto — dites di Vitest dengan mock
+// Modul ini memakai acak malas (B22) — dites di Vitest dengan mock
 // (rantai impornya merujuk __DEV__ — lihat pelajaran T-513).
-import * as Crypto from 'expo-crypto';
+import { acakByte } from '../lib/acak';
 import { buatExecutor, dapatkanDb, type SqlExecutor } from '../data/db';
 import {
   KbRepository,
@@ -529,7 +529,7 @@ export async function tambahSoal(
   const { ex, repoKb, repoSoal } = await konteks(deps);
   await pastikanAda(ex, 'topik', soal.topikId);
   await pastikanSumberAda(ex, soal.sumberId);
-  const id = keHex(Crypto.getRandomBytes(12));
+  const id = keHex(acakByte(12));
   const status = soal.status ?? 'draf';
   await ex.withTransactionAsync(async () => {
     await repoSoal.simpan({ ...soal, id, status, bawaan: 0 });

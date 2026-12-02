@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { GambarAman } from './GambarAman';
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -149,7 +149,7 @@ export function LogoHero({
       <Animated.View
         style={[gayaDenyut, gayaTampil, { width: lebar, height: tinggi }]}
       >
-        <Image
+        <GambarAman
           testID="logo-hero-gambar"
           source={require('../../../assets/logo/jantung-hero-transparan.png')}
           style={{ width: lebar, height: tinggi }}

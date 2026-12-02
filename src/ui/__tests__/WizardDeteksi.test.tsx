@@ -20,6 +20,7 @@ import { KB } from '../../knowledge/seed';
 import { DeteksiService } from '../../services/deteksi';
 import { useDeteksi } from '../../store/deteksi';
 import { WizardDeteksi } from '../components/WizardDeteksi';
+import * as modulNative from '../../lib/modulNative';
 
 const mockDorong = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockDorong }) }));
@@ -199,6 +200,12 @@ describe('WizardDeteksi (T-107)', () => {
 describe('WizardDeteksi visual (T-306)', () => {
   beforeEach(() => {
     mockDorong.mockClear();
+    jest.restoreAllMocks();
+    // B22: GambarAman memuat expo-image lewat muatModul (dynamic import
+    // tidak jalan di Jest); arahkan ke modul aslinya.
+    jest
+      .spyOn(modulNative, 'muatModul')
+      .mockResolvedValue(jest.requireActual('expo-image') as never);
     useDeteksi.setState({
       mode: 'awam',
       langkah: 0,
@@ -265,6 +272,12 @@ describe('WizardDeteksi visual (T-306)', () => {
 describe('WizardDeteksi visual (T-309)', () => {
   beforeEach(() => {
     mockDorong.mockClear();
+    jest.restoreAllMocks();
+    // B22: GambarAman memuat expo-image lewat muatModul (dynamic import
+    // tidak jalan di Jest); arahkan ke modul aslinya.
+    jest
+      .spyOn(modulNative, 'muatModul')
+      .mockResolvedValue(jest.requireActual('expo-image') as never);
     useDeteksi.setState({
       mode: 'awam',
       langkah: 0,

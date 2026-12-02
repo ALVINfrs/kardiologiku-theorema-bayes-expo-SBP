@@ -55,9 +55,9 @@ import { RUANG_TAB_BAWAH } from '../theme';
 import { BatasGalat } from '../components/BatasGalat';
 import { Muatan } from '../components/Muatan';
 import { idVideoYoutube, miniaturYoutube } from '../../lib/youtube';
-import { Image } from 'expo-image';
+import { muatModul } from '../../lib/modulNative';
 import { useEvent } from 'expo';
-import { useVideoPlayer, VideoView } from 'expo-video';
+import { GambarAman } from '../components/GambarAman';
 import { asetVideo } from './videoAset';
 import { asetGif } from '../../content/gif';
 
@@ -108,9 +108,47 @@ function ParagrafIstilah({
 // Pemutar inline video bundel (B7, DEC-68/DEC-72): expo-video VideoView +
 // nativeControls; spinner saat memuat, teks galat bila gagal / assetId
 // tidak dikenal. Dibungkus BatasGalat oleh BlokVideo.
+// B22: expo-video dimuat malas — bila modul native ExpoVideo hilang
+// di Expo Go HP, pemutar menampilkan teks galat (bukan redbox saat
+// startup seperti ExpoCrypto). Hook useVideoPlayer hanya boleh
+// dipanggil setelah modulnya ada ⇒ komponen dalam terpisah.
 function PemutarVideoBundel({ assetId }: { assetId: string }) {
+  const [pustaka, setPustaka] = useState<typeof import('expo-video') | null>(
+    null,
+  );
+  const [gagal, setGagal] = useState(false);
+  useEffect(() => {
+    let hidup = true;
+    (async () => {
+      const m = await muatModul('expo-video', () => import('expo-video'));
+      if (!hidup) return;
+      if (m) setPustaka(m);
+      else setGagal(true);
+    })();
+    return () => {
+      hidup = false;
+    };
+  }, []);
+  if (gagal) {
+    return (
+      <Text className="mt-2 font-sans text-[15px] leading-[22px] text-ink-muted">
+        {EDUKASI_VIDEO_GAGAL}
+      </Text>
+    );
+  }
+  if (!pustaka) return <Muatan label={MUAT_VIDEO} />;
+  return <PemutarVideoDalam pustaka={pustaka} assetId={assetId} />;
+}
+
+function PemutarVideoDalam({
+  pustaka,
+  assetId,
+}: {
+  pustaka: typeof import('expo-video');
+  assetId: string;
+}) {
   const sumber = asetVideo(assetId);
-  const player = useVideoPlayer(sumber);
+  const player = pustaka.useVideoPlayer(sumber);
   const { status } = useEvent(player, 'statusChange', {
     status: player.status,
   });
@@ -126,7 +164,7 @@ function PemutarVideoBundel({ assetId }: { assetId: string }) {
       testID={`video-pemutar-${assetId}`}
       className="mt-3 overflow-hidden rounded-card bg-paper"
     >
-      <VideoView
+      <pustaka.VideoView
         player={player}
         style={{ width: '100%', aspectRatio: 16 / 9 }}
         nativeControls
@@ -163,7 +201,7 @@ function VideoEksternal({ url }: { url: string }) {
         {EDUKASI_VIDEO_EKSTERNAL}
       </Text>
       {miniatur && !gagal ? (
-        <Image
+        <GambarAman
           source={{ uri: miniatur }}
           style={{ width: '100%', aspectRatio: 16 / 9 }}
           contentFit="cover"
@@ -232,7 +270,7 @@ function BlokGif({ blok }: { blok: Extract<BlokArtikel, { tipe: 'gif' }> }) {
       testID={`gif-${blok.asetId}`}
       className="mt-3 overflow-hidden rounded-card bg-paper"
     >
-      <Image
+      <GambarAman
         source={sumber}
         style={{ width: '100%', aspectRatio: 16 / 9 }}
         contentFit="contain"

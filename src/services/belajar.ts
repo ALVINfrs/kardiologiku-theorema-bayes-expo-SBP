@@ -1,7 +1,7 @@
 // Layanan belajar (T-502): factory repository untuk layar Edukasi.
 // Pola src/services/riwayat.ts: layar memanggil factory, bukan
 // dapatkanDb langsung.
-import * as Crypto from 'expo-crypto';
+import { acakByte } from '../lib/acak';
 import { buatExecutor, dapatkanDb } from '../data/db';
 import {
   ArtikelRepository,
@@ -65,7 +65,7 @@ export async function jawabSoal(args: {
     await repoM.simpan(pengguna.id, soal.topikId, plSesudah, jumlahJawab + 1);
     const repoJ = repoJawaban ?? (await buatKuisJawabanRepository());
     await repoJ.catat({
-      id: keHex(Crypto.getRandomBytes(12)),
+      id: keHex(acakByte(12)),
       userId: pengguna.id,
       soalId: soal.id,
       topikId: soal.topikId,
@@ -249,7 +249,7 @@ export async function simpanSkorSesi(args: {
 }): Promise<void> {
   const repo = args.repoSkor ?? (await buatKuisSkorRepository());
   await repo.simpan({
-    id: keHex(Crypto.getRandomBytes(12)),
+    id: keHex(acakByte(12)),
     userId: args.pengguna.id,
     benar: args.benar,
     jumlah: args.jumlah,

@@ -9,6 +9,7 @@ import * as Haptics from 'expo-haptics';
 import { DeteksiService } from '../../services/deteksi';
 import { useDeteksi } from '../../store/deteksi';
 import { usePengaturanGerak } from '../../store/pengaturan';
+import * as modulNative from '../../lib/modulNative';
 import {
   TAP_NADI_BELUM_CUKUP,
   TAP_NADI_CERITA_JUDUL,
@@ -35,6 +36,11 @@ describe('TapNadi (T-303)', () => {
   beforeEach(() => {
     mockDorong.mockClear();
     jest.restoreAllMocks();
+    // B22: GambarAman memuat expo-image lewat muatModul (dynamic import
+    // tidak jalan di Jest); arahkan ke modul aslinya.
+    jest
+      .spyOn(modulNative, 'muatModul')
+      .mockResolvedValue(jest.requireActual('expo-image') as never);
     kini = 1_000_000;
     jam = () => {
       const t = kini;
@@ -104,6 +110,11 @@ describe('TapNadi visual (T-308)', () => {
 
   beforeEach(() => {
     jest.restoreAllMocks();
+    // B22: GambarAman memuat expo-image lewat muatModul (dynamic import
+    // tidak jalan di Jest); arahkan ke modul aslinya.
+    jest
+      .spyOn(modulNative, 'muatModul')
+      .mockResolvedValue(jest.requireActual('expo-image') as never);
     kini = 1_000_000;
     jam = () => {
       const t = kini;

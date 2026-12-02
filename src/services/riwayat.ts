@@ -1,6 +1,6 @@
 // Layanan riwayat (T-205): simpan otomatis bila login (no-op bila tamu)
 // + factory repository untuk layar daftar/detail.
-import * as Crypto from 'expo-crypto';
+import { acakByte } from '../lib/acak';
 import { buatExecutor, dapatkanDb } from '../data/db';
 import {
   RiwayatRepositorySqlite,
@@ -32,8 +32,8 @@ export async function simpanRiwayatJikaLogin(
   const repo = await buatRiwayatRepository();
   const teratas = hasil.hasil.daftar[0];
   await repo.simpan({
-    // Sinkron (DEC-47): varian async expo-crypto berisiko menggantung.
-    id: keHex(Crypto.getRandomBytes(12)),
+    // B22: acak malas — expo-crypto hilang ⇒ fallback JS, bukan crash.
+    id: keHex(acakByte(12)),
     userId: pengguna.id,
     mode,
     bukti,

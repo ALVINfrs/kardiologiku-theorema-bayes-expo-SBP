@@ -1,7 +1,8 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, waitFor } from '@testing-library/react-native';
 import { LogoHero, LogoLockup, LogoMark, Splash } from '../components/Logo';
 import { usePengaturanGerak } from '../../store/pengaturan';
+import * as modulNative from '../../lib/modulNative';
 
 jest.mock('expo-image', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- require di dalam factory mock
@@ -12,6 +13,15 @@ jest.mock('expo-image', () => {
 });
 
 describe('Logo (DESIGN §17)', () => {
+  beforeEach(() => {
+    jest.restoreAllMocks();
+    // B22: GambarAman memuat expo-image lewat muatModul (dynamic import
+    // tidak jalan di Jest — ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG);
+    // arahkan ke modul yang di-mock file ini.
+    jest
+      .spyOn(modulNative, 'muatModul')
+      .mockResolvedValue(jest.requireMock('expo-image') as never);
+  });
   it('tanda vektor tampil di ukuran 24 dan 72', async () => {
     await render(
       <>
@@ -38,7 +48,10 @@ describe('Logo (DESIGN §17)', () => {
 
   it('logo hero tampil: satu gambar statis (jantung + EKG nyatu)', async () => {
     await render(<LogoHero />);
-    expect(screen.getByTestId('logo-hero-gambar')).toBeTruthy();
+    // B22: GambarAman memuat expo-image secara malas (async).
+    await waitFor(() =>
+      expect(screen.getByTestId('logo-hero-gambar')).toBeTruthy(),
+    );
     expect(screen.queryByTestId('jejak-ekg-skia')).toBeNull();
   });
 
@@ -53,6 +66,9 @@ describe('Logo (DESIGN §17)', () => {
     try {
       const onSelesai = jest.fn();
       await render(<Splash onSelesai={onSelesai} />);
+      // B22: GambarAman memuat expo-image secara malas — dengan fake
+      // timer, flush antrean microtask dulu (tanpa memajukan 600 ms).
+      await jest.advanceTimersByTimeAsync(0);
       expect(screen.getByTestId('logo-hero-gambar')).toBeTruthy();
       expect(screen.getByText('Kardiologiku')).toBeTruthy();
       // DEC-38: splash menampilkan wordmark saja, tanpa tanda kecil.

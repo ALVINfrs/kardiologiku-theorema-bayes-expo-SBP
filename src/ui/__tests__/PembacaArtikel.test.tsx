@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import LayarArtikel from '../../../app/edukasi/artikel/[id]';
 import { PembacaArtikel } from '../belajar/PembacaArtikel';
 import * as layananBelajar from '../../services/belajar';
+import * as modulNative from '../../lib/modulNative';
 import { useSesi } from '../../store/sesi';
 import { GLOSARIUM } from '../../content/glosarium';
 import { ARTIKEL } from '../../content/artikel';
@@ -14,6 +15,7 @@ import {
   EDUKASI_BLOK_TAK_DIKENAL,
   EDUKASI_KUIS_TOPIK_INI,
   EDUKASI_TANDA_SELESAI,
+  EDUKASI_VIDEO_GAGAL,
   EDUKASI_VIDEO_OFFLINE,
   EDUKASI_VIDEO_TONTON,
 } from '../../content/strings';
@@ -218,6 +220,11 @@ describe('PembacaArtikel (T-509)', () => {
 
   it('blok video bundel ⇒ pemutar inline tampil', async () => {
     pasangRepoProgres();
+    // B22: PemutarVideoBundel memuat expo-video lewat muatModul
+    // (dynamic import tidak jalan di Jest); arahkan ke modul mock file ini.
+    jest
+      .spyOn(modulNative, 'muatModul')
+      .mockResolvedValue(jest.requireMock('expo-video') as never);
     const artikelVideo = {
       ...ARTIKEL_PALSU,
       blokJson: JSON.stringify([
@@ -231,7 +238,10 @@ describe('PembacaArtikel (T-509)', () => {
       ]),
     };
     await render(<PembacaArtikel artikel={artikelVideo} pengguna={penggunaU1()} />);
-    expect(screen.getByTestId('video-pemutar-konduksi')).toBeTruthy();
+    // B22: expo-video dimuat malas (async) — tunggu pemutarnya.
+    await waitFor(() =>
+      expect(screen.getByTestId('video-pemutar-konduksi')).toBeTruthy(),
+    );
   });
 
   it('blok gif ⇒ gambar animasi tampil', async () => {
@@ -352,6 +362,29 @@ describe('kartu video eksternal YouTube (B7, DEC-70)', () => {
       expect(spyBuka).toHaveBeenCalledWith(
         'https://www.youtube.com/watch?v=RYZ4daFwMa8',
       ),
+    );
+  });
+});
+
+describe('pemutar video bundel tanpa modul native (B22)', () => {
+  it('expo-video hilang ⇒ teks galat, bukan crash', async () => {
+    pasangRepoProgres();
+    jest.spyOn(modulNative, 'muatModul').mockResolvedValue(null);
+    const artikelVideo = {
+      ...ARTIKEL_PALSU,
+      blokJson: JSON.stringify([
+        {
+          tipe: 'video',
+          sumber: 'bundel',
+          assetId: 'konduksi',
+          judul: 'Jalur konduksi jantung',
+          durasi: '0:30',
+        },
+      ]),
+    };
+    await render(<PembacaArtikel artikel={artikelVideo} pengguna={penggunaU1()} />);
+    await waitFor(() =>
+      expect(screen.getByText(EDUKASI_VIDEO_GAGAL)).toBeTruthy(),
     );
   });
 });

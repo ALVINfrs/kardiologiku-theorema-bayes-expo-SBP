@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Image } from 'expo-image';
+import { GambarAman } from './GambarAman';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -110,7 +110,7 @@ export function TapNadi({ jam = () => performance.now() }: { jam?: () => number 
           {TAP_NADI_NOTE}
         </Text>
         <View className="overflow-hidden rounded-card border border-line">
-          <Image
+          <GambarAman
             testID="tap-nadi-ilustrasi"
             source={require('../../../assets/wizard/tap-nadi.webp')}
             style={{ width: '100%', aspectRatio: 3 / 2 }}

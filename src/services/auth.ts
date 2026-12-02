@@ -4,8 +4,8 @@
 // (lihat src/ui/__tests__/AuthService.test.tsx). Instance produksi dibuat
 // lewat `buatAuthService()` (sekali, di-cache) — bukan saat impor modul,
 // supaya impor modul aman di Jest.
-import * as Crypto from 'expo-crypto';
-import * as SecureStore from 'expo-secure-store';
+import { acakByte } from '../lib/acak';
+import { muatModul } from '../lib/modulNative';
 import { z } from 'zod';
 import { buatExecutor, dapatkanDb, type SqlExecutor } from '../data/db';
 import { UserRepositorySqlite, type Pengguna, type UserRepository } from '../data/repositories/user';
@@ -38,16 +38,30 @@ export interface PenyimpananSesi {
   hapus(): Promise<void>;
 }
 
-/** Adapter SecureStore untuk sesi (kunci `sesi`, PRD §6.4). */
+/** Adapter SecureStore untuk sesi (kunci `sesi`, PRD §6.4). B22: modul
+ * dimuat malas — bila ExpoSecureStore hilang di Expo Go HP, baca ⇒
+ * null (dianggap tanpa sesi/tamu), tulis/hapus ⇒ no-op, bukan crash. */
 export class SecureStoreSesi implements PenyimpananSesi {
   async baca(): Promise<string | null> {
-    return SecureStore.getItemAsync('sesi');
+    const ss = await muatModul('expo-secure-store', () =>
+      import('expo-secure-store'),
+    );
+    if (!ss) return null;
+    return ss.getItemAsync('sesi');
   }
   async simpan(v: string): Promise<void> {
-    await SecureStore.setItemAsync('sesi', v);
+    const ss = await muatModul('expo-secure-store', () =>
+      import('expo-secure-store'),
+    );
+    if (!ss) return;
+    await ss.setItemAsync('sesi', v);
   }
   async hapus(): Promise<void> {
-    await SecureStore.deleteItemAsync('sesi');
+    const ss = await muatModul('expo-secure-store', () =>
+      import('expo-secure-store'),
+    );
+    if (!ss) return;
+    await ss.deleteItemAsync('sesi');
   }
 }
 
@@ -118,12 +132,13 @@ export class AuthService {
 
   private buatSalt(): Uint8Array {
     // Sinkron (DEC-47): varian async expo-crypto berisiko menggantung di
-    // Expo Go; 16 byte acak sinkron cukup.
-    return Crypto.getRandomBytes(16);
+    // Expo Go; 16 byte acak sinkron cukup. B22: acakByte memuat
+    // expo-crypto secara malas + fallback JS bila modulnya hilang.
+    return acakByte(16);
   }
 
   private buatId(): string {
-    return keHex(Crypto.getRandomBytes(12));
+    return keHex(acakByte(12));
   }
 
   private async simpanSesi(pengguna: Pengguna): Promise<void> {

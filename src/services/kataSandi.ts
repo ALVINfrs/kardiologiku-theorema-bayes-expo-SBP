@@ -1,6 +1,6 @@
 // Hashing kata sandi (T-202, PRD §6.4).
 // Murni JS (@noble/hashes) — modul ini TIDAK meng-import `expo-*` supaya
-// bisa dites di Node (Vitest). Salt dibuat di AuthService via expo-crypto.
+// bisa dites di Node (Vitest). Salt dibuat di AuthService via acakByte (B22).
 import { sha256 } from '@noble/hashes/sha2.js';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 

@@ -3,6 +3,7 @@
 // Mock paket expo-secure-store (mock paket jalan; lihat catatan T-109).
 import * as SecureStore from 'expo-secure-store';
 import { bacaSetelan, simpanSetelan } from '../../services/setelan';
+import * as modulNative from '../../lib/modulNative';
 
 // Mock paket expo-secure-store. DUA pelajaran dari probe:
 // (1) factory mock modul ES wajib mengembalikan __esModule: true, kalau
@@ -25,6 +26,12 @@ describe('SetelanService (T-111)', () => {
   beforeEach(() => {
     mockAmbil.mockReset();
     mockSimpan.mockReset();
+    jest.restoreAllMocks();
+    // B22: setelan memuat expo-secure-store lewat muatModul (dynamic
+    // import tidak jalan di Jest); arahkan ke modul yang di-mock file ini.
+    jest
+      .spyOn(modulNative, 'muatModul')
+      .mockResolvedValue(jest.requireMock('expo-secure-store') as never);
   });
 
   it('baca mengembalikan default bila kosong', async () => {

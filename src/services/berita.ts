@@ -1,9 +1,9 @@
 // Layanan berita (T-504, PRD §14, DEC-12): daftar tautan yang
 // ditambah Pakar/Admin + feed JSON opsional; seed kosong. CRUD
 // dikunci kemampuan `validasiKonten` (pakar + admin); membaca publik.
-// Modul ini meng-import expo-crypto — dites di Vitest dengan mock
+// Modul ini memakai acak malas (B22) — dites di Vitest dengan mock
 // (rantai impornya merujuk __DEV__ — lihat pelajaran T-513).
-import * as Crypto from 'expo-crypto';
+import { acakByte } from '../lib/acak';
 import { buatExecutor, dapatkanDb } from '../data/db';
 import { BeritaRepository, type Berita } from '../data/repositories/berita';
 import { SetelanRepository } from '../data/repositories/setelan';
@@ -90,7 +90,7 @@ export async function tambahBerita(
   pastikanBoleh(peran);
   validasi(input);
   const berita: Berita = {
-    id: keHex(Crypto.getRandomBytes(12)),
+    id: keHex(acakByte(12)),
     judul: input.judul.trim(),
     ringkasan: input.ringkasan?.trim() ? input.ringkasan.trim() : null,
     sumberNama: input.sumberNama.trim(),

@@ -10,9 +10,8 @@
 // dilaporkan selesai tahapnya. Unduhan SEQUENTIAL (jantung lalu pembuluh)
 // agar bobot 50/50 per tahap jujur (lihat src/sim/muatProgres.ts).
 import { useEffect, useState } from 'react';
-import { Asset } from 'expo-asset';
-import { File, Paths } from 'expo-file-system';
 import type * as THREE from 'three';
+import { muatModul } from '../../lib/modulNative';
 import type { Titik3 } from '../../sim/heartGeometry';
 import { progresMuat } from '../../sim/muatProgres';
 import type { FaseMuat } from '../../sim/muatProgres';
@@ -47,7 +46,17 @@ async function muatSatu(
   saatParseMulai?: () => void,
 ): Promise<THREE.Group> {
   const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
-  const aset = Asset.fromModule(modul);
+  // B22: Asset + File dimuat malas — bila modul native-nya hilang di
+  // Expo Go HP, lempar ke penangkap useMuatGlb (gagal=true ⇒ fallback
+  // Pahatan), bukan redbox saat startup.
+  const FS = await muatModul('expo-file-system', () =>
+    import('expo-file-system'),
+  );
+  const EA = await muatModul('expo-asset', () => import('expo-asset'));
+  if (!FS || !EA) {
+    throw new Error('Muat GLB tidak tersedia: modul file tidak ada');
+  }
+  const aset = EA.Asset.fromModule(modul);
   const sumber = aset.uri;
   let uri: string;
   // T-433: log waktu tiap tahap (dibaca dari log Metro — laporan Alvin
@@ -56,8 +65,8 @@ async function muatSatu(
   const tUnduh = Date.now();
   if (sumber.startsWith('http://') || sumber.startsWith('https://')) {
     // Remote (Metro, dev) — unduh dengan progres byte nyata.
-    const tujuan = new File(Paths.cache, namaBerkas);
-    const berkas = await File.downloadFileAsync(sumber, tujuan, {
+    const tujuan = new FS.File(FS.Paths.cache, namaBerkas);
+    const berkas = await FS.File.downloadFileAsync(sumber, tujuan, {
       idempotent: true,
       onProgress: ({ bytesWritten, totalBytes }) => laporkan(bytesWritten, totalBytes),
     });

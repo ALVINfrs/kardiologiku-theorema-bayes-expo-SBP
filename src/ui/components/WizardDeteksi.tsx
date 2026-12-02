@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Image } from 'expo-image';
+import { GambarAman } from './GambarAman';
 import {
   ADAPTIF_KELUAR,
   ADAPTIF_SELESAI,
@@ -133,7 +133,7 @@ function VisualLangkah({ kelompok }: { kelompok: Kelompok }) {
   const il = ILUSTRASI_KELOMPOK[kelompok];
   return (
     <View className="overflow-hidden rounded-card border border-line">
-      <Image
+      <GambarAman
         testID={il.testID}
         source={il.sumber}
         style={{ width: '100%', aspectRatio: 3 / 2 }}
@@ -189,7 +189,7 @@ export function WizardDeteksi() {
             <>
               {ilGejala ? (
                 <View className="overflow-hidden rounded-card border border-line">
-                  <Image
+                  <GambarAman
                     testID={ilGejala.testID}
                     source={ilGejala.sumber}
                     style={{ width: '100%', aspectRatio: 3 / 2 }}

@@ -24,9 +24,7 @@
 // Ini sekaligus menutup butir nama-file DEC-54 yang sempat ditunda.
 // Berkas print yang tertinggal di cacheDir/Print dibiarkan (cache —
 // sistem boleh menghapusnya; menghapusnya pun butuh izin yang sama).
-import { File, Paths } from 'expo-file-system';
-import * as Print from 'expo-print';
-import * as Sharing from 'expo-sharing';
+import { muatModul } from '../lib/modulNative';
 import { kemungkinanBukti } from '../engine/bayes';
 import type { Bukti, Mode } from '../engine/types';
 import type { HasilDeteksi } from './deteksi';
@@ -187,11 +185,24 @@ export async function eksporPdf(input: EksporPdfInput): Promise<void> {
   // Go — "Missing 'READ' permission" — karena cacheDir/Print di luar
   // lingkup experience). Minta base64 dari print, tulis ulang ke
   // dokumen experience, lalu bagikan dari sana.
+  // B22: Print/Sharing/File dimuat malas — bila modul native-nya hilang
+  // di Expo Go HP, ekspor melempar galat ramah (ditangkap LayarHasil
+  // jadi Toast), bukan redbox saat startup.
+  const Print = await muatModul('expo-print', () => import('expo-print'));
+  const Sharing = await muatModul('expo-sharing', () =>
+    import('expo-sharing'),
+  );
+  const FS = await muatModul('expo-file-system', () =>
+    import('expo-file-system'),
+  );
+  if (!Print || !Sharing || !FS) {
+    throw new Error('Ekspor PDF tidak tersedia di perangkat ini');
+  }
   const { base64 } = await Print.printToFileAsync({ html, base64: true });
   if (!base64) {
     throw new Error('printToFileAsync tidak mengembalikan base64');
   }
-  const tujuan = new File(Paths.document, nama);
+  const tujuan = new FS.File(FS.Paths.document, nama);
   await tujuan.write(base64, { encoding: 'base64' });
   await Sharing.shareAsync(tujuan.uri, {
     mimeType: 'application/pdf',
