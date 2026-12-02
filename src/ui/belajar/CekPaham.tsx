@@ -7,9 +7,15 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SOAL } from '../../content/soal';
-import { KUIS_CEK, KUIS_JAWAB_DI_KUIS, XP_TAMBAH } from '../../content/strings';
+import {
+  KUIS_CEK,
+  KUIS_JAWAB_DI_KUIS,
+  KUIS_PILIH_JAWABAN_DULU,
+  XP_TAMBAH,
+} from '../../content/strings';
 import type { Pengguna } from '../../data/repositories/user';
 import type { JawabanSoal } from '../../engine/penilaian';
+import { BATAS_MUAT_MS, denganBatasWaktu } from '../../lib/batasWaktu';
 import * as layananBelajar from '../../services/belajar';
 import { prosesJawabanKuis } from '../../services/belajar';
 import { Button } from '../components/Button';
@@ -29,6 +35,7 @@ export function CekPaham({
   const [jawaban, setJawaban] = useState<JawabanSoal | null>(null);
   const [terkunci, setTerkunci] = useState(false);
   const [xpDidapat, setXpDidapat] = useState(0);
+  const [peringatanCek, setPeringatanCek] = useState<string | null>(null);
   const soal = SOAL.find((s) => s.id === soalId) ?? null;
   if (!soal) return null;
   if (soal.tipe !== 'pg' && soal.tipe !== 'bs' && soal.tipe !== 'hitung') {
@@ -41,32 +48,51 @@ export function CekPaham({
       </Card>
     );
   }
-  const cek = async () => {
-    if (jawaban === null) return;
-    const repos = pengguna
-      ? await Promise.all([
-          layananBelajar.buatMasteryRepository(),
-          layananBelajar.buatKuisJawabanRepository(),
-          layananBelajar.buatGamifikasiRepository(),
-          layananBelajar.buatProgresBacaRepository(),
-          layananBelajar.buatKuisSkorRepository(),
-          layananBelajar.buatLencanaRepository(),
-        ])
-      : null;
-    const hasil = await prosesJawabanKuis({
-      pengguna,
-      soal,
-      jawaban,
-      mode: 'cek-paham',
-      repoMastery: repos?.[0],
-      repoJawaban: repos?.[1],
-      repoGamifikasi: repos?.[2],
-      repoProgres: repos?.[3],
-      repoSkor: repos?.[4],
-      repoLencana: repos?.[5],
-    });
-    setXpDidapat(hasil.xp);
+  // B19: umpan balik dulu — kunci + tampilkan benar/salah SEGERA (Soal*
+  // menghitungnya murni dari soal + jawaban saat terkunci), simpan
+  // best-effort di belakang: gagal/timeout ⇒ XP 0, umpan balik tetap.
+  // Tamu tidak menyentuh DB sama sekali. Tanpa jawaban ⇒ pesan terlihat
+  // (penyempurnaan 21:48 #1, pola B17); loading di tombol Cek tidak
+  // dipakai di sini — tombol hilang begitu terkunci, kunci instan itu
+  // sendiri respons yang terlihat.
+  const cek = () => {
+    if (jawaban === null) {
+      setPeringatanCek(KUIS_PILIH_JAWABAN_DULU);
+      return;
+    }
+    setPeringatanCek(null);
     setTerkunci(true);
+    if (!pengguna) return;
+    void (async () => {
+      try {
+        const repos = await denganBatasWaktu(
+          Promise.all([
+            layananBelajar.buatMasteryRepository(),
+            layananBelajar.buatKuisJawabanRepository(),
+            layananBelajar.buatGamifikasiRepository(),
+            layananBelajar.buatProgresBacaRepository(),
+            layananBelajar.buatKuisSkorRepository(),
+            layananBelajar.buatLencanaRepository(),
+          ]),
+          BATAS_MUAT_MS,
+        );
+        const hasil = await prosesJawabanKuis({
+          pengguna,
+          soal,
+          jawaban,
+          mode: 'cek-paham',
+          repoMastery: repos[0],
+          repoJawaban: repos[1],
+          repoGamifikasi: repos[2],
+          repoProgres: repos[3],
+          repoSkor: repos[4],
+          repoLencana: repos[5],
+        });
+        setXpDidapat(hasil.xp);
+      } catch {
+        console.warn('[cek-paham] simpan gagal — umpan balik tetap tampil');
+      }
+    })();
   };
   return (
     <Card>
@@ -93,12 +119,17 @@ export function CekPaham({
         />
       )}
       {!terkunci ? (
-        <View className="mt-3">
+        <View className="mt-3 gap-2">
           <Button
             label={KUIS_CEK}
-            onPress={() => void cek()}
+            onPress={cek}
             varian={jawaban === null ? 'netral' : 'primary'}
           />
+          {peringatanCek && jawaban === null ? (
+            <Text className="font-sans text-[15px] leading-[22px] text-ink">
+              {peringatanCek}
+            </Text>
+          ) : null}
         </View>
       ) : xpDidapat > 0 ? (
         <Text className="mt-3 font-sans-bold text-[15px] leading-[22px] text-trace">

@@ -398,11 +398,13 @@ mentok. Tidak ada perbaikan kode untuk 3c — buktinya di HP sesudah B2 + B3.
 
 **Temuan terverifikasi dari kode (2 Des 21:3x):** `CekPaham.cek()` tanpa try/catch; `prosesJawabanKuis` await `pernahBenar` + `jawabSoal` (repoM.muat/simpan + repoJ.catat) + beriXp + streak + lencana — throw di SATU PUN ⇒ `setTerkunci(true)` tidak pernah jalan ⇒ ketuk Cek diam (persis keluhan "ada jawabannya, nggak bisa dicek"). Kandidat throw: `catat` ke `kuis_jawaban` bila baris soal di DB HP kosong (FK soal_id → soal? — VERIFIKASI DDL saat eksekusi; bila ya, self-heal: sisipkan baris soal dari modul SOAL sebelum catat). **Audit (2 Des 21:37 WIB, keluhan 21:24 — cek mati di kuis DAN artikel): penyebabnya SAMA di kedua tempat — umpan balik menunggu simpan DB yang tanpa timeout/tanpa try/catch (kuis: `[mode].tsx:402`; artikel: `CekPaham.tsx:44-70`).**
 
-- [ ] **Step 1: Write the failing test** — CekPaham pg: pilih jawaban benar, mock `repoJawaban.catat` menolak / `pernahBenar` menggantung (never-resolving + batasWaktu mock BATAS_MUAT_MS: 50) ⇒ umpan balik benar + penjelasan TETAP tampil + terkunci; mock semua repo menolak ⇒ sama.
-- [ ] **Step 2: Run test to verify it fails** — FAIL (tidak ada umpan balik saat simpan gagal).
-- [ ] **Step 3: Implement** — (a) perbaikan shared di `jawabSoal`/`prosesJawabanKuis` (lihat B17 Step 3: hasil dulu, simpan best-effort, jangan pernah throw karena DB); (b) `CekPaham.cek()`: hitung hasil dulu (`benarUntuk`), `setTerkunci(true)` + tampilkan umpan balik SEGERA, simpan best-effort di belakang (try/catch + warn `[cek-paham] simpan gagal` + `denganBatasWaktu` 5 dtk); verifikasi FK + self-heal bila perlu.
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP.
-- [ ] **Step 5: Commit** — `B19: cek-paham bisa dicek`.
+**Verifikasi FK (2 Des ~23:0x WIB, saat eksekusi B19):** FK ADA + ditegakkan — `kuis_jawaban.soal_id TEXT NOT NULL REFERENCES soal(id)` (migrations.ts:113) dan `PRAGMA foreign_keys = ON` (migrations.ts:14, db.ts:55). **Self-heal TIDAK dikerjakan di B19** — alasan: (a) seed menyisipkan ke-70 baris soal secara transaksional tiap bump VERSI_BELAJAR (seed.ts `seedBelajarIfNeeded`, kini '6'); (b) B17 best-effort sudah menjamin umpan balik walau `catat` gagal FK; (c) self-heal butuh SoalRepository menembus `prosesJawabanKuis`/`jawabSoal` + kedua call-site — perubahan lintas-lapisan yang layak jadi tugas sendiri BILA tabel soal terbukti kosong di HP Alvin (belum ada buktinya; kuisnya jalan dari fallback modul B1). **Penyempurnaan 21:48 #1:** pesan tanpa-jawaban dipakai (`KUIS_PILIH_JAWABAN_DULU`, pola B17); loading di tombol Cek TIDAK dipakai — tombol hilang begitu terkunci, kunci instan itu sendiri respons yang terlihat.
+
+- [x] **Step 1: Write the failing test** — CekPaham pg: pilih jawaban benar, mock `repoJawaban.catat` menolak / `pernahBenar` menggantung (never-resolving + batasWaktu mock BATAS_MUAT_MS: 50) ⇒ umpan balik benar + penjelasan TETAP tampil + terkunci; mock semua repo menolak ⇒ sama.
+- [x] **Step 2: Run test to verify it fails** — FAIL (tidak ada umpan balik saat simpan gagal).
+- [x] **Step 3: Implement** — (a) perbaikan shared di `jawabSoal`/`prosesJawabanKuis` (lihat B17 Step 3: hasil dulu, simpan best-effort, jangan pernah throw karena DB); (b) `CekPaham.cek()`: hitung hasil dulu (`benarUntuk`), `setTerkunci(true)` + tampilkan umpan balik SEGERA, simpan best-effort di belakang (try/catch + warn `[cek-paham] simpan gagal` + `denganBatasWaktu` 5 dtk); verifikasi FK + self-heal bila perlu.
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP.
+- [x] **Step 5: Commit** — `B19: cek-paham bisa dicek`.
 
 ### Task B20: Tombol responsif — ketuk terasa instan (keluhan 20:36 #4)
 
@@ -456,3 +458,47 @@ mentok. Tidak ada perbaikan kode untuk 3c — buktinya di HP sesudah B2 + B3.
 - [x] **Step 3: Implement** — (a) `src/lib/acak.ts` (murni, tanpa import expo): `acakByte(n)` — require MALAS `expo-crypto` di try/catch (preseden `require()` di `videoAset.ts`; `requireNativeModule` di `ExpoCrypto.js:2` melempar saat require pertama, bukan saat file ini di-import) + tangga fallback: native `getRandomBytes` → `globalThis.crypto.getRandomValues` (bila Hermes menyediakannya — DEC-50 sempat memeriksa keberadaannya) → `Math.random` + warn `[acak]`; memo hasil muat. Ganti 7 call-site (`keHex(Crypto.getRandomBytes(12))` ×6 + salt 16 di auth) dengan `acakByte`; hapus 5 import statis `expo-crypto`. (b) `src/lib/modulNative.ts`: `muatModul(nama, importir)` — dynamic import di try/catch ⇒ null + warn. Pakai untuk: SecureStore (setelan.ts + `SecureStoreSesi`: baca ⇒ null = tanpa sesi/tamu; tulis/hapus ⇒ no-op), expo-video (PemutarVideoBundel: muat di effect ⇒ Muatan saat memuat, `EDUKASI_VIDEO_GAGAL` bila null), Print/Sharing/File di export.ts (bila null ⇒ throw Error pesan ramah — call-site LayarHasil sudah try/catch? VERIFIKASI saat eksekusi), File/Asset di muatGlb.ts (bila null ⇒ lempar ke fallback Pahatan yang sudah ada), expo-image via `GambarAman.tsx` (dynamic import + placeholder View bila gagal; ganti 4 + 2 pemakaian di PembacaArtikel; tipe `ImageProps` tetap import type). (c) `expo-font` TIDAK disentuh — residu yang diterima: tanpa font loader app tidak bisa merender teks apa pun (tidak ada fallback bermakna); dicatat di DEC-80.
 - [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP (Alvin: tutup penuh Expo Go, buka lagi link — app TERBUKA, tidak redbox; deteksi/kuis/artikel jalan; video bundel tetap putar; ekspor PDF tetap jalan).
 - [ ] **Step 5: Commit** — `B22: modul native hilang tidak boleh mematikan startup`.
+
+### Task B23: Navigasi Sebelumnya + Lanjut di sesi kuis (laporan Alvin 2 Des 21:48 WIB #2)
+
+**Files:**
+- Modify: `app/kuis/[mode].tsx`
+- Test: `src/ui/__tests__/Kuis.test.tsx`
+
+**Temuan terverifikasi dari kode (2 Des 22:xx):** saat ini HANYA ada tombol Lanjut (`KUIS_LANJUT`, `[mode].tsx`); state sesi tidak menyimpan riwayat soal yang sudah dijawab sebagai objek (hanya id di `sudah`, `jawabanLalu`, `duaTerakhir`) — tombol Sebelumnya butuh tumpukan riwayat (soal + jawaban + hasil per langkah).
+
+- [ ] **Step 1: Write the failing test** — jawab soal 1 ⇒ Lanjut ⇒ soal 2; ketuk Sebelumnya ⇒ kembali ke soal 1 menampilkan jawaban + umpan baliknya; Lanjut tetap jalan sesudah dicek.
+- [ ] **Step 2: Run test to verify it fails** — FAIL (tidak ada tombol Sebelumnya / riwayat).
+- [ ] **Step 3: Implement** — tumpukan riwayat sesi (soal + jawaban + hasil); Sebelumnya kembali ke soal terjawab (tampilkan jawaban + umpan balik); putuskan aturan jawab-ulang/XP dan catat sebagai DEC; jangan rusak alur adaptif (`jawabanLalu`, `duaTerakhir`, pemilih soal).
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP.
+- [ ] **Step 5: Commit** — `B23: navigasi Sebelumnya + Lanjut di sesi kuis`.
+
+### Task B24: Strip EKG di artikel (dan kuis) FLAT setelah beberapa detik — harusnya LOOP terus (laporan Alvin 2 Des 21:48 WIB #3 + 22:53 WIB)
+
+**Files:**
+- Modify: `src/ui/sim/EkgStrip.tsx` (paling mungkin), `src/ui/belajar/widget/EkgSlider.tsx`, `src/ui/belajar/widget/BandingkanEkg.tsx`, `src/ui/belajar/soal/SoalEkg.tsx` (kuis)
+- Test: tes sim/UI terkait (strip tetap bergelombang ≥ 2× durasi schedule)
+
+**Gejala persis Alvin (2 Des 22:53 WIB):** strip awalnya menampilkan gelombang irama, kemudian jadi garis datar. Harusnya irama berulang (loop) selamanya. Terjadi di kuis DAN artikel.
+
+**Temuan terverifikasi dari kode (2 Des 22:53 WIB):** `EkgStrip.tsx:63` — path dihitung dari `sintesisEkg(schedule, tDetik * 1000)`; `tDetik` berasal dari `getTime()` — jam dinding sejak mount, tumbuh tanpa batas (`EkgSlider.tsx:36` dan `BandingkanEkg.tsx:74`: `(Date.now() - mulai) / 1000`; `SoalEkg.tsx:60` di kuis pola yang sama). Di `EkgStrip` tidak ada loop/modulo terhadap durasi schedule (grep "loop" tidak menemukan pengulangan jadwal) — begitu `t` melewati akhir schedule yang berhingga, sintesis mengembalikan datar. Itu persis gejala "muncul dulu lalu flat".
+
+- [ ] **Step 1: Write the failing test** — strip menampilkan gelombang irama tanpa henti (tonton ≥ durasi schedule × 2, mis. 30 detik), di kuis maupun artikel.
+- [ ] **Step 2: Run test to verify it fails** — FAIL (strip datar sesudah akhir schedule).
+- [ ] **Step 3: Implement** — bungkus waktu dengan modulo durasi schedule (atau regenerasi schedule) supaya irama berulang terus; verifikasi di KEDUA tempat — soal EKG di kuis (`SoalEkg`) dan widget artikel (`EkgSlider`, `BandingkanEkg`); selagi di sana, periksa satuan `getTime` di `SoalEkg` (ms vs detik) supaya konsisten dengan `EkgStrip`; periksa juga ilustrasi statis `il_ekg_*` (StripStatis) bila yang datar itu ilustrasi, bukan strip hidup.
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP (Alvin: tonton strip 30 detik di kuis + artikel — gelombang terus berulang, tidak datar).
+- [ ] **Step 5: Commit** — `B24: strip EKG berulang (loop), tidak lagi flat`.
+
+### Task B25: Mode Pakar stuck di "Memuat" (laporan Alvin 2 Des 21:48 WIB #4)
+
+**Files:**
+- Modify: `app/pakar/index.tsx` + sub-layar pakar (`hipotesis/[id]`, `artikel/[id]`)
+- Test: tes Mode Pakar terkait
+
+**Temuan terverifikasi dari kode (2 Des 22:xx):** `app/pakar/index.tsx` effect (~lines 95-111) = `await Promise.all([muatKb(), versiKb(), buatArtikelRepository().then(r => r.daftar()), buatSoalRepository().then(r => r.daftar()), daftarLog()])` tanpa try/catch dan tanpa timeout ⇒ kb tetap null ⇒ Muatan selamanya. Sub-layar pola sama (hipotesis/[id]: Promise.all([detailHipotesis, muatKb]); artikel/[id]: await factory + detail).
+
+- [ ] **Step 1: Write the failing test** — satu tahap muat menggantung/menolak ⇒ Mode Pakar tetap tampil (daftar kosong / galat + coba lagi), bukan Muatan selamanya.
+- [ ] **Step 2: Run test to verify it fails** — FAIL (Muatan selamanya).
+- [ ] **Step 3: Implement** — bungkus tiap tahap dengan `denganBatasWaktu(5000)` + fallback (daftar kosong / galat + coba lagi) + log waktu, pola B13/B15; audit semua await jalur loading pakar.
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP.
+- [ ] **Step 5: Commit** — `B25: Mode Pakar tidak lagi stuck di "Memuat"`.
