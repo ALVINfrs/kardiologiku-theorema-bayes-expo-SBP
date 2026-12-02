@@ -254,3 +254,18 @@ describe('AuthService', () => {
     expect(await sesi.baca()).toBeNull();
   });
 });
+
+describe('AuthService login berprogres (B14)', () => {
+  it('login meneruskan onKemajuan: dipanggil naik, berakhir 1', async () => {
+    const repo = buatRepoPalsu();
+    const auth = new AuthService(repo, buatSesiPalsu(), buatKunciPalsu());
+    await auth.daftar('Alvin', 'a@contoh.id', 'Rahasia123');
+    await auth.logout();
+    const nilai: number[] = [];
+    await auth.login('a@contoh.id', 'Rahasia123', (p) => {
+      nilai.push(p);
+    });
+    expect(nilai.length).toBeGreaterThan(0);
+    expect(nilai[nilai.length - 1]).toBe(1);
+  });
+});

@@ -11,7 +11,13 @@ import { buatExecutor, dapatkanDb, type SqlExecutor } from '../data/db';
 import { UserRepositorySqlite, type Pengguna, type UserRepository } from '../data/repositories/user';
 import { AUTH_ADMIN_SUDAH_ADA, AUTH_EMAIL_SUDAH_ADA, AUTH_GAGAL, AUTH_SANDI_LAMA_SALAH, AUTH_TERKUNCI } from '../content/strings';
 import { useSesi } from '../store/sesi';
-import { formatKdf, hashSandi, keHex, verifikasiSandi } from './kataSandi';
+import {
+  formatKdf,
+  hashSandi,
+  keHex,
+  verifikasiSandi,
+  type KemajuanHash,
+} from './kataSandi';
 
 /** Skema daftar: nama tak kosong, email valid, sandi ≥ 8 (PRD §7.4, T-203). */
 export const skemaDaftar = z.object({
@@ -194,7 +200,11 @@ export class AuthService {
     return pengguna;
   }
 
-  async login(email: string, sandi: string): Promise<Pengguna> {
+  async login(
+    email: string,
+    sandi: string,
+    onKemajuan?: KemajuanHash,
+  ): Promise<Pengguna> {
     const input = skemaMasuk.parse({ email, sandi });
     if ((await this.sisaDetikKunci(input.email)) > 0) {
       throw new Error(AUTH_TERKUNCI);
@@ -203,10 +213,15 @@ export class AuthService {
     if (!pengguna || pengguna.disabled) {
       // Email tak dikenal / akun nonaktif: jalankan hash dummy supaya waktu
       // respons sama, lalu kembalikan pesan generik (tanpa bocor, T-203).
-      await hashSandi(input.sandi, SALT_DUMMY);
+      await hashSandi(input.sandi, SALT_DUMMY, onKemajuan);
       throw new Error(AUTH_GAGAL);
     }
-    const cocok = await verifikasiSandi(input.sandi, pengguna.salt, pengguna.passwordHash);
+    const cocok = await verifikasiSandi(
+      input.sandi,
+      pengguna.salt,
+      pengguna.passwordHash,
+      onKemajuan,
+    );
     if (!cocok) {
       const jumlah = (this.gagal.get(input.email) ?? 0) + 1;
       this.gagal.set(input.email, jumlah);

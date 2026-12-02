@@ -288,3 +288,22 @@ mentok. Tidak ada perbaikan kode untuk 3c — buktinya di HP sesudah B2 + B3.
 - tsc/lint/cek:kelas 0; vitest + jest hijau; expo export OK (dist berisi 3 mp4).
 - Tes baru: `daftar()` tepat 1 `getAllAsync` + 0 `getFirstAsync` (soal 70, artikel 16); `denganBatasWaktu` (cepat→nilai, gantung→tolak, tolak→diteruskan); `dapatkanDb` bersamaan → 1× `openDatabaseAsync` + 1× `inisialisasiDb`; layar kuis/hub dengan repo yang menolak/gantung → tampil dari modul, tahap maju.
 - **Lingkup tambahan (perintah blanket 20:20 WIB):** loading ≤5 dtk di SEMUA tempat + login ≤5 dtk — login diselidiki terpisah sesudah B13 (derivasi PBKDF2 100k, DEC-46/DEC-50).
+
+---
+
+## B14 — Login 10–15 detik: layar tidak lagi beku (perintah blanket 20:20 WIB)
+
+### Penyebab (terverifikasi, 2 Des ~20:5x WIB — systematic-debugging Fase 1–2)
+- `login()` = 1 SELECT + `verifikasiSandi` = PBKDF2-HMAC-SHA256 100.000 iterasi, varian **sinkron** `@noble/hashes` (varian async-nya menggantung selamanya di Hermes — DEC-47). Ukur di Node/V8: 100k iterasi = **186 ms**; Hermes tanpa JIT di HP Alvin ≈ 10–15 dtk (50–80× lebih lambat pada loop numerik ketat). Jadi 10–15 dtk = waktu CPU derivasi, bukan hang dan bukan DB.
+- Selama derivasi, thread JS terblokir: spinner tombol beku + teks statis `AUTH_MEMPROSES_HASH` ("…10–15 detik di perangkat ini") — layar terlihat macet.
+- **Batas jujur:** 100k iterasi (PRD §6.4) + Expo Go (tanpa modul native) ⇒ total login **tidak bisa** ≤5 dtk lewat kode JS apa pun. Jalur native (`react-native-quick-crypto`) butuh dev build (EAS Build) — perubahan alur kerja, keputusan pemilik, TIDAK dilakukan di sini. Yang diperbaiki di B14: layar tetap hidup + progres jujur.
+
+### Perbaikan
+1. `hashSandi` di `src/services/kataSandi.ts` → loop PBKDF2 manual di level hash (midstate ipad/opad + satu objek `work` yang dipakai ulang — mesin yang sama dipakai pbkdf2 noble) dengan **yield tiap ~50 ms kerja** (`setTimeout 0`) + callback opsional `onKemajuan(p: 0..1)`. Output **bit-identik** dengan `pbkdf2` noble (diuji melawan vektor langsung) dan kecepatan setara noble sinkron (diukur Node ~160–250 ms/derivasi). `verifikasiSandi` meneruskan callback.
+2. `AuthService.login(email, sandi, onKemajuan?)` meneruskan callback (param opsional — tes lama tetap jalan).
+3. `Login.tsx`: state `kemajuanHash`; teks memuat jadi `AUTH_MEMPROSES_HASH_PERSEN` ("Menghitung kunci keamanan… {persen}%") saat progres ada, kalau tidak `AUTH_MEMPROSES_HASH` seperti sekarang.
+
+### DoD
+- tsc/lint/cek:kelas 0; vitest + jest hijau; expo export OK.
+- Tes baru: `hashSandi` chunked == `pbkdf2` noble langsung (vektor tetap); `onKemajuan` dipanggil naik dan berakhir 1; `login` meneruskan callback; layar Login menampilkan teks persen saat auth palsu memanggil callback.
+- Laporan ke pemilik harus jujur: total login tetap ~10–15 dtk di HP-nya (terikat perangkat), yang berubah = layar hidup + progres persen; ≤5 dtk sungguhan butuh dev build + kripto native (keputusan pemilik).

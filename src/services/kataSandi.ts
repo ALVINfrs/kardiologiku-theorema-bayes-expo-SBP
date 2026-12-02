@@ -1,8 +1,8 @@
 // Hashing kata sandi (T-202, PRD §6.4).
 // Murni JS (@noble/hashes) — modul ini TIDAK meng-import `expo-*` supaya
 // bisa dites di Node (Vitest). Salt dibuat di AuthService via expo-crypto.
-import { pbkdf2 } from '@noble/hashes/pbkdf2.js';
 import { sha256 } from '@noble/hashes/sha2.js';
+import { utf8ToBytes } from '@noble/hashes/utils.js';
 
 /** Iterasi PBKDF2 (PRD §6.4: ≥ 100.000). */
 export const ITERASI_PBKDF2 = 100000;
@@ -44,18 +44,66 @@ export function bandingkanWaktuKonstan(a: Uint8Array, b: Uint8Array): boolean {
   return beda === 0;
 }
 
-/** Turunkan hash hex dari sandi + salt (PBKDF2-HMAC-SHA256). */
-export async function hashSandi(sandi: string, salt: Uint8Array): Promise<string> {
-  // Sinkron (bukan varian async): varian async noble memakai
-  // `scheduler.yield()` yang tidak pernah resolve di Hermes/Expo Go,
-  // sehingga janji menggantung selamanya (DEC-47, log HP 25 Nov 15:28).
-  // Hitungan dan hasil identik (100 rb iterasi, PRD §6.4); fungsi tetap
-  // async supaya pemanggil tidak berubah.
-  const kunci = pbkdf2(sha256, sandi, salt, {
-    c: ITERASI_PBKDF2,
-    dkLen: PANJANG_KUNCI,
-  });
-  return keHex(kunci);
+/** Callback kemajuan derivasi (0..1). */
+export type KemajuanHash = (p: number) => void;
+
+/**
+ * Turunkan hash hex dari sandi + salt (PBKDF2-HMAC-SHA256).
+ * B14: HMAC digerakkan di level hash dengan midstate ipad/opad yang
+ * dihitung SEKALI (pola mesin pbkdf2 noble) — memanggil hmac() penuh per
+ * iterasi 4–5× lebih lambat (diukur Node: ~1 dtk vs ~0,2 dtk per derivasi).
+ * Yield tiap ~50 ms kerja (pola asyncLoop noble: potongan waktu, bukan
+ * hitungan iterasi — menyesuaikan kecepatan perangkat) supaya thread JS
+ * sempat merender progres. Hitungan identik (dkLen 32 = 1 blok):
+ * T = U1 ^ U2 ^ ... ^ U100000, U1 = HMAC(sandi, salt || INT32BE(1)),
+ * Ui = HMAC(sandi, U(i-1)). Varian async noble tidak dipakai: scheduler-nya
+ * tidak pernah resolve di Hermes/Expo Go (DEC-47).
+ */
+export async function hashSandi(
+  sandi: string,
+  salt: Uint8Array,
+  onKemajuan?: KemajuanHash,
+): Promise<string> {
+  // RFC 2104: kunci > 64 byte di-hash dulu, lalu dipad nol ke 64 byte.
+  const kunci = utf8ToBytes(sandi);
+  const kunciHash = kunci.length > 64 ? sha256(kunci) : kunci;
+  const pad = new Uint8Array(64);
+  pad.set(kunciHash, 0);
+  const ipad = new Uint8Array(64);
+  const opad = new Uint8Array(64);
+  for (let i = 0; i < 64; i += 1) {
+    ipad[i] = (pad[i] ?? 0) ^ 0x36;
+    opad[i] = (pad[i] ?? 0) ^ 0x5c;
+  }
+  const iHash = sha256.create().update(ipad);
+  const oHash = sha256.create().update(opad);
+  const blok = new Uint8Array(salt.length + 4);
+  blok.set(salt, 0);
+  blok[salt.length + 3] = 1;
+  // B14: mesin yang sama dipakai pbkdf2 noble — midstate di-klon ke satu
+  // objek `work` yang dipakai ulang (tanpa alokasi per iterasi); memanggil
+  // hmac()/clone() per iterasi 2–5× lebih lambat (diukur Node).
+  const work = sha256.create();
+  const u = new Uint8Array(32);
+  const t = new Uint8Array(32);
+  // U1 = HMAC(sandi, salt || INT32BE(1)).
+  iHash._cloneInto(work).update(blok).digestInto(u);
+  oHash._cloneInto(work).update(u).digestInto(u);
+  t.set(u);
+  let terakhirYield = Date.now();
+  for (let i = 2; i <= ITERASI_PBKDF2; i += 1) {
+    iHash._cloneInto(work).update(u).digestInto(u);
+    oHash._cloneInto(work).update(u).digestInto(u);
+    for (let j = 0; j < t.length; j += 1) {
+      t[j] = (t[j] ?? 0) ^ (u[j] ?? 0);
+    }
+    if (Date.now() - terakhirYield >= 50 || i === ITERASI_PBKDF2) {
+      onKemajuan?.(i / ITERASI_PBKDF2);
+      await new Promise<void>((selesai) => setTimeout(selesai, 0));
+      terakhirYield = Date.now();
+    }
+  }
+  return keHex(t);
 }
 
 /** Verifikasi sandi terhadap salt + hash hex yang tersimpan. */
@@ -63,7 +111,8 @@ export async function verifikasiSandi(
   sandi: string,
   saltHex: string,
   hashHex: string,
+  onKemajuan?: KemajuanHash,
 ): Promise<boolean> {
-  const hashBaru = await hashSandi(sandi, dariHex(saltHex));
+  const hashBaru = await hashSandi(sandi, dariHex(saltHex), onKemajuan);
   return bandingkanWaktuKonstan(dariHex(hashBaru), dariHex(hashHex));
 }

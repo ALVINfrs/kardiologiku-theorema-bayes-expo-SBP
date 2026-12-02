@@ -25,6 +25,7 @@ import {
   AUTH_MASUK_TAMU,
   AUTH_MASUK_TOMBOL,
   AUTH_MEMPROSES_HASH,
+  AUTH_MEMPROSES_HASH_PERSEN,
   AUTH_SANDI_PENDEK,
   AUTH_TERKUNCI,
 } from '../../content/strings';
@@ -45,6 +46,9 @@ export function Login() {
   const [sandi, setSandi] = useState('');
   const [galat, setGalat] = useState<Galat>({});
   const [memuat, setMemuat] = useState(false);
+  // B14: progres derivasi PBKDF2 (0..1) — layar menampilkan persen jujur
+  // selama hash dihitung, bukan teks statis.
+  const [kemajuanHash, setKemajuanHash] = useState<number | undefined>(undefined);
   const [jejakDatar, setJejakDatar] = useState(false);
   const [ulangiJejak, setUlangiJejak] = useState(0);
   const [durasiJejak, setDurasiJejak] = useState<number | undefined>(undefined);
@@ -101,9 +105,10 @@ export function Login() {
     }
     denyut();
     setMemuat(true);
+    setKemajuanHash(undefined);
     try {
       const auth = await buatAuthService();
-      await auth.login(email.trim(), sandi);
+      await auth.login(email.trim(), sandi, (p) => setKemajuanHash(p));
       router.replace('/(tabs)');
       // Sukses ⇒ layar diganti; loading tidak perlu dimatikan.
     } catch (e) {
@@ -119,6 +124,7 @@ export function Login() {
         setGalat({ umum: pesan });
       }
       setMemuat(false);
+      setKemajuanHash(undefined);
       await tandaiGalat();
     }
   };
@@ -182,7 +188,12 @@ export function Login() {
           <Button label={AUTH_MASUK_TOMBOL} onPress={masuk} loading={memuat} />
           {memuat ? (
             <Text className="text-center font-sans text-[13px] text-ink-muted">
-              {AUTH_MEMPROSES_HASH}
+              {kemajuanHash === undefined
+                ? AUTH_MEMPROSES_HASH
+                : AUTH_MEMPROSES_HASH_PERSEN.replace(
+                    '{persen}',
+                    String(Math.round(kemajuanHash * 100)),
+                  )}
             </Text>
           ) : null}
           <Button label={AUTH_MASUK_TAMU} varian="ghost" onPress={masukTamu} />

@@ -88,11 +88,23 @@ describe('Login (T-203)', () => {
 
   it('submit valid memanggil login lalu ke /(tabs)', async () => {
     const palsu = pasangAuthPalsu({});
-    const login = jest.fn(async (_email: string, _sandi: string) => ({ id: 'u1' }));
+    const login = jest.fn(
+      async (
+        _email: string,
+        _sandi: string,
+        _onKemajuan?: (p: number) => void,
+      ) => ({ id: 'u1' }),
+    );
     palsu.login = login as never;
     await render(<Login />);
     await isiMasuk('a@contoh.id', 'Rahasia123');
-    await waitFor(() => expect(login).toHaveBeenCalledWith('a@contoh.id', 'Rahasia123'));
+    await waitFor(() =>
+      expect(login).toHaveBeenCalledWith(
+        'a@contoh.id',
+        'Rahasia123',
+        expect.any(Function),
+      ),
+    );
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)'));
   });
 
@@ -182,5 +194,24 @@ describe('Login (T-203)', () => {
     fireEvent.changeText(await screen.findByLabelText('masuk-sandi'), 'Rahasia123!');
     expect(await screen.findByTestId('meter-kekuatan')).toBeTruthy();
     expect(await screen.findByText(AUTH_SANDI_KUAT)).toBeTruthy();
+  });
+});
+
+describe('Login berprogres (B14)', () => {
+  it('saat auth memanggil onKemajuan, layar menampilkan persen', async () => {
+    pasangAuthPalsu({
+      login: async (...args: unknown[]) => {
+        const onKemajuan = args[2] as ((p: number) => void) | undefined;
+        onKemajuan?.(0.4);
+        await new Promise<never>(() => {});
+      },
+    });
+    await render(<Login />);
+    await isiMasuk('a@contoh.id', 'Rahasia123');
+    await waitFor(() =>
+      expect(
+        screen.getByText('Menghitung kunci keamanan… 40%'),
+      ).toBeTruthy(),
+    );
   });
 });

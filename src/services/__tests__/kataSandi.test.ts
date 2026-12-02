@@ -43,3 +43,27 @@ describe('kataSandi', () => {
     expect(bandingkanWaktuKonstan(a, new Uint8Array([1, 2, 3, 4, 5]))).toBe(false);
   });
 });
+
+describe('hashSandi chunked (B14)', () => {
+  it('hashSandi chunked == pbkdf2 noble langsung', async () => {
+    const { pbkdf2 } = await import('@noble/hashes/pbkdf2.js');
+    const { sha256 } = await import('@noble/hashes/sha2.js');
+    const salt = new Uint8Array(16).fill(11);
+    const langsung = keHex(
+      pbkdf2(sha256, 'Rahasia123', salt, { c: 100000, dkLen: 32 }),
+    );
+    expect(await hashSandi('Rahasia123', salt)).toBe(langsung);
+  });
+
+  it('onKemajuan dipanggil naik dan berakhir 1', async () => {
+    const nilai: number[] = [];
+    await hashSandi('Rahasia123', new Uint8Array(16).fill(7), (p) => {
+      nilai.push(p);
+    });
+    expect(nilai.length).toBeGreaterThan(0);
+    expect(nilai[nilai.length - 1]).toBe(1);
+    for (let i = 1; i < nilai.length; i += 1) {
+      expect(nilai[i]).toBeGreaterThanOrEqual(nilai[i - 1]);
+    }
+  });
+});
