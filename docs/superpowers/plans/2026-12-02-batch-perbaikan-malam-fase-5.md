@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Perbaiki 7 temuan malam 2 Des 2026 di Fase 5 (kuis kosong, slider crash, scroll terpotong, loading/fallback, GIF offline, visual daftar artikel, video baru) tanpa mengubah arsitektur Fase 5.
+**Goal:** Perbaiki 8 temuan malam 2 Des 2026 di Fase 5 (kuis kosong, slider crash, scroll terpotong, loading/fallback, GIF offline, visual daftar artikel, video baru, error boundary per-widget) tanpa mengubah arsitektur Fase 5.
 
 **Architecture:** Semua perbaikan mengikuti pola yang sudah ada di codebase: fallback ke modul kode bila DB kosong (pola SOAL/ARTIKEL), perbaikan satu baris untuk crash aksesibilitas, `contentContainerStyle` untuk scroll, `ActivityIndicator` + teks untuk loading, blok artikel baru untuk GIF/video, dan `expo-video` untuk pemutar inline.
 
@@ -20,6 +20,16 @@
 - Library baru hanya `expo-video` (DEC-68); instal via `npx expo install`.
 - `src/engine/` dan `src/sim/` dilarang import react/react-native/expo-*.
 - Tes mengikuti pola yang sudah ada: vitest untuk layanan/engine (mock expo-crypto), jest + RNTL untuk UI (mock/spy pabrik layanan; `await waitFor` untuk asersi pasca-tekan; urutan describe sensitif — lihat catatan ModePakar.test.tsx).
+
+## Catatan redbox 17:48 (Alvin, main chat)
+
+Artikel Bayes + EKG redbox di HP: `Invalid accessibility role value: slider`
+(`RCTView`, `Penggeser.tsx:64`). Satu-satunya `accessibilityRole="slider"`
+di codebase; semua nilai lain valid. Tuntutan Alvin: satu widget/konten
+yang error tidak boleh meledakkan satu layar (error boundary per-widget,
+Task B8) + semua proses muat harus punya loading state yang jelas
+("harusnya kalau online kan yaa dikasih ... loading spinnernya dll nya
+semuanya") + pola yang sama ke kuis + hub Edukasi.
 
 ## Review Focus
 
@@ -60,8 +70,25 @@
 - [ ] **Step 1: Write the failing test** — render `EkgSlider` (atau `BayesSlider`), cari track lewat `accessibilityLabel`, asersi `props.accessibilityRole === 'adjustable'`.
 - [ ] **Step 2: Run test to verify it fails** — FAIL (role masih `'slider'`).
 - [ ] **Step 3: Implement** — `accessibilityRole="slider"` ⇒ `"adjustable"` di `Penggeser.tsx:64` (satu baris; dua `accessibilityRole="button"` di baris 48/76 tidak diubah).
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau.
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: buka artikel Bayes + artikel EKG (tutup penuh Expo Go dulu) — tidak ada lagi redbox; slider bisa digeser.
 - [ ] **Step 5: Commit** — `B2: perbaiki accessibilityRole slider`.
+
+### Task B8: Error boundary per-widget (tuntutan Alvin 17:48 — redbox artikel)
+
+**Files:**
+- Create: `src/ui/components/BatasGalat.tsx`
+- Modify: `src/ui/belajar/PembacaArtikel.tsx`, `app/kuis/[mode].tsx`, `app/(tabs)/edukasi.tsx`, `src/content/strings.ts`
+- Test: `src/ui/__tests__/BatasGalat.test.tsx`, `src/ui/__tests__/PembacaArtikel.test.tsx`
+
+**Interfaces:**
+- Consumes: pola `BatasGalatGl` (`src/ui/sim/BatasGalatGl.tsx`, T-423 — class component, `getDerivedStateFromError` + `componentDidCatch`)
+- Produces: `BatasGalat({ judul?, isi?, children })` — satu komponen gagal ⇒ notice lokal, bukan crash layar
+
+- [ ] **Step 1: Write the failing test** — `BatasGalat.test.tsx`: anak yang throw saat render ⇒ fallback tampil (judul + isi dari strings, testID `batas-galat`), bukan throw ke atas. `PembacaArtikel.test.tsx`: widget blok yang throw ⇒ artikel tetap tampil + notice fallback tampil (satu widget gagal tidak menelan artikel).
+- [ ] **Step 2: Run test to verify it fails** — FAIL (`BatasGalat` belum ada; widget throw ⇒ tes crash).
+- [ ] **Step 3: Implement** — `BatasGalat` class component (pola `BatasGalatGl`): `getDerivedStateFromError` ⇒ tampilkan fallback (`View` + judul/isi + testID `batas-galat`); `componentDidCatch` ⇒ `console.warn('[batas-galat] ...')`. Bungkus TIAP widget blok di `PembacaArtikel` (case `widget` di render blok) dengan `BatasGalat` (fallback: `WIDGET_GAGAL_JUDUL`/`WIDGET_GAGAL_ISI` dari strings.ts). Terapkan pola yang sama ke layar rawan lain: tiap komponen soal di sesi kuis (`app/kuis/[mode].tsx` — bungkus area soal) dan HubBelajar di hub Edukasi.
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: artikel Bayes + artikel EKG terbuka (tutup penuh Expo Go dulu).
+- [ ] **Step 5: Commit** — `B8: error boundary per-widget`.
 
 ### Task B3: Scroll sampai bawah (hub Edukasi + pembaca artikel)
 
