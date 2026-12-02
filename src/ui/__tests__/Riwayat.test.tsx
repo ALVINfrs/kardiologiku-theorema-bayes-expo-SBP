@@ -7,6 +7,7 @@ import LayarDaftar from '../../../app/riwayat/index';
 import LayarDetail from '../../../app/riwayat/[id]';
 import { LayarHasil } from '../components/LayarHasil';
 import * as layananRiwayat from '../../services/riwayat';
+import * as layananBelajar from '../../services/belajar';
 import { DeteksiService } from '../../services/deteksi';
 import type { RiwayatTersimpan } from '../../data/repositories/riwayat';
 import { KB } from '../../knowledge/seed';
@@ -85,6 +86,20 @@ describe('Riwayat (T-205)', () => {
     mockDorong.mockClear();
     mockKembali.mockClear();
     jest.restoreAllMocks();
+    // T-513: LayarHasil memuat KartuRekomendasi — layanan belajar di-spy
+    // di sini (setelah restoreAllMocks, kalau tidak spy modul-level mati).
+    // Topik kosong ⇒ kartu tidak tampil.
+    jest
+      .spyOn(layananBelajar, 'buatTopikRepository')
+      .mockResolvedValue({
+        daftar: async () => [],
+        petaHipotesis: async () => ({}),
+      } as never);
+    jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
+      daftar: async () => [],
+      muat: async () => null,
+      simpan: jest.fn(),
+    } as never);
     useSesi.setState({ pengguna: null, tamu: false });
     useDeteksi.setState({
       mode: 'awam',

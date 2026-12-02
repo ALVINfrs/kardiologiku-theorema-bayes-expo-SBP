@@ -1,6 +1,6 @@
 // Layar Edukasi (T-502): 4 segmen — Belajar, Artikel, Kuis, Referensi
 // (PRD §14.1, DESIGN §18). Artikel dibaca dari ArtikelRepository dan
-// difilter lokal (cari + topik); Kuis (T-513) belum ada ⇒ EmptyState.
+// difilter lokal (cari + topik); Kuis (T-513) ⇒ pemilih mode.
 // Ketuk baris artikel ⇒ pembaca (T-511: artikel seed kini ada di DB).
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -9,18 +9,19 @@ import {
   EDUKASI_ARTIKEL_KOSONG,
   EDUKASI_CARI,
   EDUKASI_JUDUL,
-  EDUKASI_KUIS_KOSONG,
   EDUKASI_SEGMENT_ARTIKEL,
   EDUKASI_SEGMENT_BELAJAR,
   EDUKASI_SEGMENT_KUIS,
   EDUKASI_SEGMENT_REFERENSI,
   EDUKASI_SEMUA,
+  KUIS_JUDUL,
 } from '../../src/content/strings';
 import type { Artikel, Topik } from '../../src/data/repositories/belajar';
 import * as layananBelajar from '../../src/services/belajar';
 import { useSesi } from '../../src/store/sesi';
 import { HubBelajar } from '../../src/ui/belajar/HubBelajar';
 import { SegmenReferensi } from '../../src/ui/belajar/SegmenReferensi';
+import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
 import { Chip } from '../../src/ui/components/Chip';
 import { EmptyState } from '../../src/ui/components/EmptyState';
@@ -141,7 +142,7 @@ export default function Layar() {
             )}
           </View>
         ) : segmen === 'kuis' ? (
-          <EmptyState judul={EDUKASI_SEGMENT_KUIS} isi={EDUKASI_KUIS_KOSONG} />
+          <Button label={KUIS_JUDUL} onPress={() => router.push('/kuis')} />
         ) : (
           <SegmenReferensi />
         )}

@@ -3,6 +3,7 @@
 // T-205: prop hasilAwal (detail riwayat — tampilkan hasil tersimpan tanpa
 // hitung ulang dan tanpa simpan lagi) + simpan otomatis sekali bila login
 // + catatan tamu.
+// T-513: kartu "Pelajari lebih lanjut" (rekomendasi belajar §11.10).
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -49,6 +50,7 @@ import { SeverityBadge } from './SeverityBadge';
 import { StripEkgAnimasi } from './StripEkgAnimasi';
 import { StripEkgMini } from './StripEkgMini';
 import { Toast } from './Toast';
+import { KartuRekomendasi } from '../belajar/KartuRekomendasi';
 
 const VARIAN_FLAG: Record<RedFlag['tingkat'], VarianBanner> = {
   darurat: 'danger',
@@ -244,6 +246,8 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
               </View>
             ) : null}
           </Card>
+
+          <KartuRekomendasi daftar={daftar} />
 
           {!pengguna && !hasilAwal ? (
             <Text className="font-sans text-[13px] leading-[18px] text-ink-muted">

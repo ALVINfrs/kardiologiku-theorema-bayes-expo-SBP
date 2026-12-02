@@ -544,3 +544,53 @@ export const EDUKASI_NADI_ULANGI = 'Ulangi';
 export const EDUKASI_BANDINGKAN_A = 'Irama A';
 export const EDUKASI_BANDINGKAN_B = 'Irama B';
 export const EDUKASI_BANDINGKAN_PEMBANDING = 'Pembanding';
+
+// Kuis (T-513, PRD §14.4).
+export const KUIS_JUDUL = 'Kuis';
+export const KUIS_MODE_LATIHAN = 'Latihan adaptif';
+export const KUIS_MODE_LATIHAN_DESKRIPSI =
+  'Soal dipilih dari topik yang penguasaanmu paling belum pasti.';
+export const KUIS_MODE_UJIAN = 'Ujian topik';
+export const KUIS_MODE_UJIAN_DESKRIPSI = '10 soal dari satu topik pilihanmu.';
+export const KUIS_MODE_EKG = 'Baca EKG';
+export const KUIS_MODE_EKG_DESKRIPSI = '10 strip EKG sintetis untuk dibaca.';
+export const KUIS_MODE_KASUS = 'Kasus pasien virtual';
+export const KUIS_MODE_KASUS_DESKRIPSI =
+  '10 pasien sintetis — tebak iramanya dari gejala dan temuan.';
+export const KUIS_MODE_HARIAN = 'Tantangan harian';
+export const KUIS_MODE_HARIAN_DESKRIPSI = '5 soal dari rekomendasi belajarmu.';
+export const KUIS_PILIH_MODE = 'Pilih mode kuis';
+export const KUIS_PILIH_TOPIK = 'Pilih topik ujian';
+export const KUIS_CEK = 'Cek jawaban';
+export const KUIS_LANJUT = 'Lanjut';
+export const KUIS_BENAR = 'Benar!';
+export const KUIS_SALAH = 'Belum tepat';
+export const KUIS_PENJELASAN = 'Penjelasan';
+export const KUIS_SUMBER = 'Sumber';
+export const KUIS_BACA_ARTIKEL = 'Baca artikel terkait';
+export const KUIS_PL_NAIK = 'Penguasaan naik';
+export const KUIS_PL_TURUN = 'Penguasaan turun';
+export const KUIS_PL_TETAP = 'Penguasaan';
+export const KUIS_RINGKASAN_JUDUL = 'Ringkasan sesi';
+export const KUIS_SKOR = 'Skor';
+export const KUIS_MAIN_LAGI = 'Main lagi';
+export const KUIS_KEMBALI_EDUKASI = 'Kembali ke Edukasi';
+export const KUIS_JAWAB_DI_KUIS = 'Jawab di Kuis';
+export const KUIS_GAMBAR_PERBESAR = 'Ketuk untuk memperbesar';
+export const KUIS_GAMBAR_KECIL = 'Ketuk untuk mengecilkan';
+export const KUIS_TAMU_CATATAN =
+  'Kamu bermain sebagai tamu — progres hanya tersimpan di sesi ini.';
+export const KUIS_HITUNG_MASUKKAN = 'Masukkan jawaban angka';
+export const KUIS_KOSONG = 'Belum ada soal.';
+export const KUIS_SELESAI = 'Sesi selesai';
+export const KUIS_REKOMENDASI_JUDUL = 'Pelajari lebih lanjut';
+export const KUIS_XP_SEGERA = 'XP dan lencana segera hadir.';
+export const KUIS_PERTANYAAN = 'Pertanyaan';
+export const KUIS_BENAR_SALAH_BENAR = 'Benar';
+export const KUIS_BENAR_SALAH_SALAH = 'Salah';
+export const KUIS_URUT_PETUNJUK = 'Susun urutan yang benar dengan tombol naik dan turun.';
+export const KUIS_COCOK_PETUNJUK = 'Ketuk satu butir kiri, lalu pasangannya di kanan.';
+export const KUIS_PASANGAN_BENAR = 'Pasangan benar';
+export const KUIS_PASANGAN_SALAH = 'Pasangan belum tepat';
+export const KUIS_TOPIK = 'Topik';
+export const KUIS_SOAL_KE = 'Soal {n} dari {total}';

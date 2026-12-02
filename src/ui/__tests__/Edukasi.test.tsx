@@ -14,12 +14,12 @@ import {
   EDUKASI_ARTIKEL_KOSONG,
   EDUKASI_CARI,
   EDUKASI_GLOSARIUM_JUDUL,
-  EDUKASI_KUIS_KOSONG,
   EDUKASI_LANJUTKAN_KOSONG,
   EDUKASI_MASUK_SIMPAN,
   EDUKASI_MITOS_JUDUL,
   EDUKASI_PETA_SEGERA,
   EDUKASI_REKOMENDASI_KOSONG,
+  KUIS_JUDUL,
 } from '../../content/strings';
 
 const mockDorong = jest.fn();
@@ -185,11 +185,11 @@ describe('Edukasi (T-502)', () => {
     await waitFor(() => expect(screen.getByText(EDUKASI_ARTIKEL_KOSONG)).toBeTruthy());
   });
 
-  it('Kuis: segmen belum selesai tampil EmptyState, bukan crash', async () => {
+  it('Kuis: segmen membuka pemilih mode (T-513)', async () => {
     pasangRepoPalsu();
     await render(<LayarEdukasi />);
     fireEvent.press(screen.getByLabelText('segmen-kuis'));
-    await waitFor(() => expect(screen.getByText(EDUKASI_KUIS_KOSONG)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(KUIS_JUDUL)).toBeTruthy());
   });
 
   it('Referensi: Jurnal/Berita EmptyState; mitos swipe + glosarium tampil', async () => {

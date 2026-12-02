@@ -14,7 +14,6 @@ import {
   EDUKASI_CALLOUT_INFO,
   EDUKASI_CALLOUT_PERINGATAN,
   EDUKASI_CALLOUT_TIPS,
-  EDUKASI_CEK_PAHAM_SEGERA,
   EDUKASI_DIVALIDASI,
   EDUKASI_DRAF_BELUM_DIVALIDASI,
   EDUKASI_KUIS_TOPIK_INI,
@@ -35,6 +34,7 @@ import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { ProbBar } from '../components/ProbBar';
 import { useReduceMotion } from '../useReduceMotion';
+import { CekPaham } from './CekPaham';
 import { EkgSlider } from './widget/EkgSlider';
 import { KonduksiWidget } from './widget/KonduksiWidget';
 import { BayesSlider } from './widget/BayesSlider';
@@ -317,13 +317,7 @@ export function PembacaArtikel({
                   </View>
                 );
               case 'cek-paham':
-                return (
-                  <Card key={`blok-${i}`}>
-                    <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
-                      {EDUKASI_CEK_PAHAM_SEGERA}
-                    </Text>
-                  </Card>
-                );
+                return <CekPaham key={`blok-${i}`} soalId={blok.soalId} pengguna={pengguna} />;
               case 'sumber':
                 return (
                   <View key={`blok-${i}`} className="gap-1">

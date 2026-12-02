@@ -8,6 +8,7 @@ import type { Bukti } from '../../engine/types';
 import { DeteksiService } from '../../services/deteksi';
 import * as layananEkspor from '../../services/export';
 import * as layananRiwayat from '../../services/riwayat';
+import * as layananBelajar from '../../services/belajar';
 import { useDeteksi } from '../../store/deteksi';
 import { useSesi } from '../../store/sesi';
 import { LayarHasil } from '../components/LayarHasil';
@@ -22,6 +23,21 @@ jest.mock('expo-router', () => ({
 jest
   .spyOn(layananRiwayat, 'simpanRiwayatJikaLogin')
   .mockResolvedValue(undefined);
+
+// T-513: LayarHasil memuat KartuRekomendasi — layanan belajar di-spy
+// (tanpa spy, pabrik memanggil dapatkanDb → import('expo-sqlite') dinamis
+// yang gagal di Jest). Topik kosong ⇒ kartu tidak tampil.
+jest
+  .spyOn(layananBelajar, 'buatTopikRepository')
+  .mockResolvedValue({
+    daftar: async () => [],
+    petaHipotesis: async () => ({}),
+  } as never);
+jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
+  daftar: async () => [],
+  muat: async () => null,
+  simpan: jest.fn(),
+} as never);
 
 const BUKTI_G01: Bukti = { bpm: 'lebih_100', ritme: 'tidak_teratur', berdebar: true };
 

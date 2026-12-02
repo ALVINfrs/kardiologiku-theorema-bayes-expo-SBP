@@ -425,4 +425,17 @@ export class TopikRepository {
     }>('SELECT id, urutan, nama FROM topik ORDER BY urutan');
     return baris.map((b) => ({ id: b.id, urutan: b.urutan, nama: b.nama }));
   }
+
+  /** Peta topik → daftar hipotesis (untuk rekomendasi T-512/T-513). */
+  async petaHipotesis(): Promise<Record<string, string[]>> {
+    const baris = await this.ex.getAllAsync<{
+      topik_id: string;
+      hipotesis_id: string;
+    }>('SELECT topik_id, hipotesis_id FROM topik_hipotesis ORDER BY topik_id, hipotesis_id');
+    const peta: Record<string, string[]> = {};
+    for (const b of baris) {
+      (peta[b.topik_id] ??= []).push(b.hipotesis_id);
+    }
+    return peta;
+  }
 }

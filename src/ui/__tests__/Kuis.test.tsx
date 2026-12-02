@@ -1,0 +1,381 @@
+// T-513: UI Kuis — ketujuh tipe soal, alur jawab⇒Cek⇒umpan balik,
+// mastery + kuis_jawaban (User+), tamu di memori, soal ekg dari
+// IramaSpec, rekomendasi di Hasil Deteksi. Jest.
+// Catatan: tes ekg HARUS pertama (EkgStrip interval — lihat
+// WidgetBelajar.test.tsx).
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { SOAL } from '../../content/soal';
+import {
+  KUIS_BENAR,
+  KUIS_CEK,
+  KUIS_JUDUL,
+  KUIS_LANJUT,
+  KUIS_REKOMENDASI_JUDUL,
+  KUIS_RINGKASAN_JUDUL,
+  KUIS_SALAH,
+  KUIS_TAMU_CATATAN,
+} from '../../content/strings';
+import * as layananBelajar from '../../services/belajar';
+import { useSesi } from '../../store/sesi';
+import LayarKuisMode from '../../../app/kuis/[mode]';
+import { KartuRekomendasi } from '../belajar/KartuRekomendasi';
+import { CekPaham } from '../belajar/CekPaham';
+import { SoalEkg } from '../belajar/soal/SoalEkg';
+import { SoalPg } from '../belajar/soal/SoalPg';
+import { SoalBs } from '../belajar/soal/SoalBs';
+import { SoalUrut } from '../belajar/soal/SoalUrut';
+import { SoalCocok } from '../belajar/soal/SoalCocok';
+import { SoalHitung } from '../belajar/soal/SoalHitung';
+import { SoalKasus } from '../belajar/soal/SoalKasus';
+import { benarUntuk } from '../../engine/penilaian';
+
+const mockDorong = jest.fn();
+let mockParams: Record<string, string> = { mode: 'latihan' };
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: jest.fn(), push: mockDorong, back: jest.fn() }),
+  useLocalSearchParams: () => mockParams,
+  Redirect: () => null,
+}));
+
+jest.mock('expo-secure-store', () => ({
+  __esModule: true,
+  getItemAsync: jest.fn(async () => null),
+  setItemAsync: jest.fn(async () => undefined),
+  deleteItemAsync: jest.fn(async () => undefined),
+}));
+
+function penggunaU1() {
+  return {
+    id: 'u1',
+    nama: 'Alvin',
+    email: 'a@contoh.id',
+    passwordHash: 'hash',
+    salt: 'salt',
+    kdf: 'pbkdf2-sha256:100000:32',
+    role: 'user' as const,
+    createdAt: new Date().toISOString(),
+    lastLoginAt: null,
+    disabled: false,
+  };
+}
+
+const mockSimpanMastery = jest.fn();
+const mockCatatJawaban = jest.fn();
+
+function pasangRepoPalsu() {
+  const soalBank = SOAL.filter((s) => s.id === 'S-sinus-01');
+  jest
+    .spyOn(layananBelajar, 'buatSoalRepository')
+    .mockResolvedValue({ daftar: async () => soalBank } as never);
+  jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
+    daftar: async () => [],
+    muat: async () => null,
+    simpan: mockSimpanMastery,
+  } as never);
+  jest.spyOn(layananBelajar, 'buatKuisJawabanRepository').mockResolvedValue({
+    catat: mockCatatJawaban,
+    daftar: async () => [],
+  } as never);
+  jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
+    daftar: async () => [{ id: 'sinus', urutan: 2, nama: 'Sinus' }],
+    petaHipotesis: async () => ({ sinus: ['normal', 'sinus_takikardia', 'sinus_bradikardia'] }),
+  } as never);
+}
+
+beforeEach(() => {
+  jest.restoreAllMocks();
+  mockSimpanMastery.mockClear();
+  mockCatatJawaban.mockClear();
+  mockDorong.mockClear();
+  mockParams = { mode: 'latihan' };
+  useSesi.setState({ pengguna: penggunaU1(), tamu: false });
+});
+
+const soalDariId = (id: string) => SOAL.find((s) => s.id === id) as (typeof SOAL)[number];
+
+describe('SoalEkg (HARUS pertama — interval EkgStrip)', () => {
+  it('strip dibangkitkan dari irama kunci; gambar bisa diketuk (perbesar)', async () => {
+    const soal = soalDariId('S-ekg-01');
+    const onUbah = jest.fn();
+    await render(
+      <SoalEkg soal={soal} jawaban={null} onUbahJawaban={onUbah} terkunci={false} />,
+    );
+    expect(await screen.findByTestId('ekg-soal-strip')).toBeTruthy();
+    expect(screen.getByText('Fibrilasi atrium')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('ekg-gambar'));
+    await waitFor(() =>
+      expect(screen.getByTestId('ekg-gambar-besar')).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByTestId('ekg-gambar'));
+    await waitFor(() =>
+      expect(screen.queryByTestId('ekg-gambar-besar')).toBeNull(),
+    );
+  });
+});
+
+describe('benarUntuk (7 tipe)', () => {
+  it('pg/bs/ekg/kasus: teks jawaban', () => {
+    expect(benarUntuk(soalDariId('S-sinus-01'), '60–100 kali/menit')).toBe(true);
+    expect(benarUntuk(soalDariId('S-sinus-01'), '40–60 kali/menit')).toBe(false);
+    expect(benarUntuk(soalDariId('S-fa-01'), true)).toBe(true);
+    expect(benarUntuk(soalDariId('S-fa-01'), false)).toBe(false);
+    expect(benarUntuk(soalDariId('S-ekg-01'), 'Fibrilasi atrium')).toBe(true);
+    expect(benarUntuk(soalDariId('S-fa-04'), 'Fibrilasi atrium')).toBe(true);
+    expect(benarUntuk(soalDariId('S-fa-04'), 'WPW')).toBe(false);
+  });
+
+  it('urut: urutan persis', () => {
+    const benar = [
+      'Nodus SA',
+      'Atrium',
+      'Nodus AV',
+      'Berkas His',
+      'Serabut Purkinje',
+    ];
+    expect(benarUntuk(soalDariId('S-konduksi-01'), benar)).toBe(true);
+    expect(
+      benarUntuk(soalDariId('S-konduksi-01'), [...benar].reverse()),
+    ).toBe(false);
+  });
+
+  it('cocok: pasangan persis', () => {
+    const benar = {
+      'Pingsan + nyeri dada': 'Segera ke IGD',
+      'Pernah pingsan saja': 'Periksa ke dokter dalam waktu dekat',
+      'Pingsan + riwayat keluarga meninggal mendadak':
+        'Periksa ke dokter spesialis jantung sesegera mungkin',
+    };
+    expect(benarUntuk(soalDariId('S-bahaya-01'), benar)).toBe(true);
+    expect(
+      benarUntuk(soalDariId('S-bahaya-01'), {
+        ...benar,
+        'Pingsan + nyeri dada': 'Periksa ke dokter dalam waktu dekat',
+      }),
+    ).toBe(false);
+  });
+
+  it('hitung: toleransi', () => {
+    expect(benarUntuk(soalDariId('S-bayes-01'), 0.63)).toBe(true);
+    expect(benarUntuk(soalDariId('S-bayes-01'), 0.635)).toBe(true);
+    expect(benarUntuk(soalDariId('S-bayes-01'), 0.7)).toBe(false);
+  });
+});
+
+describe('komponen soal: pilih + terkunci', () => {
+  it('SoalPg: pilih opsi', async () => {
+    const soal = soalDariId('S-sinus-01');
+    const onUbah = jest.fn();
+    await render(
+      <SoalPg soal={soal} jawaban={null} onUbahJawaban={onUbah} terkunci={false} />,
+    );
+    fireEvent.press(screen.getByText('60–100 kali/menit'));
+    expect(onUbah).toHaveBeenCalledWith('60–100 kali/menit');
+  });
+
+  it('SoalPg: terkunci benar tampil Benar, salah tampil Belum tepat', async () => {
+    const soal = soalDariId('S-sinus-01');
+    const onUbah = jest.fn();
+    await render(
+      <SoalPg
+        soal={soal}
+        jawaban="60–100 kali/menit"
+        onUbahJawaban={onUbah}
+        terkunci
+      />,
+    );
+    await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy());
+  });
+
+  it('SoalPg: terkunci salah tampil Belum tepat', async () => {
+    const soal = soalDariId('S-sinus-01');
+    const onUbah = jest.fn();
+    await render(
+      <SoalPg
+        soal={soal}
+        jawaban="40–60 kali/menit"
+        onUbahJawaban={onUbah}
+        terkunci
+      />,
+    );
+    await waitFor(() => expect(screen.getByText(KUIS_SALAH)).toBeTruthy());
+  });
+
+  it('SoalBs: pilih Benar/Salah', async () => {
+    const soal = soalDariId('S-fa-01');
+    const onUbah = jest.fn();
+    await render(
+      <SoalBs soal={soal} jawaban={null} onUbahJawaban={onUbah} terkunci={false} />,
+    );
+    fireEvent.press(screen.getByTestId('bs-benar'));
+    expect(onUbah).toHaveBeenCalledWith(true);
+  });
+
+  it('SoalUrut: geser dengan tombol naik/turun', async () => {
+    const soal = soalDariId('S-konduksi-01');
+    const onUbah = jest.fn();
+    await render(
+      <SoalUrut soal={soal} jawaban={null} onUbahJawaban={onUbah} terkunci={false} />,
+    );
+    // Urutan awal = opsiJson (acak); naikkan butir terakhir ke atas.
+    fireEvent.press(screen.getByTestId('urut-naik-4'));
+    expect(onUbah).toHaveBeenCalled();
+    const urutan = onUbah.mock.calls[0][0] as string[];
+    expect(urutan).toHaveLength(5);
+    expect(urutan[3]).toBe('Berkas His');
+    expect(urutan[4]).toBe('Atrium');
+  });
+
+  it('SoalCocok: ketuk kiri lalu kanan memasangkan', async () => {
+    const soal = soalDariId('S-bahaya-01');
+    const onUbah = jest.fn();
+    await render(
+      <SoalCocok soal={soal} jawaban={null} onUbahJawaban={onUbah} terkunci={false} />,
+    );
+    // Tekan teks di dalam Pressable (pola SoalPg). Tunggu re-render
+    // (kiri terpilih ⇒ kanan aktif) sebelum ketuk kanan — pelajaran T-502.
+    fireEvent.press(screen.getByText('Pingsan + nyeri dada'));
+    await waitFor(() =>
+      expect(
+        (screen.getByTestId('cocok-kiri-0').props as Record<string, unknown>)
+          .accessibilityState,
+      ).toEqual({ selected: true, disabled: false }),
+    );
+    fireEvent.press(screen.getByText('Segera ke IGD'));
+    await waitFor(() =>
+      expect(onUbah).toHaveBeenCalledWith({
+        'Pingsan + nyeri dada': 'Segera ke IGD',
+      }),
+    );
+  });
+
+  it('SoalHitung: ketik angka (koma desimal diterima)', async () => {
+    const soal = soalDariId('S-bayes-01');
+    const onUbah = jest.fn();
+    await render(
+      <SoalHitung soal={soal} jawaban={null} onUbahJawaban={onUbah} terkunci={false} />,
+    );
+    fireEvent.changeText(screen.getByTestId('hitung-input'), '0,63');
+    expect(onUbah).toHaveBeenCalledWith(0.63);
+  });
+
+  it('SoalKasus: tampilkan vignette + opsi hipotesis', async () => {
+    const soal = soalDariId('S-fa-04');
+    const onUbah = jest.fn();
+    await render(
+      <SoalKasus soal={soal} jawaban={null} onUbahJawaban={onUbah} terkunci={false} />,
+    );
+    expect(screen.getByText(/Perempuan 68 tahun/)).toBeTruthy();
+    fireEvent.press(screen.getByText('Fibrilasi atrium'));
+    expect(onUbah).toHaveBeenCalledWith('Fibrilasi atrium');
+  });
+});
+
+describe('sesi kuis (latihan, bank 1 soal)', () => {
+  it('jawab ⇒ Cek ⇒ umpan balik ⇒ ringkasan; mastery + jawaban tersimpan (User)', async () => {
+    pasangRepoPalsu();
+    await render(<LayarKuisMode />);
+    expect(screen.getByText(KUIS_JUDUL)).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        screen.getByText('Berapa rentang denyut istirahat normal?'),
+      ).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByText('60–100 kali/menit'));
+    // Tunggu re-render (pilihan terpilih) sebelum Cek — pelajaran T-502.
+    await waitFor(() =>
+      expect(
+        (screen.getByTestId('pg-opsi-1').props as Record<string, unknown>)
+          .accessibilityState,
+      ).toEqual({ selected: true, disabled: false }),
+    );
+    fireEvent.press(screen.getByText(KUIS_CEK));
+    await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy());
+    expect(screen.getByText(/Irama sinus normal/)).toBeTruthy();
+    expect(mockSimpanMastery).toHaveBeenCalledWith(
+      'u1',
+      'sinus',
+      expect.any(Number),
+      1,
+    );
+    expect(mockCatatJawaban).toHaveBeenCalledWith(
+      expect.objectContaining({ soalId: 'S-sinus-01', benar: 1 }),
+    );
+    fireEvent.press(screen.getByText(KUIS_LANJUT));
+    await waitFor(() => expect(screen.getByText(KUIS_RINGKASAN_JUDUL)).toBeTruthy());
+    expect(screen.getByTestId('ringkasan-skor')).toBeTruthy();
+    expect(screen.getByText('1/1')).toBeTruthy();
+  });
+
+  it('tamu: jawaban tidak menulis DB, ada catatan tamu', async () => {
+    useSesi.setState({ pengguna: null, tamu: true });
+    mockParams = { mode: 'ujian', topik: 'sinus' };
+    pasangRepoPalsu();
+    await render(<LayarKuisMode />);
+    await waitFor(() =>
+      expect(
+        screen.getByText('Berapa rentang denyut istirahat normal?'),
+      ).toBeTruthy(),
+    );
+    expect(screen.getByText(KUIS_TAMU_CATATAN)).toBeTruthy();
+    fireEvent.press(screen.getByText('60–100 kali/menit'));
+    await waitFor(() =>
+      expect(
+        (screen.getByTestId('pg-opsi-1').props as Record<string, unknown>)
+          .accessibilityState,
+      ).toEqual({ selected: true, disabled: false }),
+    );
+    fireEvent.press(screen.getByText(KUIS_CEK));
+    await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy());
+    expect(mockSimpanMastery).not.toHaveBeenCalled();
+    expect(mockCatatJawaban).not.toHaveBeenCalled();
+  });
+});
+
+describe('KartuRekomendasi (Hasil Deteksi)', () => {
+  it('tampilkan 3 teratas tanpa persentase diagnosis', async () => {
+    pasangRepoPalsu();
+    const daftar = [
+      { id: 'fibrilasi_atrium', nama: 'Fibrilasi Atrium', posterior: 0.8 },
+      { id: 'normal', nama: 'Irama Sinus Normal', posterior: 0.05 },
+    ];
+    await render(<KartuRekomendasi daftar={daftar} />);
+    await waitFor(() => expect(screen.getByText(KUIS_REKOMENDASI_JUDUL)).toBeTruthy());
+    expect(screen.getByText('Sinus')).toBeTruthy();
+    expect(screen.queryByText(/%/)).toBeNull();
+    expect(screen.queryByText(/0,8/)).toBeNull();
+  });
+});
+
+describe('cek-paham di pembaca artikel', () => {
+  it('pg/bs/hitung dijawab inline + mastery diperbarui', async () => {
+    pasangRepoPalsu();
+    await render(<CekPaham soalId="S-fa-01" pengguna={penggunaU1()} />);
+    expect(
+      screen.getByText(
+        'Fibrilasi atrium meningkatkan risiko pembentukan bekuan darah dan stroke.',
+      ),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByTestId('bs-benar'));
+    await waitFor(() =>
+      expect(
+        (screen.getByTestId('bs-benar').props as Record<string, unknown>)
+          .accessibilityState,
+      ).toEqual({ selected: true, disabled: false }),
+    );
+    fireEvent.press(screen.getByText(KUIS_CEK));
+    await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy());
+    expect(mockSimpanMastery).toHaveBeenCalledWith(
+      'u1',
+      'fibrilasi_atrium',
+      expect.any(Number),
+      1,
+    );
+  });
+
+  it('tipe lain ⇒ tombol "Jawab di Kuis"', async () => {
+    await render(<CekPaham soalId="S-konduksi-01" pengguna={penggunaU1()} />);
+    fireEvent.press(screen.getByText('Jawab di Kuis'));
+    expect(mockDorong).toHaveBeenCalledWith('/kuis');
+  });
+});
