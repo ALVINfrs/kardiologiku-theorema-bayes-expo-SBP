@@ -369,6 +369,10 @@ function Adegan3D({
   const sudahPanggilFps = useRef(false);
   // T-433: frame pertama dilaporkan sekali (pola onFpsRendah di atas).
   const sudahLaporFrame = useRef(false);
+  // T-435: frame kedua = bukti frame pertama terpresentasi (loop maju).
+  const sudahLaporFrameKedua = useRef(false);
+  const jumlahFrameRef = useRef(0);
+  const tFramePertamaRef = useRef(0);
   // T-427: putar halus + inersia (useFrame) + kilau merapat (mockup ×0,35).
   const putaranHalusRef = useRef({ x: 0, y: PUTAR_Y_AWAL });
   const kecPutarRef = useRef({ x: 0, y: 0 });
@@ -856,7 +860,19 @@ function Adegan3D({
     // tidak tergantung pada blok kerja frame di bawahnya.
     if (!sudahLaporFrame.current) {
       sudahLaporFrame.current = true;
+      tFramePertamaRef.current = Date.now();
       onFramePertama?.();
+    }
+    // T-435: frame kedua = frame pertama selesai dipresentasikan
+    // (loop maju; siklus frame 1 = biaya presentasi frame pertama —
+    // diagnostik blank 1–2 menit: bila siklus ini 1–2 menit, stall-nya
+    // di compile shader/upload frame pertama, bukan di unduh/parse).
+    jumlahFrameRef.current += 1;
+    if (jumlahFrameRef.current === 2 && !sudahLaporFrameKedua.current) {
+      sudahLaporFrameKedua.current = true;
+      console.log(
+        `[simulasi-3d] frame pertama terpresentasi (siklus frame 1: ${Date.now() - tFramePertamaRef.current}ms)`,
+      );
     }
     const tMs = getTime() * 1000;
     // T-414: posisi impuls dihitung sekali — dipakai lookAt + ketiga bola.
@@ -1629,6 +1645,8 @@ export function LapisanLabel({
   const masukRef = useRef(masuk);
   const ukuranRef = useRef(ukuran);
   const kunciRef = useRef('');
+  // T-435: log label statis sekali per mount (lihat tick di bawah).
+  const sudahLaporStatis = useRef(false);
 
   useEffect(() => {
     masukRef.current = masuk;
@@ -1652,6 +1670,17 @@ export function LapisanLabel({
         setTata(tataLabel(daftar, uk.lebar, uk.tinggi));
       }
       const p = proyeksiRef.current;
+      // T-435: label statis (first paint) sementara frame GL belum jalan —
+      // diagnostik blank 1–2 menit (laporan Alvin 2 Des 09:04: label
+      // muncul, GLB tidak). Sekali per mount: bila log ini muncul lalu
+      // "frame pertama" baru muncul 1–2 menit kemudian, terbukti label
+      // saat blank = first paint statis + belum ada frame GL.
+      if (!p && !sudahLaporStatis.current && daftar.length > 0) {
+        sudahLaporStatis.current = true;
+        console.log(
+          '[simulasi-3d] label statis — proyeksiRef null (frame GL belum jalan)',
+        );
+      }
       if (p && p.versi !== versiRef.current) {
         versiRef.current = p.versi;
         const dariProyeksi: LabelTataMasuk[] = daftar.map((m) => {

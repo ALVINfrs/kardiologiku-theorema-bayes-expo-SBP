@@ -1293,6 +1293,36 @@ describe('Overlay loading tahan sampai frame pertama (T-433)', () => {
     );
     expect(await screen.findByTestId('canvas-3d')).toBeTruthy();
   });
+
+  it('frame kedua → log "frame pertama terpresentasi" (bukti loop maju)', async () => {
+    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+    mockMuat(DATA_PALSU, false, 100, 'selesai');
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+    expect(mockFrameCb.current).not.toBeNull();
+    // Panggil 2× (badan useFrame melempar di Jest — artefak mock,
+    // ditangkap; sinyal sudah dipanggil di awal tiap callback).
+    try {
+      mockFrameCb.current?.({}, 0.016);
+    } catch {
+      // Abaikan: artefak mock Jest, bukan perilaku app.
+    }
+    try {
+      mockFrameCb.current?.({}, 0.016);
+    } catch {
+      // Abaikan: artefak mock Jest, bukan perilaku app.
+    }
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining('frame pertama terpresentasi'),
+    );
+  });
 });
 
 // T-434: tombol zoom di luar heart-gesture (tak bisa dicuri PanResponder).
@@ -1336,6 +1366,60 @@ describe('Tombol zoom di luar heart-gesture (T-434)', () => {
       }
       expect(diDalamGesture).toBe(false);
     }
+  });
+});
+
+// T-435: label statis sementara frame GL belum jalan (diagnostik blank).
+describe('Label statis sementara frame GL belum jalan (T-435)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('proyeksiRef null + label ada → log statis sekali', async () => {
+    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+    const ref: {
+      current: {
+        versi: number;
+        pusat: { x: number; y: number };
+        label: {
+          id: string;
+          ax: number;
+          ay: number;
+          sembunyi: boolean;
+          redup: boolean;
+        }[];
+      } | null;
+    } = { current: null };
+    await render(
+      <LapisanLabel
+        masuk={[
+          {
+            id: 'ventrikel-kiri',
+            teks: 'Ventrikel kiri',
+            x: 30,
+            y: 60,
+            jalur: false,
+            jenis: 'bagian',
+            jangkar: [0.3, -0.47, -0.05],
+          },
+        ]}
+        proyeksiRef={ref}
+        ukuran={{ lebar: 328, tinggi: 320 }}
+        onPilihBagian={() => {}}
+      />,
+    );
+    await waitFor(() =>
+      expect(log).toHaveBeenCalledWith(
+        '[simulasi-3d] label statis — proyeksiRef null (frame GL belum jalan)',
+      ),
+    );
+    // Sekali saja — tick berikutnya tidak mengulang log.
+    const jumlah = log.mock.calls.filter(
+      (c) =>
+        c[0] ===
+        '[simulasi-3d] label statis — proyeksiRef null (frame GL belum jalan)',
+    ).length;
+    expect(jumlah).toBe(1);
   });
 });
 
