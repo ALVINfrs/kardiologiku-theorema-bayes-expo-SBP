@@ -14,6 +14,7 @@ import {
   EDUKASI_ARTIKEL_KOSONG,
   EDUKASI_CARI,
   EDUKASI_GLOSARIUM_JUDUL,
+  EDUKASI_JURNAL_LIHAT,
   EDUKASI_LANJUTKAN_KOSONG,
   EDUKASI_MASUK_SIMPAN,
   EDUKASI_MITOS_JUDUL,
@@ -205,7 +206,7 @@ describe('Edukasi (T-502)', () => {
     await waitFor(() => expect(screen.getByText(KUIS_JUDUL)).toBeTruthy());
   });
 
-  it('Referensi: Jurnal/Berita EmptyState; mitos swipe + glosarium tampil', async () => {
+  it('Referensi: tombol Jurnal + Berita EmptyState; mitos swipe + glosarium tampil', async () => {
     pasangRepoPalsu();
     await render(<LayarEdukasi />);
     fireEvent.press(screen.getByLabelText('segmen-referensi'));
@@ -222,5 +223,10 @@ describe('Edukasi (T-502)', () => {
     expect(screen.queryByText(istilahPertama.definisi)).toBeNull();
     fireEvent.press(screen.getByTestId(`glosarium-${istilahPertama.id}`));
     await waitFor(() => expect(screen.getByText(istilahPertama.definisi)).toBeTruthy());
+    // Jurnal: tombol ⇒ layar jurnal (di akhir, agar urutan ketuk
+    // mitos/glosarium tidak terganggu — pelajaran T-513 soal flush).
+    expect(screen.getByText(EDUKASI_JURNAL_LIHAT)).toBeTruthy();
+    fireEvent.press(screen.getByText(EDUKASI_JURNAL_LIHAT));
+    await waitFor(() => expect(mockDorong).toHaveBeenCalledWith('/edukasi/jurnal'));
   });
 });

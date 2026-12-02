@@ -1,8 +1,9 @@
-// Segmen Referensi hub Edukasi (T-502, PRD §14.1): Jurnal (T-503) dan
-// Berita (T-504) belum ada ⇒ EmptyState; Mitos & Fakta + Glosarium
-// tampil dari konten seed T-501 (kartu swipe + akordeon istilah).
+// Segmen Referensi hub Edukasi (T-502, PRD §14.1): Jurnal (T-503)
+// dan Berita (T-504); Mitos & Fakta + Glosarium tampil dari konten
+// seed T-501 (kartu swipe + akordeon istilah).
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { GLOSARIUM } from '../../content/glosarium';
 import { MITOS_FAKTA } from '../../content/mitos';
 import {
@@ -11,22 +12,27 @@ import {
   EDUKASI_FAKTA_LABEL,
   EDUKASI_GLOSARIUM_JUDUL,
   EDUKASI_JURNAL_JUDUL,
-  EDUKASI_JURNAL_KOSONG,
+  EDUKASI_JURNAL_LIHAT,
   EDUKASI_MITOS_JUDUL,
   EDUKASI_MITOS_KETUK,
   EDUKASI_MITOS_LABEL,
 } from '../../content/strings';
+import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { EmptyState } from '../components/EmptyState';
 import { SectionTitle } from '../components/SectionTitle';
 
 export function SegmenReferensi() {
+  const { push } = useRouter();
   const [mitosTerbuka, setMitosTerbuka] = useState<string | null>(null);
   const [istilahTerbuka, setIstilahTerbuka] = useState<string | null>(null);
 
   return (
     <View className="gap-4">
-      <EmptyState judul={EDUKASI_JURNAL_JUDUL} isi={EDUKASI_JURNAL_KOSONG} />
+      <View className="gap-2">
+        <SectionTitle judul={EDUKASI_JURNAL_JUDUL} />
+        <Button label={EDUKASI_JURNAL_LIHAT} onPress={() => push('/edukasi/jurnal')} />
+      </View>
 
       <EmptyState judul={EDUKASI_BERITA_JUDUL} isi={EDUKASI_BERITA_KOSONG} />
 
