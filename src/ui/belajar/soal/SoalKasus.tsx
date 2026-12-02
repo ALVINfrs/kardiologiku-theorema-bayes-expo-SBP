@@ -3,6 +3,7 @@
 import { Pressable, Text, View } from 'react-native';
 import { KUIS_NOTE } from '../../../content/strings';
 import { benarUntuk, opsiPilihan, type PropsSoalDasar } from './jawaban';
+import { IsiOpsi } from './IsiOpsi';
 import { LabelBenarSalah } from './LabelBenarSalah';
 
 export function SoalKasus({ soal, jawaban, onUbahJawaban, terkunci }: PropsSoalDasar) {
@@ -40,7 +41,7 @@ export function SoalKasus({ soal, jawaban, onUbahJawaban, terkunci }: PropsSoalD
                     : 'border-line bg-surface'
             }`}
           >
-            <Text className="font-sans text-[15px] leading-[22px] text-ink">{teks}</Text>
+            <IsiOpsi teks={teks} testID={`opsi-gambar-${i}`} />
           </Pressable>
         );
       })}

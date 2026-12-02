@@ -23,6 +23,7 @@ import LayarKuisMode from '../../../app/kuis/[mode]';
 import { KartuRekomendasi } from '../belajar/KartuRekomendasi';
 import { CekPaham } from '../belajar/CekPaham';
 import { SoalEkg } from '../belajar/soal/SoalEkg';
+import * as jadwalBeat from '../../sim/beatSchedule';
 import { SoalPg } from '../belajar/soal/SoalPg';
 import { SoalBs } from '../belajar/soal/SoalBs';
 import { SoalUrut } from '../belajar/soal/SoalUrut';
@@ -130,9 +131,24 @@ describe('SoalEkg (HARUS pertama — interval EkgStrip)', () => {
     await waitFor(() =>
       expect(screen.getByTestId('ekg-gambar-besar')).toBeTruthy(),
     );
+
     fireEvent.press(screen.getByTestId('ekg-gambar'));
     await waitFor(() =>
       expect(screen.queryByTestId('ekg-gambar-besar')).toBeNull(),
+    );
+  });
+
+  it('strip memakai irama kunci bank soal, bukan normal (B10)', async () => {
+    const soal = soalDariId('S-ekg-01');
+    const mata = jest.spyOn(jadwalBeat, 'buatJadwal');
+    await render(
+      <SoalEkg soal={soal} jawaban={null} onUbahJawaban={jest.fn()} terkunci={false} />,
+    );
+    expect(await screen.findByTestId('ekg-soal-strip')).toBeTruthy();
+    expect(mata).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'fibrilasi_atrium' }),
+      10000,
+      expect.any(Number),
     );
   });
 });
@@ -437,5 +453,27 @@ describe('B4: bank masih null ⇒ Muatan (bukan EmptyState)', () => {
     await render(<LayarKuisMode />);
     await waitFor(() => expect(screen.getByTestId('muatan')).toBeTruthy());
     expect(screen.queryByText(KUIS_KOSONG)).toBeNull();
+  });
+});
+
+describe('B10: visual di pilihan jawaban kuis', () => {
+  it('opsi kasus yang menyebut irama ⇒ thumbnail strip', async () => {
+    pasangRepoPalsu([soalDariId('S-fa-04')]);
+    await render(<LayarKuisMode />);
+    await waitFor(() =>
+      expect(screen.getByTestId('kasus-opsi-0')).toBeTruthy(),
+    );
+    for (let i = 0; i < 4; i++) {
+      expect(screen.getByTestId(`opsi-gambar-${i}`)).toBeTruthy();
+    }
+  });
+
+  it('opsi pg yang bukan irama ⇒ tanpa gambar', async () => {
+    pasangRepoPalsu([soalDariId('S-fa-03')]);
+    await render(<LayarKuisMode />);
+    await waitFor(() => expect(screen.getByTestId('pg-opsi-0')).toBeTruthy());
+    for (let i = 0; i < 4; i++) {
+      expect(screen.queryByTestId(`opsi-gambar-${i}`)).toBeNull();
+    }
   });
 });

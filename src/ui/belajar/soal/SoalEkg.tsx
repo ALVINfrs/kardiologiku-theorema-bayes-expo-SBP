@@ -3,9 +3,9 @@
 // dari bank soal. Gambar strip bisa diketuk untuk memperbesar.
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { KB } from '../../../knowledge/seed';
+import { hipotesisDariTeks } from '../../../lib/hipotesisDariTeks';
 import { buatJadwal } from '../../../sim/beatSchedule';
-import { iramaDariId } from '../../../sim/rhythms';
+import { IRAMA, iramaDariId } from '../../../sim/rhythms';
 import { EkgStrip } from '../../sim/EkgStrip';
 import {
   KUIS_GAMBAR_KECIL,
@@ -25,7 +25,18 @@ export function SoalEkg({ soal, jawaban, onUbahJawaban, terkunci }: PropsSoalDas
   const kunci = JSON.parse(soal.kunciJson) as string;
   const dipilih = typeof jawaban === 'string' ? jawaban : null;
   const benar = dipilih !== null && benarUntuk(soal, dipilih);
-  const idIrama = KB.hipotesis.find((h) => h.nama === kunci)?.id ?? 'normal';
+  // B10: kunci bank soal bentuk singkat ('Fibrilasi atrium', 'SVT') —
+  // pencocokan nama KB persis gagal, strip selalu normal. Urutan:
+  // ilustrasiId soal (il_ekg_<id>, divalidasi) ⇒ helper(kunci) ⇒ normal.
+  const idDariIlustrasi = soal.ilustrasiId?.startsWith('il_ekg_')
+    ? soal.ilustrasiId.slice('il_ekg_'.length)
+    : null;
+  const idIrama =
+    (idDariIlustrasi && IRAMA.some((r) => r.id === idDariIlustrasi)
+      ? idDariIlustrasi
+      : null) ??
+    hipotesisDariTeks(kunci) ??
+    'normal';
   const spec = iramaDariId(idIrama);
   const [mulai] = useState(() => Date.now());
   const [diperbesar, setDiperbesar] = useState(false);

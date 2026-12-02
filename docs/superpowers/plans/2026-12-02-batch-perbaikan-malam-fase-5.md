@@ -176,6 +176,41 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 - [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: buka artikel bervideo ⇒ video utama bisa diputar di dalam artikel (offline, tanpa internet); video YouTube pelengkap terbuka di YouTube + jelas berlabel eksternal.
 - [ ] **Step 5: Commit** — `B7: video inline buatan Muse + YouTube pelengkap`.
 
+
+### Task B10: Visual di pilihan jawaban kuis (permintaan Alvin 2 Des 18:29)
+
+**Files:**
+- Create: `src/lib/hipotesisDariTeks.ts`, `src/lib/__tests__/hipotesisDariTeks.test.ts` (vitest)
+- Modify: `src/ui/belajar/soal/IsiOpsi.tsx` (baru, bersama), `src/ui/belajar/soal/SoalPg.tsx`, `src/ui/belajar/soal/SoalKasus.tsx`, `src/ui/belajar/soal/SoalEkg.tsx`, `src/ui/__tests__/Kuis.test.tsx`
+- Test: `src/lib/__tests__/hipotesisDariTeks.test.ts`, `src/ui/__tests__/Kuis.test.tsx`
+
+**Interfaces:**
+- Consumes: KB.hipotesis (nama), `StripStatis` (T-510, `lebar`/`tinggi` bisa diatur), `opsiPilihan` (jawaban.ts)
+- Produces: opsi yang menyebut irama menampilkan thumbnail strip EKG kecil di samping teks
+
+- [x] **Step 1: Write the failing test** — helper: semua 12 nama KB + semua bentuk singkat bank soal (fibrilasi atrium, SVT, PVC, WPW, Blok AV, ...) ⇒ id benar; teks bukan irama ⇒ null. Kuis: soal kasus S-fa-04 ⇒ tiap opsi menampilkan `opsi-gambar-<i>`; soal pg yang opsinya bukan irama ⇒ tanpa gambar. SoalEkg S-ekg-01 ⇒ strip memakai jadwal fibrilasi_atrium (bukan normal).
+- [x] **Step 2: Run test to verify it fails** — FAIL (helper belum ada; opsi tanpa gambar; strip EKG selalu normal).
+- [x] **Step 3: Implement** — helper `hipotesisDariTeks(teks)` (normalisasi: huruf kecil, buang 'sindrom ', buang isi kurung, alias svt/pvc/wpw/vt; cocok ke nama KB yang dinormalisasi sama; tak cocok ⇒ null). Komponen bersama `IsiOpsi({ teks, testID })`: bila helper menemukan id ⇒ flex-row thumbnail `StripStatis` (120×44) + teks; bila tidak ⇒ teks saja. Pakai di SoalPg + SoalKasus (testID `pg-opsi-<i>` / `kasus-opsi-<i>` tetap; thumbnail testID `opsi-gambar-<i>`). SoalEkg: perbaiki strip pertanyaan — `idIrama` dari `soal.ilustrasiId` (buang prefix `il_ekg_`, validasi ke IRAMA) ATAU helper(kunci), bukan `h.nama === kunci` (BUG: kunci bank soal bentuk singkat — 'Fibrilasi atrium', 'SVT', 'WPW' — tidak pernah sama dengan nama KB, jadi SEMUA strip soal EKG menampilkan normal). Opsi ekg TETAP teks saja (strip di opsi akan membuat soal jadi cocok-gambar; visualnya sudah ada di strip pertanyaan). bs/urut/cocok/hitung tanpa gambar (opsinya bukan irama: Benar/Salah, butir urutan, pasangan, angka).
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: buka kuis kasus ⇒ tiap opsi ada strip kecilnya; buka soal EKG ⇒ strip sesuai iramanya (bukan normal melulu).
+- [x] **Step 5: Commit** — `B10: visual di pilihan jawaban kuis + perbaiki strip soal EKG`.
+
+
+### Task B11: Muatan di SEMUA proses loading (penegas B4, permintaan Alvin 2 Des 18:29)
+
+**Files:**
+- Modify: `app/edukasi/jurnal.tsx`, `app/edukasi/berita.tsx`, `app/index.tsx` (Gerbang), + layar lain hasil audit (riwayat, profil, pakar, ...), `src/content/strings.ts` (bila perlu label baru)
+- Test: per layar yang diubah (file tesnya masing-masing)
+
+**Interfaces:**
+- Consumes: `Muatan` (B4), `MUAT_*` (strings.ts)
+- Produces: tidak ada lagi layar yang blank/teks-polos saat memuat
+
+- [x] **Step 1: Audit** — SELESAI 2 Des 19:3x WIB (grep `=== null ? null` / `return null` di app/ + src/ui/). Blank/teks-polos saat memuat: (1) `app/_layout.tsx:60` `if (!siap) return null` (font, blank saat startup); (2) `app/index.tsx:75` Gerbang `if (tujuan === null) return null` (init DB, blank saat startup); (3) `app/edukasi/jurnal.tsx:68` teks EDUKASI_JURNAL_MEMUAT saja (tanpa spinner); (4) `app/edukasi/berita.tsx:58` `daftar === null ? null`; (5) `app/riwayat/index.tsx:60` `daftar === null ? null`; (6) `app/riwayat/[id].tsx:30` `if (!baris) return null`; (7) `app/pakar/index.tsx` render seksi kosong saat kb null (tanpa indikator); (8) `app/pakar/hipotesis/[id].tsx:93`, `variabel/[id].tsx:90`, `soal/[id].tsx:55`, `artikel/[id].tsx:55` `return null`; (9) `LencanaView` grid kosong saat memuat (state awal [] — ubah ke null + Muatan). BUKAN loading (dilewati): `app/simulasi/[irama].tsx:21` (lookup KB sinkron, id tak valid), `app/kuis/[mode].tsx` null pengambil soal (render loading sudah Muatan sejak B4), Toast/FieldAuth/StripEkg*/BatasGalatGl/EkgStrip (bukan layar).
+- [ ] **Step 2: Write the failing test** — per layar: saat data masih null/memuat ⇒ `muatan` tampil (bukan teks polos/blank).
+- [ ] **Step 3: Implement** — ganti teks/blank loading dengan `<Muatan label={...} persen={...} />` (persen hanya bila tahapnya terukur, ikut aturan B4); seed/Gerbang: spinner + label saat init DB.
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP per layar.
+- [ ] **Step 5: Commit** — `B11: Muatan di semua proses loading`.
+
 ### Task B9: Kartu "Kuis hari ini" di hub selalu "segera hadir" (laporan 17:54)
 
 **Files:**
