@@ -90,29 +90,104 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 - [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: artikel Bayes + artikel EKG terbuka (tutup penuh Expo Go dulu).
 - [ ] **Step 5: Commit** — `B8: error boundary per-widget`.
 
-### Task B3: Scroll sampai bawah (hub Edukasi + pembaca artikel)
+### Task B3: Scroll sampai bawah — audit semua layar di bawah tab bar (keluhan 17:51)
 
 **Files:**
-- Modify: `app/(tabs)/edukasi.tsx:73`, `src/ui/belajar/PembacaArtikel.tsx:220-222`
-- Test: `src/ui/__tests__/Edukasi.test.tsx`, `src/ui/__tests__/PembacaArtikel.test.tsx`
+- Modify: SEMUA ScrollView vertikal di layar yang bisa dijangkau dari tab (5 tab: Beranda/`index`, Edukasi, Simulasi, Deteksi, Profil + semua rute push dari tab: `app/edukasi/*`, `app/kuis/*`, `app/pakar/*`, `app/riwayat/*`, `app/tentang`, `app/whatif`, `app/pengaturan`, komponen `Beranda`, `PembacaArtikel`, `LayarHasil`, `LayarKenapa`, `WizardDeteksi`, `TapNadi`, `Profil`, `PemutarSimulasi`, `Daftar`, `SegmenReferensi`) — hasil audit 2 Des 18:2x: 35 `<ScrollView`, 22 memakai pola `pb-8`, hanya 4 `contentContainerStyle` di seluruh codebase. ScrollView HORIZONTAL (chip/filter di hub, slider widget) TIDAK kena tab bar — tidak diubah. Layar di luar tab (Login, SetupAdmin, Onboarding, `dev/galeri`) TIDAK diubah (tidak ada tab bar di atasnya).
+- Test: `src/ui/__tests__/Edukasi.test.tsx`, `src/ui/__tests__/PembacaArtikel.test.tsx`, + tes penjaga baru `src/lib/__tests__/ruangTab.test.ts` (pindai statis: tiap ScrollView vertikal di layar tab-reachable memakai `contentContainerStyle` dengan `paddingBottom` ≥ 96)
+- Shared: konstanta `RUANG_TAB_BAWAH` (nilai awal 96 = tab bar ~50–60 + safe area) di `src/ui/theme.ts` atau `src/lib/ruang.ts` — satu tempat, bukan angka tersebar
 
 **Interfaces:**
-- Consumes: `ScrollView` RN; tab bar bawah menutupi ~50–60dp konten
-- Produces: konten paling bawah (tombol "Lihat semua lencana", "Tandai selesai") terlihat penuh + bisa diketuk
+- Consumes: `ScrollView` RN; tab bar bawah menutupi ~50–60dp konten + safe area
+- Produces: konten paling bawah tiap layar tab-reachable terlihat penuh + bisa diketuk
 
-- [ ] **Step 1: Write the failing test** — asersi struktural: `ScrollView` hub + pembaca memakai `contentContainerStyle={{ paddingBottom: <nilai> }}` dengan nilai ≥ 32 (bukan `pb-8` pada ScrollView itu sendiri).
-- [ ] **Step 2: Run test to verify it fails** — FAIL (padding masih di className ScrollView).
-- [ ] **Step 3: Implement** — pindahkan `pb-8` dari `className` ScrollView ke `contentContainerStyle={{ paddingBottom: 32 }}` (naikkan bila tab bar masih menutupi saat cek HP); pola yang sama di kedua file. Layar lain dengan pola `ScrollView className="flex-1 bg-paper px-6 pb-8 pt-14"` TIDAK diubah (di luar batch; dicatat sebagai tindak lanjut).
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: gulir hub sampai bawah (tombol "Lihat semua lencana" penuh + ketuk jalan), gulir pembaca sampai bawah (blok terakhir + "Tandai selesai" penuh).
-- [ ] **Step 5: Commit** — `B3: scroll sampai bawah hub + pembaca`.
+- [ ] **Step 1: Write the failing test** — `ruangTab.test.ts`: pindai semua berkas layar tab-reachable, asersi tiap ScrollView vertikal memakai `contentContainerStyle` dengan `paddingBottom` ≥ 96 (bukan `pb-8` pada ScrollView itu sendiri).
+- [ ] **Step 2: Run test to verify it fails** — FAIL (22 berkas masih pola `pb-8`).
+- [ ] **Step 3: Implement** — terapkan `contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}` ke semua ScrollView vertikal dalam scope (hapus `pb-8` yang bersangkutan dari className ScrollView); naikkan konstanta bila tab bar masih menutupi saat cek HP.
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP per layar utama: hub Edukasi ("Lihat semua lencana" penuh + ketuk jalan), pembaca artikel (blok terakhir + "Tandai selesai" + "Kuis topik ini" penuh), sesi kuis, Beranda, Simulasi, Profil.
+- [ ] **Step 5: Commit** — `B3: scroll sampai bawah semua layar tab`.
 
-### Task B4: Loading + fallback per-widget
+### Task B4: Loading spinner + persen + fallback per-widget (keluhan 17:51)
 
 **Files:**
+- Create: `src/ui/components/Muatan.tsx` (spinner + label + persen, pola loading jujur T-433)
 - Modify: `app/(tabs)/edukasi.tsx`, `app/edukasi/artikel/[id].tsx`, `app/kuis/[mode].tsx`, `src/ui/belajar/widget/EkgSlider.tsx`, `src/ui/belajar/widget/KonduksiWidget.tsx`, `src/ui/belajar/widget/BayesSlider.tsx`, `src/ui/belajar/widget/NadiHitung.tsx`, `src/ui/belajar/widget/BandingkanEkg.tsx`, `src/content/strings.ts`
-- Test: `src/ui/__tests__/Edukasi.test.tsx`, `src/ui/__tests__/PembacaArtikel.test.tsx`, `src/ui/__tests__/Kuis.test.tsx`, `src/ui/__tests__/WidgetBelajar.test.tsx`
+- Test: `src/ui/__tests__/Edukasi.test.tsx`, `src/ui/__tests__/PembacaArtikel.test.tsx`, `src/ui/__tests__/Kuis.test.tsx`, `src/ui/__tests__/WidgetBelajar.test.tsx`, `src/ui/__tests__/Muatan.test.tsx`
 
 **Interfaces:**
-- Consumes: `ActivityIndicator` (RN; sudah dipakai `Button` + `HeartView3D`), `EmptyState`
-- Produces: tidak ada lagi layar/wid
-...[truncated 6556 chars]
+- Consumes: `ActivityIndicator` (RN; sudah dipakai `Button` + `HeartView3D`); pola loading jujur T-433 (`[simulasi-3d]` log tahap)
+- Produces: tiap proses muat menampilkan spinner + label + persen yang jujur; tidak ada lagi layar/widget blank saat muat
+
+**Aturan persen (keluhan 17:51):** persen LOADING bukan persen PROGRES BACA. Progres baca (`PembacaArtikel.tsx:223-232`, dari scroll) tetap seperti sekarang dan TIDAK dipakai sebagai persen loading. Persen loading = kemajuan TAHAP muat yang nyata (pola T-433): buka artikel (repo 25% → artikel 50% → progres baca 75% → selesai 100%), buka kuis (repo 25% → bank soal 50% → mastery 75% → selesai 100%), muat konten Edukasi (topik 33% → artikel 66% → selesai 100%). Bila suatu tahap tidak bisa diukur, tampilkan spinner + label TANPA persen (jangan persen palsu). Label dari strings.ts (mis. `MUAT_ARTIKEL = 'Memuat artikel…'`, format `'{label} {persen}%'`).
+
+- [ ] **Step 1: Write the failing test** — `Muatan.test.tsx`: `Muatan({ label, persen })` menampilkan spinner + label + `'{persen}%'`; tanpa `persen` ⇒ spinner + label saja. `PembacaArtikel.test.tsx`: saat artikel masih dimuat ⇒ `Muatan` tampil (bukan View kosong); `Kuis.test.tsx`: saat bank masih `null` ⇒ `Muatan` tampil (bukan EmptyState `KUIS_KOSONG`); `Edukasi.test.tsx`: saat artikel/topik masih `null` ⇒ `Muatan` tampil.
+- [ ] **Step 2: Run test to verify it fails** — FAIL (`Muatan` belum ada; layar masih blank/EmptyState saat muat).
+- [ ] **Step 3: Implement** — `Muatan` (ActivityIndicator + teks label + persen opsional + testID `muatan`, aksesibilitas `progressbar`). Pakai di: layar artikel (`artikel === undefined` ⇒ `Muatan 'Memuat artikel…'`), hub Edukasi (`artikel === null` / topik belum ada ⇒ `Muatan 'Memuat konten Edukasi…'`), sesi kuis (`bank === null` ⇒ `Muatan 'Memuat soal…'`; EmptyState `KUIS_KOSONG` hanya bila bank SELESAI dimuat dan tetap kosong — setelah fallback B1, praktis tidak tercapai). Tiap widget (5 file widget) menampilkan fallback teks saat input wajib hilang/tidak valid (bukan blank/crash). Persen dihitung per tahap muat (bukan dari scroll).
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: buka artikel Bayes ⇒ spinner + "Memuat artikel… %" terlihat lalu artikel muncul; buka kuis ⇒ spinner + "Memuat soal… %" lalu soal muncul.
+- [ ] **Step 5: Commit** — `B4: loading spinner + persen + fallback`.
+
+### Task B5: GIF offline (keluhan 17:51 — GIF NOL di codebase)
+
+**Files:**
+- Create: `assets/edukasi/gif/` (3 file GIF) + `src/content/gif.ts` (registry: id → aset + artikel pemakai)
+- Modify: `src/content/artikelSchema.ts` (tipe blok baru `gif`), `src/ui/belajar/PembacaArtikel.tsx` (render blok gif via `expo-image`), `src/content/artikel/<3 artikel>.ts` (sisipkan blok gif), `docs/ATTRIBUTION.md`
+- Test: `src/content/__tests__/artikelSchema.test.ts` (atau file tes skema yang ada), `src/ui/__tests__/PembacaArtikel.test.tsx`
+
+**Interfaces:**
+- Consumes: `expo-image` (sudah ada, DEC-22); GIF bundel offline, lisensi CC0/PD/CC BY atau buatan sendiri (AGENTS §7 — ragu lisensi ⇒ jangan pakai)
+- Produces: GIF animasi tampil di dalam artikel, offline
+
+- [ ] **Step 1: Write the failing test** — skema: blok `{ tipe: 'gif', asetId, keterangan }` lolos `uraiBlok`; reader: blok gif menampilkan `expo-image` dengan sumber aset bundel (testID `gif-<asetId>`).
+- [ ] **Step 2: Run test to verify it fails** — FAIL (tipe `gif` belum ada di skema; reader belum merender).
+- [ ] **Step 3: Implement** — hasilkan 3 GIF (usulan: jantung berdenyut, jejak EKG berjalan, cek nadi — MENUNGGU konfirmasi Alvin) via pipeline media (video pendek → GIF), simpan di `assets/edukasi/gif/`, daftarkan di `src/content/gif.ts`, tambah tipe blok `gif` ke skema + render di pembaca, sisipkan ke 3 artikel yang relevan, catat atribusi di ATTRIBUTION.md. Periksa ukuran tiap GIF + total `dist`.
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: buka artikel pemakai GIF ⇒ GIF bergerak (bukan gambar diam/blank), offline (matikan data/Wi-Fi tetap tampil).
+- [ ] **Step 5: Commit** — `B5: GIF offline di artikel`.
+
+### Task B6: Visual daftar artikel (thumbnail per kartu)
+
+**Files:**
+- Modify: `app/(tabs)/edukasi.tsx`, `src/content/strings.ts` (bila perlu label baru)
+- Test: `src/ui/__tests__/Edukasi.test.tsx`
+
+**Interfaces:**
+- Consumes: `uraiBlok` (`src/content/artikelSchema.ts`), registry ilustrasi (`src/ui/belajar/ilustrasi/index.tsx`), tipe `Artikel.blokJson` (sudah ada di repository)
+- Produces: tiap baris artikel menampilkan thumbnail ilustrasi pertamanya
+
+- [ ] **Step 1: Write the failing test** — Edukasi: tiap baris artikel menampilkan thumbnail (testID `artikel-gambar-<id>`) dari ilustrasi pertama blok gambarnya; artikel tanpa gambar ⇒ thumbnail baku (il_konduksi).
+- [ ] **Step 2: Run test to verify it fails** — FAIL (baris masih teks saja).
+- [ ] **Step 3: Implement** — di hub, untuk tiap artikel: `uraiBlok(a.blokJson)` → blok `gambar` pertama → `ilustrasiId` → `<Ilustrasi id />` dalam kotak tetap (mis. 64×64) di samping judul + ringkasan; tanpa gambar ⇒ `il_konduksi`.
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: daftar artikel menampilkan thumbnail per kartu.
+- [ ] **Step 5: Commit** — `B6: thumbnail daftar artikel`.
+
+### Task B7: Video baru — buatan Muse (inline) + YouTube kurasi (keluhan 17:51)
+
+**Files:**
+- Create: `assets/edukasi/video/` (3 file video)
+- Modify: `src/ui/belajar/PembacaArtikel.tsx` (BlokVideo: pemutar inline untuk `bundel`), `src/content/artikel/<3 artikel>.ts` (blok video `bundel` + tautan YouTube kurasi), `src/content/strings.ts` (label `Video eksternal (YouTube)`), `docs/ATTRIBUTION.md` (bila memakai aset berlisensi)
+- Test: `src/ui/__tests__/PembacaArtikel.test.tsx`, `src/content/__tests__/artikelSchema.test.ts`
+
+**Interfaces:**
+- Consumes: `expo-video` (DEC-68; instal via `npx expo install expo-video`); blok video skema sudah mendukung `sumber: 'youtube' | 'bundel'`
+- Produces: video bisa ditonton DI DALAM artikel (inline player); YouTube tetap bisa dibuka, jelas berlabel eksternal
+
+- [ ] **Step 1: Write the failing test** — reader: blok video `bundel` menampilkan pemutar (testID `video-pemutar-<assetId>`), bukan teks "segera hadir"; blok video `youtube` menampilkan kartu tautan berlabel `Video eksternal (YouTube)` (testID `video-eksternal-<id>`).
+- [ ] **Step 2: Run test to verify it fails** — FAIL (bundel masih "segera hadir"; youtube belum berlabel).
+- [ ] **Step 3: Implement** — instal `expo-video`; `BlokVideo` untuk `bundel` memakai `VideoView` inline (loading spinner saat buffering + fallback teks bila aset gagal — jangan crash, B8); hasilkan 3 video (usulan: konduksi listrik, membaca PQRST, cara menghitung nadi — MENUNGGU konfirmasi Alvin), simpan di `assets/edukasi/video/`, pasang ke 3 blok video artikel; kurasi daftar YouTube (MENUNGGU pilihan Alvin — usulan: Khan Academy / Osmosis / Ninja Nerd) sebagai blok `youtube` berlabel eksternal. Periksa ukuran tiap video + total `dist`.
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: buka artikel bervideo ⇒ video bisa diputar di dalam artikel; tautan YouTube terbuka di YouTube + jelas berlabel eksternal.
+- [ ] **Step 5: Commit** — `B7: video inline + YouTube kurasi`.
+
+## Urutan eksekusi (perintah Alvin 17:51)
+
+1. B2 (crash slider) + B3 (scroll) dulu — tanpa itu dia tidak bisa melihat apa pun.
+2. B8 (error boundary) + B4 (loading + persen) + B1 (fallback) + B6 (thumbnail).
+3. B5 (GIF) + B7 (video) — MENUNGGU jawaban Alvin (topik video, daftar YouTube, GIF).
+4. Laporkan per item + minta tes HP sesudah tiap perbaikan. Gerbang Fase 5 sesudah batch.
+
+## Catatan verifikasi 2 Des 18:2x (item 3c — ilustrasi T-510)
+
+Semua 17 `ilustrasiId` yang dipakai artikel terverifikasi ada di registry
+(5 statis + 12 `il_ekg_*` dari `IRAMA` di `src/sim/rhythms.ts` — semua
+12 id irama cocok). Jadi ilustrasi T-510 MEMANG ter-render di pembaca
+(`case 'gambar'` → `<Ilustrasi id />` bila id ada); Alvin belum
+pernah melihatnya karena artikel crash duluan (redbox slider) + scroll
+mentok. Tidak ada perbaikan kode untuk 3c — buktinya di HP sesudah B2 + B3.
