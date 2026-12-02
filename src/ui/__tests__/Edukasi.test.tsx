@@ -158,6 +158,18 @@ describe('Edukasi (T-502)', () => {
     expect(screen.queryByText('Mengenal fibrilasi atrium')).toBeNull();
   });
 
+  it('Artikel: ketuk baris ⇒ buka pembaca artikel (T-511)', async () => {
+    pasangRepoPalsu();
+    mockDorong.mockClear();
+    await render(<LayarEdukasi />);
+    fireEvent.press(screen.getByLabelText('segmen-artikel'));
+    await waitFor(() => expect(screen.getByTestId('artikel-a1')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('artikel-a1'));
+    await waitFor(() =>
+      expect(mockDorong).toHaveBeenCalledWith('/edukasi/artikel/a1'),
+    );
+  });
+
   it('Artikel kosong: EmptyState, bukan crash', async () => {
     jest
       .spyOn(layananBelajar, 'buatArtikelRepository')

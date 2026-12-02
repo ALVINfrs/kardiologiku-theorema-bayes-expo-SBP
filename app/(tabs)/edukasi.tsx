@@ -1,8 +1,10 @@
 // Layar Edukasi (T-502): 4 segmen — Belajar, Artikel, Kuis, Referensi
 // (PRD §14.1, DESIGN §18). Artikel dibaca dari ArtikelRepository dan
 // difilter lokal (cari + topik); Kuis (T-513) belum ada ⇒ EmptyState.
+// Ketuk baris artikel ⇒ pembaca (T-511: artikel seed kini ada di DB).
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import {
   EDUKASI_ARTIKEL_KOSONG,
   EDUKASI_CARI,
@@ -34,6 +36,7 @@ const SEGMEN: { id: Segmen; label: string }[] = [
 
 export default function Layar() {
   const pengguna = useSesi((s) => s.pengguna);
+  const router = useRouter();
   const [segmen, setSegmen] = useState<Segmen>('belajar');
   const [artikel, setArtikel] = useState<Artikel[] | null>(null);
   const [topik, setTopik] = useState<Topik[]>([]);
@@ -116,16 +119,23 @@ export default function Layar() {
             ) : (
               <View className="gap-3">
                 {tersaring.map((a) => (
-                  <Card key={a.id}>
-                    <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
-                      {a.judul}
-                    </Text>
-                    {a.ringkasan ? (
-                      <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
-                        {a.ringkasan}
+                  <Pressable
+                    key={a.id}
+                    testID={`artikel-${a.id}`}
+                    accessibilityLabel={`buka-artikel-${a.id}`}
+                    onPress={() => router.push(`/edukasi/artikel/${a.id}`)}
+                  >
+                    <Card>
+                      <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
+                        {a.judul}
                       </Text>
-                    ) : null}
-                  </Card>
+                      {a.ringkasan ? (
+                        <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
+                          {a.ringkasan}
+                        </Text>
+                      ) : null}
+                    </Card>
+                  </Pressable>
                 ))}
               </View>
             )}
