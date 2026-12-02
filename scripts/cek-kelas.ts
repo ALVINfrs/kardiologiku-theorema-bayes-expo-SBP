@@ -40,6 +40,13 @@ const ATURAN: Array<{ nama: string; sumber: string }> = [
   { nama: 'shadow besar', sumber: 'shadow-(md|lg|xl|2xl)\\b' },
   { nama: 'rounded terlarang', sumber: 'rounded-(2xl|3xl|full)\\b' },
   { nama: 'warna arbitrer -[#...]', sumber: '-\\[#[^\\]]+\\]' },
+  {
+    // B2 (redbox 17:48): "slider" bukan nilai accessibilityRole yang
+    // valid di RN — Android (RCTView) menolaknya saat runtime.
+    // Pakai "adjustable" untuk slider.
+    nama: 'accessibilityRole slider (pakai adjustable)',
+    sumber: 'accessibilityRole="slider"',
+  },
 ];
 
 /** Periksa satu teks (isi berkas atau satu baris kelas) — dipakai tes. */

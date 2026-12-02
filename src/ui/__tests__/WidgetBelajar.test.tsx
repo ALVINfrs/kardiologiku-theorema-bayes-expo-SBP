@@ -43,6 +43,10 @@ describe('widget belajar (T-509)', () => {
     fireEvent.press(screen.getByLabelText('ekg-irama-fibrilasi_atrium'));
     await waitFor(() => expect(screen.getByText('110 bpm')).toBeTruthy());
     expect(screen.getByTestId('ekg-slider-strip')).toBeTruthy();
+    // B2 (redbox 17:48): trek penggeser harus 'adjustable', bukan 'slider'.
+    expect(screen.getByTestId('ekg-bpm').props.accessibilityRole).toBe(
+      'adjustable',
+    );
   });
 
   it('konduksi: toggle Normal/WPW', async () => {

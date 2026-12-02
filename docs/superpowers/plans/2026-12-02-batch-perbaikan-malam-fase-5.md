@@ -67,11 +67,11 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 - Consumes: `Penggeser` dipakai `EkgSlider`, `BayesSlider`, `BandingkanEkg`
 - Produces: track slider tidak lagi crash di Android
 
-- [ ] **Step 1: Write the failing test** — render `EkgSlider` (atau `BayesSlider`), cari track lewat `accessibilityLabel`, asersi `props.accessibilityRole === 'adjustable'`.
-- [ ] **Step 2: Run test to verify it fails** — FAIL (role masih `'slider'`).
-- [ ] **Step 3: Implement** — `accessibilityRole="slider"` ⇒ `"adjustable"` di `Penggeser.tsx:64` (satu baris; dua `accessibilityRole="button"` di baris 48/76 tidak diubah).
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: buka artikel Bayes + artikel EKG (tutup penuh Expo Go dulu) — tidak ada lagi redbox; slider bisa digeser.
-- [ ] **Step 5: Commit** — `B2: perbaiki accessibilityRole slider`.
+- [x] **Step 1: Write the failing test** — render `EkgSlider` (atau `BayesSlider`), cari track lewat `accessibilityLabel`, asersi `props.accessibilityRole === 'adjustable'`.
+- [x] **Step 2: Run test to verify it fails** — FAIL (role masih `'slider'`).
+- [x] **Step 3: Implement** — `accessibilityRole="slider"` ⇒ `"adjustable"` di `Penggeser.tsx:64` (satu baris; dua `accessibilityRole="button"` di baris 48/76 tidak diubah).
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: buka artikel Bayes + artikel EKG (tutup penuh Expo Go dulu) — tidak ada lagi redbox; slider bisa digeser.
+- [x] **Step 5: Commit** — `B2: perbaiki accessibilityRole slider`.
 
 ### Task B8: Error boundary per-widget (tuntutan Alvin 17:48 — redbox artikel)
 

@@ -61,7 +61,7 @@ export function Penggeser({
           }}
           onLayout={(e) => setLebarTrek(e.nativeEvent.layout.width)}
           accessibilityLabel={label}
-          accessibilityRole="slider"
+          accessibilityRole="adjustable"
           accessibilityValue={{ now: nilai, min, max: maks }}
           className="h-12 flex-1 justify-center rounded-chip border-[1.5px] border-line bg-surface px-2"
         >
