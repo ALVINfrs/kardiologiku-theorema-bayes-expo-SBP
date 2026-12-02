@@ -464,6 +464,7 @@ export const PAKAR_P_TIDAK_VALID = 'Nilai peluang harus di antara 0 dan 1 (tidak
 export const PAKAR_TIDAK_BOLEH_KB = 'Hanya Pakar atau Admin yang boleh mengubah basis pengetahuan.';
 export const PAKAR_TIDAK_BOLEH_KONTEN = 'Hanya Pakar atau Admin yang boleh mengelola konten.';
 export const PAKAR_TIDAK_DITEMUKAN = 'Data tidak ditemukan.';
+export const PAKAR_GAGAL_MUAT = 'Mode Pakar tidak bisa dimuat. Coba lagi.';
 export const PAKAR_SUMBER_TIDAK_ADA = 'Sumber tidak ditemukan.';
 export const PAKAR_STATUS_TIDAK_VALID = 'Status tidak valid.';
 export const PAKAR_TIDAK_ADA_PERUBAHAN = 'Tidak ada perubahan yang disimpan.';

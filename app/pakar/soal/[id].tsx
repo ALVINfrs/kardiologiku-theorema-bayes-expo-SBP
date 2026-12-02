@@ -9,14 +9,18 @@ import { Button } from '../../../src/ui/components/Button';
 import { Chip } from '../../../src/ui/components/Chip';
 import { Muatan } from '../../../src/ui/components/Muatan';
 import { useSesi } from '../../../src/store/sesi';
+import { BATAS_MUAT_MS, denganBatasWaktu } from '../../../src/lib/batasWaktu';
 import { ubahStatusSoal, type StatusSoal } from '../../../src/services/kb';
 import { buatSoalRepository } from '../../../src/services/belajar';
 import type { Soal } from '../../../src/data/repositories/belajar';
 import {
   PAKAR_ALASAN_LABEL,
   PAKAR_BERHASIL,
+  PAKAR_GAGAL_MUAT,
   PAKAR_SIMPAN,
   PAKAR_STATUS_LABEL,
+  PAKAR_TIDAK_DITEMUKAN,
+  GERBANG_COBA_LAGI,
   MUAT_PAKAR,
 } from '../../../src/content/strings';
 import { RUANG_TAB_BAWAH } from '../../../src/ui/theme';
@@ -42,19 +46,66 @@ function LayarDalam() {
   const [alasan, setAlasan] = useState('');
   const [galat, setGalat] = useState('');
   const [berhasil, setBerhasil] = useState(false);
+  // B25: muat gagal/timeout atau soal tidak ada ⇒ galat + coba lagi
+  // (dulu await tanpa try/catch/timeout + `if (!s) return` ⇒ Muatan
+  // selamanya).
+  const [gagalMuat, setGagalMuat] = useState(false);
+  const [pesanGalatMuat, setPesanGalatMuat] = useState('');
+  const [muatUlang, setMuatUlang] = useState(0);
 
   useEffect(() => {
     if (!id) return;
+    let terpasang = true;
     void (async () => {
-      const repo = await buatSoalRepository();
-      const s = await repo.detail(id);
-      if (!s) return;
-      setSoal(s);
-      setStatus(s.status as StatusSoal);
+      const mulai = Date.now();
+      setGagalMuat(false);
+      try {
+        const s = await denganBatasWaktu(
+          (async () => {
+            const repo = await buatSoalRepository();
+            return repo.detail(id);
+          })(),
+          BATAS_MUAT_MS,
+        );
+        if (!terpasang) return;
+        if (!s) {
+          setPesanGalatMuat(PAKAR_TIDAK_DITEMUKAN);
+          setGagalMuat(true);
+          return;
+        }
+        setSoal(s);
+        setStatus(s.status as StatusSoal);
+        console.log('[pakar] muat soal', `${Date.now() - mulai}ms`);
+      } catch (e) {
+        console.warn(
+          '[pakar] muat soal gagal',
+          e instanceof Error ? e.message : String(e),
+        );
+        if (terpasang) {
+          setPesanGalatMuat(PAKAR_GAGAL_MUAT);
+          setGagalMuat(true);
+        }
+      }
     })();
-  }, [id]);
+    return () => {
+      terpasang = false;
+    };
+  }, [id, muatUlang]);
 
   if (!soal) {
+    if (gagalMuat) {
+      return (
+        <View className="flex-1 items-center justify-center gap-3 bg-paper px-6">
+          <Text
+            testID="pakar-galat-muat"
+            className="text-center font-sans text-[15px] leading-[22px] text-ink"
+          >
+            {pesanGalatMuat}
+          </Text>
+          <Button label={GERBANG_COBA_LAGI} onPress={() => setMuatUlang((n) => n + 1)} />
+        </View>
+      );
+    }
     return (
       <View className="flex-1 items-center justify-center bg-paper px-6">
         <Muatan label={MUAT_PAKAR} />

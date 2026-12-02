@@ -10,6 +10,7 @@ import { Button } from '../../../src/ui/components/Button';
 import { Chip } from '../../../src/ui/components/Chip';
 import { Muatan } from '../../../src/ui/components/Muatan';
 import { useSesi } from '../../../src/store/sesi';
+import { BATAS_MUAT_MS, denganBatasWaktu } from '../../../src/lib/batasWaktu';
 import {
   detailVariabel,
   muatKb,
@@ -22,8 +23,11 @@ import {
   PAKAR_ALASAN_LABEL,
   PAKAR_BANTUAN_LABEL,
   PAKAR_BERHASIL,
+  PAKAR_GAGAL_MUAT,
   PAKAR_PERTANYAAN_LABEL,
   PAKAR_SIMPAN,
+  PAKAR_TIDAK_DITEMUKAN,
+  GERBANG_COBA_LAGI,
   MUAT_PAKAR,
 } from '../../../src/content/strings';
 import { RUANG_TAB_BAWAH } from '../../../src/ui/theme';
@@ -73,23 +77,68 @@ function LayarDalam() {
   const [alasan, setAlasan] = useState('');
   const [galat, setGalat] = useState('');
   const [berhasil, setBerhasil] = useState(false);
+  // B25: muat gagal/timeout atau detail tidak ada ⇒ galat + coba lagi
+  // (dulu Promise.all tanpa try/catch/timeout + `if (!d || !k) return`
+  // ⇒ Muatan selamanya).
+  const [gagalMuat, setGagalMuat] = useState(false);
+  const [pesanGalatMuat, setPesanGalatMuat] = useState('');
+  const [muatUlang, setMuatUlang] = useState(0);
 
   useEffect(() => {
     if (!id) return;
+    let terpasang = true;
     void (async () => {
-      const [d, k] = await Promise.all([detailVariabel(id), muatKb()]);
-      if (!d || !k) return;
-      setDetail(d);
-      setKb(k);
-      setPertanyaan(d.pertanyaan);
-      setBantuan(d.bantuan ?? '');
-      const pertama = k.hipotesis[0]?.id ?? '';
-      setHipotesisDipilih(pertama);
-      setTeksP(pUntuk(d, pertama));
+      const mulai = Date.now();
+      setGagalMuat(false);
+      try {
+        const [d, k] = await denganBatasWaktu(
+          Promise.all([detailVariabel(id), muatKb()]),
+          BATAS_MUAT_MS,
+        );
+        if (!terpasang) return;
+        if (!d || !k) {
+          setPesanGalatMuat(PAKAR_TIDAK_DITEMUKAN);
+          setGagalMuat(true);
+          return;
+        }
+        setDetail(d);
+        setKb(k);
+        setPertanyaan(d.pertanyaan);
+        setBantuan(d.bantuan ?? '');
+        const pertama = k.hipotesis[0]?.id ?? '';
+        setHipotesisDipilih(pertama);
+        setTeksP(pUntuk(d, pertama));
+        console.log('[pakar] muat variabel', `${Date.now() - mulai}ms`);
+      } catch (e) {
+        console.warn(
+          '[pakar] muat variabel gagal',
+          e instanceof Error ? e.message : String(e),
+        );
+        if (terpasang) {
+          setPesanGalatMuat(PAKAR_GAGAL_MUAT);
+          setGagalMuat(true);
+        }
+      }
     })();
-  }, [id]);
+    return () => {
+      terpasang = false;
+    };
+  }, [id, muatUlang]);
 
   if (!detail || !kb) {
+    if (gagalMuat) {
+      return (
+        <View className="flex-1 items-center justify-center gap-3 bg-paper px-6">
+          <Text
+            testID="pakar-galat-muat"
+            className="text-center font-sans text-[15px] leading-[22px] text-ink"
+          >
+            {pesanGalatMuat}
+          </Text>
+          <Button label={GERBANG_COBA_LAGI} onPress={() => setMuatUlang((n) => n + 1)} />
+        </View>
+      );
+    }
     return (
       <View className="flex-1 items-center justify-center bg-paper px-6">
         <Muatan label={MUAT_PAKAR} />

@@ -507,8 +507,12 @@ mentok. Tidak ada perbaikan kode untuk 3c — buktinya di HP sesudah B2 + B3.
 
 **Temuan terverifikasi dari kode (2 Des 22:xx):** `app/pakar/index.tsx` effect (~lines 95-111) = `await Promise.all([muatKb(), versiKb(), buatArtikelRepository().then(r => r.daftar()), buatSoalRepository().then(r => r.daftar()), daftarLog()])` tanpa try/catch dan tanpa timeout ⇒ kb tetap null ⇒ Muatan selamanya. Sub-layar pola sama (hipotesis/[id]: Promise.all([detailHipotesis, muatKb]); artikel/[id]: await factory + detail).
 
-- [ ] **Step 1: Write the failing test** — satu tahap muat menggantung/menolak ⇒ Mode Pakar tetap tampil (daftar kosong / galat + coba lagi), bukan Muatan selamanya.
-- [ ] **Step 2: Run test to verify it fails** — FAIL (Muatan selamanya).
-- [ ] **Step 3: Implement** — bungkus tiap tahap dengan `denganBatasWaktu(5000)` + fallback (daftar kosong / galat + coba lagi) + log waktu, pola B13/B15; audit semua await jalur loading pakar.
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP.
-- [ ] **Step 5: Commit** — `B25: Mode Pakar tidak lagi stuck di "Memuat"`.
+**Verifikasi lanjutan (2 Des ~23:5x):** editor variabel/[id] pola sama (Promise.all([detailVariabel, muatKb]) + `if (!d || !k) return`); editor soal/[id] pola sama (await factory + detail + `if (!s) return`). `berita.tsx` + `soal/baru.tsx` diaudit dan TIDAK stuck — keduanya tidak mengunci tampilan di Muatan (daftar/form tampil apa adanya; muat gagal ⇒ daftar kosong) — tidak diubah.
+
+- [x] **Step 1: Write the failing test** — satu tahap muat menggantung/menolak ⇒ Mode Pakar tetap tampil (daftar kosong / galat + coba lagi), bukan Muatan selamanya.
+- [x] **Step 2: Run test to verify it fails** — FAIL (Muatan selamanya).
+- [x] **Step 3: Implement** — bungkus tiap tahap dengan `denganBatasWaktu(5000)` + fallback (daftar kosong / galat + coba lagi) + log waktu, pola B13/B15; audit semua await jalur loading pakar.
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP.
+- [x] **Step 5: Commit** — `B25: Mode Pakar tidak lagi stuck di "Memuat"`.
+
+**Implementasi B25 (2 Des ~23:5x):** hub — KB dibungkus sendiri (gagal ⇒ galat + coba lagi), 4 tahap lain fallback kosong; 4 editor (hipotesis/variabel/artikel/soal) — seluruh muat dibungkus + try/catch + galat/coba lagi, detail null ⇒ `PAKAR_TIDAK_DITEMUKAN`; string baru `PAKAR_GAGAL_MUAT`; log `[pakar]` + `[pakar] muat <layar> <n>ms`.

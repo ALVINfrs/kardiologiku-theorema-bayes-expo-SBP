@@ -10,6 +10,7 @@ import { Button } from '../../src/ui/components/Button';
 import { Dialog } from '../../src/ui/components/Dialog';
 import { Muatan } from '../../src/ui/components/Muatan';
 import { useSesi } from '../../src/store/sesi';
+import { BATAS_MUAT_MS, denganBatasWaktu } from '../../src/lib/batasWaktu';
 import {
   bagikanKb,
   daftarLog,
@@ -30,6 +31,7 @@ import {
   PAKAR_ARTIKEL,
   PAKAR_EKSPOR,
   PAKAR_EKSPOR_BERHASIL,
+  PAKAR_GAGAL_MUAT,
   PAKAR_HIPOTESIS,
   PAKAR_IMPOR,
   PAKAR_IMPOR_BERHASIL,
@@ -44,6 +46,7 @@ import {
   PAKAR_TAMBAH_SOAL,
   PAKAR_VARIABEL,
   PAKAR_VERSI,
+  GERBANG_COBA_LAGI,
 } from '../../src/content/strings';
 import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
 
@@ -91,23 +94,73 @@ function LayarDalam() {
   const [galat, setGalat] = useState('');
   const [berhasil, setBerhasil] = useState('');
   const [muatUlang, setMuatUlang] = useState(0);
+  // B25: muat KB gagal/timeout ⇒ tampil galat + coba lagi (bukan Muatan
+  // selamanya — dulu Promise.all tanpa try/catch/timeout).
+  const [gagalMuat, setGagalMuat] = useState(false);
 
   useEffect(() => {
+    let terpasang = true;
     void (async () => {
-      const [kbBaru, versiBaru, daftarArtikel, daftarSoal, logBaru] =
-        await Promise.all([
-          muatKb(),
-          versiKb(),
+      const mulai = Date.now();
+      setGagalMuat(false);
+      // KB wajib ada untuk tampil — gagal/timeout ⇒ galat + coba lagi.
+      const kbBaru = await denganBatasWaktu(muatKb(), BATAS_MUAT_MS).catch(
+        (e: unknown) => {
+          console.warn(
+            '[pakar] muat KB gagal — hub tidak tampil',
+            e instanceof Error ? e.message : String(e),
+          );
+          return null;
+        },
+      );
+      if (!terpasang) return;
+      if (kbBaru === null) {
+        setGagalMuat(true);
+        return;
+      }
+      // Tahap lain boleh gagal sendiri-sendiri — fallback kosong, hub
+      // tetap tampil (dulu satu tahap gagal ⇒ seluruh Promise.all gagal).
+      const [versiBaru, daftarArtikel, daftarSoal, logBaru] = await Promise.all([
+        denganBatasWaktu(versiKb(), BATAS_MUAT_MS).catch(() => ''),
+        denganBatasWaktu(
           buatArtikelRepository().then((r) => r.daftar()),
+          BATAS_MUAT_MS,
+        ).catch((e: unknown) => {
+          console.warn(
+            '[pakar] daftar artikel gagal — kosong',
+            e instanceof Error ? e.message : String(e),
+          );
+          return [];
+        }),
+        denganBatasWaktu(
           buatSoalRepository().then((r) => r.daftar()),
-          daftarLog(),
-        ]);
+          BATAS_MUAT_MS,
+        ).catch((e: unknown) => {
+          console.warn(
+            '[pakar] daftar soal gagal — kosong',
+            e instanceof Error ? e.message : String(e),
+          );
+          return [];
+        }),
+        denganBatasWaktu(daftarLog(), BATAS_MUAT_MS).catch((e: unknown) => {
+          console.warn(
+            '[pakar] riwayat gagal — kosong',
+            e instanceof Error ? e.message : String(e),
+          );
+          return [];
+        }),
+      ]);
+      if (!terpasang) return;
       setKb(kbBaru);
       setVersi(versiBaru);
       setArtikel(daftarArtikel);
       setSoal(daftarSoal);
       setLog(logBaru.slice(0, 10));
+      console.log('[pakar] muat hub', `${Date.now() - mulai}ms`);
     })();
+    return () => {
+      terpasang = false;
+    };
   }, [muatUlang]);
 
   const ekspor = async () => {
@@ -143,6 +196,19 @@ function LayarDalam() {
   );
 
   if (kb === null) {
+    if (gagalMuat) {
+      return (
+        <View className="flex-1 items-center justify-center gap-3 bg-paper px-6">
+          <Text
+            testID="pakar-galat-muat"
+            className="text-center font-sans text-[15px] leading-[22px] text-ink"
+          >
+            {PAKAR_GAGAL_MUAT}
+          </Text>
+          <Button label={GERBANG_COBA_LAGI} onPress={() => setMuatUlang((n) => n + 1)} />
+        </View>
+      );
+    }
     return (
       <View className="flex-1 items-center justify-center bg-paper px-6">
         <Muatan label={MUAT_PAKAR} />

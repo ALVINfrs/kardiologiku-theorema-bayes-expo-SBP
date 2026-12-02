@@ -7,19 +7,31 @@ import LayarHipotesis from '../../../app/pakar/hipotesis/[id]';
 import LayarVariabel from '../../../app/pakar/variabel/[id]';
 import LayarArtikel from '../../../app/pakar/artikel/[id]';
 import {
+  GERBANG_COBA_LAGI,
   PAKAR_BERHASIL,
   PAKAR_EKSPOR,
   PAKAR_EKSPOR_BERHASIL,
+  PAKAR_GAGAL_MUAT,
   PAKAR_IMPOR,
   PAKAR_IMPOR_BERHASIL,
   PAKAR_IMPOR_JUDUL,
   PAKAR_IMPOR_KONFIRMASI,
+  PAKAR_JUDUL,
   PAKAR_SIMPAN,
+  PAKAR_TIDAK_DITEMUKAN,
 } from '../../content/strings';
 import { useSesi } from '../../store/sesi';
 import type { BasisPengetahuan } from '../../engine/types';
 import type { DetailHipotesis, DetailVariabel } from '../../data/repositories/kb';
+import type { Artikel } from '../../data/repositories/belajar';
 import type { HasilImpor } from '../../services/kb';
+
+// B25: batas muat kecil supaya tes tahap menggantung cepat selesai
+// (pola Kuis.test.tsx — hang test butuh BATAS_MUAT_MS kecil).
+jest.mock('../../lib/batasWaktu', () => ({
+  ...(jest.requireActual('../../lib/batasWaktu') as Record<string, unknown>),
+  BATAS_MUAT_MS: 50,
+}));
 
 const KB_PALSU: BasisPengetahuan = {
   versi: '0.1.0',
@@ -159,7 +171,7 @@ const mockDaftarArtikel = jest.fn(async () => [
     status: 'draf',
   },
 ]);
-const mockDetailArtikel = jest.fn(async () => ({
+const mockDetailArtikel = jest.fn(async (): Promise<Artikel | null> => ({
   id: 'art-bayes',
   kategori: 'bayes',
   judul: 'Teorema Bayes',
@@ -438,6 +450,113 @@ describe('B11: masih memuat ⇒ Muatan', () => {
     mockDetailHipotesis.mockImplementation(() => new Promise<never>(() => {}));
     await render(<LayarHipotesis />);
     expect(screen.getByTestId('muatan')).toBeTruthy();
+  });
+});
+
+describe('B25: satu tahap muat gagal/menggantung ⇒ pakar tetap tampil', () => {
+  it('hub: muatKb menolak ⇒ galat + coba lagi, bukan Muatan selamanya', async () => {
+    mockMuatKb.mockImplementation(async () => {
+      throw new Error('db rusak');
+    });
+    try {
+      await render(<LayarPakar />);
+      await waitFor(() => expect(screen.getByText(PAKAR_GAGAL_MUAT)).toBeTruthy());
+      expect(screen.queryByTestId('muatan')).toBeNull();
+      expect(screen.getByText(GERBANG_COBA_LAGI)).toBeTruthy();
+    } finally {
+      mockMuatKb.mockImplementation(async () => KB_PALSU);
+    }
+  });
+
+  it('hub: muatKb menggantung ⇒ sesudah batas waktu tampil galat + coba lagi', async () => {
+    mockMuatKb.mockImplementation(() => new Promise<never>(() => {}));
+    try {
+      await render(<LayarPakar />);
+      await waitFor(() => expect(screen.getByText(PAKAR_GAGAL_MUAT)).toBeTruthy());
+      expect(screen.queryByTestId('muatan')).toBeNull();
+    } finally {
+      mockMuatKb.mockImplementation(async () => KB_PALSU);
+    }
+  });
+
+  it('hub: daftar artikel menolak ⇒ hub tetap tampil (artikel kosong)', async () => {
+    const implAsli = mockDaftarArtikel.getMockImplementation();
+    mockDaftarArtikel.mockImplementation(async () => {
+      throw new Error('db rusak');
+    });
+    try {
+      await render(<LayarPakar />);
+      await waitFor(() => expect(screen.getByText(PAKAR_JUDUL)).toBeTruthy());
+      expect(screen.queryByText(PAKAR_GAGAL_MUAT)).toBeNull();
+    } finally {
+      if (implAsli) mockDaftarArtikel.mockImplementation(implAsli);
+    }
+  });
+
+  it('hub: coba lagi sesudah gagal ⇒ muat ulang dan tampil', async () => {
+    mockMuatKb.mockImplementation(async () => {
+      throw new Error('db rusak');
+    });
+    await render(<LayarPakar />);
+    await waitFor(() => expect(screen.getByText(PAKAR_GAGAL_MUAT)).toBeTruthy());
+    mockMuatKb.mockImplementation(async () => KB_PALSU);
+    fireEvent.press(screen.getByText(GERBANG_COBA_LAGI));
+    await waitFor(() => expect(screen.getByText(PAKAR_JUDUL)).toBeTruthy());
+  });
+
+  it('editor hipotesis: detail tidak ada ⇒ "Data tidak ditemukan.", bukan Muatan selamanya', async () => {
+    mockParamsPalsu = { id: 'normal' };
+    mockDetailHipotesis.mockImplementation(async () => null);
+    try {
+      await render(<LayarHipotesis />);
+      await waitFor(() =>
+        expect(screen.getByText(PAKAR_TIDAK_DITEMUKAN)).toBeTruthy(),
+      );
+      expect(screen.queryByTestId('muatan')).toBeNull();
+    } finally {
+      mockDetailHipotesis.mockImplementation(async () => DETAIL_HIPOTESIS);
+    }
+  });
+
+  it('editor hipotesis: detail menggantung ⇒ sesudah batas waktu tampil galat', async () => {
+    mockParamsPalsu = { id: 'normal' };
+    mockDetailHipotesis.mockImplementation(() => new Promise<never>(() => {}));
+    try {
+      await render(<LayarHipotesis />);
+      await waitFor(() => expect(screen.getByText(PAKAR_GAGAL_MUAT)).toBeTruthy());
+    } finally {
+      mockDetailHipotesis.mockImplementation(async () => DETAIL_HIPOTESIS);
+    }
+  });
+
+  it('editor artikel: detail tidak ada ⇒ "Data tidak ditemukan."', async () => {
+    mockParamsPalsu = { id: 'art-bayes' };
+    const implAsli = mockDetailArtikel.getMockImplementation();
+    mockDetailArtikel.mockImplementation(async () => null);
+    try {
+      await render(<LayarArtikel />);
+      await waitFor(() =>
+        expect(screen.getByText(PAKAR_TIDAK_DITEMUKAN)).toBeTruthy(),
+      );
+      expect(screen.queryByTestId('muatan')).toBeNull();
+    } finally {
+      if (implAsli) mockDetailArtikel.mockImplementation(implAsli);
+    }
+  });
+
+  it('editor artikel: repo menolak ⇒ galat + coba lagi', async () => {
+    mockParamsPalsu = { id: 'art-bayes' };
+    const implAsli = mockBuatArtikelRepository.getMockImplementation();
+    mockBuatArtikelRepository.mockImplementation(async () => {
+      throw new Error('db rusak');
+    });
+    try {
+      await render(<LayarArtikel />);
+      await waitFor(() => expect(screen.getByText(PAKAR_GAGAL_MUAT)).toBeTruthy());
+      expect(screen.getByText(GERBANG_COBA_LAGI)).toBeTruthy();
+    } finally {
+      if (implAsli) mockBuatArtikelRepository.mockImplementation(implAsli);
+    }
   });
 });
 
