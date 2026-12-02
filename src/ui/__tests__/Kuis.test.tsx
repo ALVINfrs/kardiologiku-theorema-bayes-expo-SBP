@@ -512,3 +512,19 @@ describe('B13: bank DB lambat/gagal → fallback modul SOAL', () => {
     expect(screen.queryByTestId('muatan')).toBeNull();
   });
 });
+
+describe('B15: mastery/jawaban menggantung ⇒ kuis tetap jalan', () => {
+  it('daftar() mastery tidak pernah selesai ⇒ soal tetap tampil', async () => {
+    pasangRepoPalsu();
+    jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
+      daftar: () => new Promise<never>(() => {}),
+      muat: async () => null,
+      simpan: mockSimpanMastery,
+    } as never);
+    await render(<LayarKuisMode />);
+    await waitFor(() => expect(screen.getByText(KUIS_CEK)).toBeTruthy(), {
+      timeout: 8000,
+    });
+    expect(screen.queryByTestId('muatan')).toBeNull();
+  });
+});

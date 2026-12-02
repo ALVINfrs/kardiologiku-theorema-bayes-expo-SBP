@@ -28,12 +28,20 @@ export default function LayarJurnal() {
 
   useEffect(() => {
     let terpasang = true;
-    void cariJurnal(kueriHipotesis(hipotesisId), hipotesisId).then((hasil) => {
-      if (!terpasang) return;
-      setDaftar(hasil.jurnal);
-      setDariCache(hasil.dariCache);
-      setMemuat(false);
-    });
+    void cariJurnal(kueriHipotesis(hipotesisId), hipotesisId)
+      .then((hasil) => {
+        if (!terpasang) return;
+        setDaftar(hasil.jurnal);
+        setDariCache(hasil.dariCache);
+        setMemuat(false);
+      })
+      .catch(() => {
+        // B15: galat total (termasuk jalur cache ikut gagal) ⇒ daftar
+        // kosong, bukan Muatan selamanya.
+        if (!terpasang) return;
+        setDaftar([]);
+        setMemuat(false);
+      });
     return () => {
       terpasang = false;
     };

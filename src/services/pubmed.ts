@@ -2,9 +2,12 @@
 // esummary (retmax 10, sort relevance), tanpa kunci API, tanpa abstrak
 // — hanya metadata + tautan. Batas ≤ 3 permintaan/detik. Cache
 // jurnal_cache 7 hari; offline ⇒ cache + dariCache true.
-// Modul murni jaringan + cache: tanpa react/react-native.
+// B15: fase jaringan dibatasi BATAS_MUAT_MS — fetch menggantung ⇒
+// timeout ⇒ cache (bukan Muatan selamanya). Modul murni jaringan +
+// cache: tanpa react/react-native.
 import { buatExecutor, dapatkanDb } from '../data/db';
 import { JurnalCacheRepository } from '../data/repositories/jurnal';
+import { BATAS_MUAT_MS, denganBatasWaktu } from '../lib/batasWaktu';
 
 /** Satu jurnal PubMed — metadata saja, tanpa abstrak (DEC-13). */
 export interface Jurnal {
@@ -54,6 +57,8 @@ export interface DepsPubMed {
   tunggu?: (ms: number) => Promise<void>;
   /** Default: repository atas DB aplikasi (dibuat malas). */
   repoCache?: JurnalCacheRepository;
+  /** B15: batas waktu fase jaringan. Default: BATAS_MUAT_MS (5000). */
+  batasMuatMs?: number;
 }
 
 const EUTILS = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils';
@@ -155,14 +160,22 @@ export function buatKlienPubMed(deps: DepsPubMed = {}): KlienPubMed {
 
   async function cariJurnal(query: string, hipotesisId?: string): Promise<HasilJurnal> {
     try {
-      const data = await ambilJson<{
-        esearchresult?: { idlist?: string[] };
-      }>(
-        `${EUTILS}/esearch.fcgi?db=pubmed&retmode=json&retmax=10&sort=relevance&term=${encodeURIComponent(query)}`,
+      // B15: SATU anggaran waktu untuk fase jaringan (esearch +
+      // esummary) — timeout ⇒ catch di bawah ⇒ cache segar.
+      const daftar = await denganBatasWaktu(
+        (async () => {
+          const data = await ambilJson<{
+            esearchresult?: { idlist?: string[] };
+          }>(
+            `${EUTILS}/esearch.fcgi?db=pubmed&retmode=json&retmax=10&sort=relevance&term=${encodeURIComponent(query)}`,
+          );
+          const idlist = data.esearchresult?.idlist ?? [];
+          if (idlist.length === 0) return [];
+          return ringkasanJurnal(idlist);
+        })(),
+        deps.batasMuatMs ?? BATAS_MUAT_MS,
       );
-      const idlist = data.esearchresult?.idlist ?? [];
-      if (idlist.length === 0) return { jurnal: [], dariCache: false };
-      const daftar = await ringkasanJurnal(idlist);
+      if (daftar.length === 0) return { jurnal: [], dariCache: false };
       const repoCache = await repo();
       const sekarangIso = new Date(kini()).toISOString();
       for (const j of daftar) {

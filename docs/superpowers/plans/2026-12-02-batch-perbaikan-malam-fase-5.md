@@ -307,3 +307,39 @@ mentok. Tidak ada perbaikan kode untuk 3c — buktinya di HP sesudah B2 + B3.
 - tsc/lint/cek:kelas 0; vitest + jest hijau; expo export OK.
 - Tes baru: `hashSandi` chunked == `pbkdf2` noble langsung (vektor tetap); `onKemajuan` dipanggil naik dan berakhir 1; `login` meneruskan callback; layar Login menampilkan teks persen saat auth palsu memanggil callback.
 - Laporan ke pemilik harus jujur: total login tetap ~10–15 dtk di HP-nya (terikat perangkat), yang berubah = layar hidup + progres persen; ≤5 dtk sungguhan butuh dev build + kripto native (keputusan pemilik).
+
+## B15 — Jurnal + Berita juga lemot; tahap mastery kuis 50% tanpa timeout (handoff 2 Des 19:19 WIB + temuan main chat 20:40 WIB; standar ≤5 dtk SEMUA layar)
+
+### Penyebab (terverifikasi dari kode, 2 Des ~21:0x WIB)
+1. **Jurnal: `cariJurnal` tanpa timeout.** `app/edukasi/jurnal.tsx:30` — `cariJurnal(...).then(...)` tanpa batas waktu dan tanpa `.catch`. Layanan (`src/services/pubmed.ts`) SUDAH punya fallback cache di `catch` (offline ⇒ cache segar + dariCache true) — tapi fetch yang MENGGANTUNG tidak pernah menolak, jadi `.then` tidak pernah jalan dan `daftar` tetap null ⇒ Muatan selamanya. Di koneksi lambat (~10 KB/s) fetch bisa menggantung bermenit-menit. Bukan DB lambat — DB lokal puluhan baris itu milidetik; yang menggantung adalah jaringan.
+2. **Berita: `muatFeed` tanpa timeout.** `app/edukasi/berita.tsx:39` — `await muatFeed(urlFeed).catch(() => undefined)` — `.catch` hanya menangani penolakan, bukan gantungan. `muatFeed` (`src/services/berita.ts`) fetch JSON tanpa timeout; bila feed menggantung, `daftarBerita()` tidak pernah jalan ⇒ Muatan selamanya. Layar pakar (`app/pakar/berita.tsx:108`) memanggil `muatFeed` yang sama tanpa batas waktu — tombol "Muat feed" juga bisa menggantung.
+3. **Kuis: tahap mastery/jawaban (50%→75%) tanpa timeout.** `[mode].tsx` — topik/peta (25%) dan bank (50%) SUDAH dibungkus `denganBatasWaktu` di B13, tapi blok mastery/jawaban (6 repo + `daftar()` mastery + `daftar()` jawaban) hanya try/catch — gantungan di sana ⇒ diam di 50% selamanya. Temuan main chat 20:40 WIB ini BENAR; klaim B13 "mastery/jawaban each wrapped" ternyata salah — dikoreksi di sini (DEC-75).
+4. **Layar Jurnal/Berita tanpa jaring pengaman.** Bila `cariJurnal`/`daftarBerita` menolak (bukan menggantung), layar juga diam di Muatan — tidak ada `.catch`/try-catch yang menutup loading.
+
+### Perbaikan
+1. `cariJurnal`: fase jaringan (esearch + esummary) dibungkus SATU `denganBatasWaktu(..., batasMuatMs)` di dalam try yang sudah ada — timeout ⇒ catch yang sudah ada ⇒ cache segar + `dariCache: true`. `batasMuatMs` dep DI baru di `DepsPubMed` (default `BATAS_MUAT_MS` = 5000; tes pakai 50). Rate limiter ≤3/dtk tidak berubah. Tulis cache tetap di luar batas waktu (lokal, cepat).
+2. `muatFeed`: fetch + `res.json()` dibungkus SATU `denganBatasWaktu(..., batasMuatMs)` — timeout ⇒ pesan `FEED_TIDAK_VALID` yang sudah ada ("Tidak bisa mengambil <url>."). `batasMuatMs` dep DI baru di `DepsBerita` (default 5000). Kedua pemanggil diuntungkan: layar publik mengabaikan (daftar lokal tampil), layar pakar menampilkan galat sesudah ≤5 dtk (bukan menggantung).
+3. Layar Jurnal: `.catch` ⇒ `setDaftar([])` + `setMemuat(false)` — Muatan tidak pernah abadi walau jalur cache ikut gagal.
+4. Layar Berita: `muatFeed` dibungkus `denganBatasWaktu` juga di layar (pola B13) + `bacaFeedUrl`/`daftarBerita` dibungkus + try/catch luar ⇒ `setDaftar([])` bila DB gagal.
+5. Layar kuis: blok mastery/jawaban (6 repo + 2 daftar) dibungkus SATU `denganBatasWaktu(..., BATAS_MUAT_MS)` — timeout ⇒ catch yang sudah ada (repo null, mastery/jawaban kosong, warn `[db-lambat]`) + `setTahap(75)` tetap jalan.
+
+### DoD
+- tsc/lint/cek:kelas 0; vitest + jest hijau; expo export OK.
+- Tes baru: PubMed fetch menggantung ⇒ cache segar + dariCache true (vitest, batasMuatMs 50); muatFeed menggantung ⇒ tolak FEED_TIDAK_VALID (vitest, batasMuatMs 50); layar Jurnal cariJurnal menolak ⇒ EmptyState, bukan Muatan abadi (jest); layar Berita feed menggantung ⇒ daftar lokal tetap tampil (jest); kuis mastery menggantung ⇒ soal tetap tampil, tahap maju (jest).
+- DEC-75 dicatat (termasuk koreksi klaim B13).
+
+## B16 — Meter kekuatan sandi tampil di Login, bukan di Daftar (handoff 2 Des 19:21 WIB)
+
+### Penyebab (terverifikasi dari kode, 2 Des ~21:1x WIB)
+- `FieldSandi` (`src/ui/components/FieldAuth.tsx:122`) default `tampilkanMeter = true`.
+- `Login.tsx:174` memakai `<FieldSandi>` tanpa prop ⇒ meter TAMPIL di Login (salah — sandi yang dimasukkan sudah ada, kekuatannya tidak relevan).
+- `Daftar.tsx:166` (field sandi utama) juga tanpa prop ⇒ meter TAMPIL di Daftar — SUDAH benar. Field konfirmasi (`Daftar.tsx:183`) `tampilkanMeter={false}` ⇒ tanpa meter — benar.
+- Jadi yang terbalik hanya Login, bukan Daftar. Profil: sandi lama + konfirmasi `false`, sandi BARU tampil — memilih sandi baru, logika yang sama dengan Daftar; dibiarkan (di luar instruksi 19:21 yang hanya menyebut Daftar vs Login; lihat DEC-76).
+
+### Perbaikan
+1. `Login.tsx`: `<FieldSandi>` tambah `tampilkanMeter={false}` (satu baris).
+2. Tes: `Login.test.tsx` — tes meter lama ('meter kekuatan tampil…') diganti asersi TIDAK tampil (B16); `Daftar.test.tsx` tidak berubah (meter di Daftar sudah hijau).
+
+### DoD
+- tsc/lint/cek:kelas 0; vitest + jest hijau; expo export OK.
+- Tes: Login ketik sandi ⇒ `meter-kekuatan` tetap null; Daftar ketik sandi ⇒ meter tampil (tes lama).

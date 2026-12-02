@@ -237,4 +237,35 @@ describe('cariJurnal + ringkasanJurnal (T-503)', () => {
     expect(ambil.mock.calls[0][0] as string).toContain('id=123%2C456');
     d.tutup();
   });
+
+  it('fetch menggantung ⇒ timeout lalu cache segar + dariCache true (B15)', async () => {
+    const d = await dbSiap();
+    const sekarang = new Date('2026-12-02T10:00:00.000Z');
+    await d.repoCache.simpan({
+      pmid: '123',
+      judul: 'Atrial fibrillation: a review',
+      penulis: 'Smith J',
+      jurnal: 'Heart Rhythm',
+      tahun: 2021,
+      doi: null,
+      url: 'https://pubmed.ncbi.nlm.nih.gov/123/',
+      hipotesisId: 'fibrilasi_atrium',
+      diambilPada: '2026-12-01T10:00:00.000Z',
+    });
+    const ambil = vi.fn(() => new Promise<never>(() => {}));
+    const klien = buatKlienPubMed({
+      ambil: ambil as unknown as typeof fetch,
+      repoCache: d.repoCache,
+      kini: () => sekarang.getTime(),
+      batasMuatMs: 50,
+    });
+    const hasil = await klien.cariJurnal(
+      kueriHipotesis('fibrilasi_atrium'),
+      'fibrilasi_atrium',
+    );
+    expect(hasil.dariCache).toBe(true);
+    expect(hasil.jurnal).toHaveLength(1);
+    expect(hasil.jurnal[0].pmid).toBe('123');
+    d.tutup();
+  });
 });

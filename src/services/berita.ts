@@ -7,6 +7,7 @@ import * as Crypto from 'expo-crypto';
 import { buatExecutor, dapatkanDb } from '../data/db';
 import { BeritaRepository, type Berita } from '../data/repositories/berita';
 import { SetelanRepository } from '../data/repositories/setelan';
+import { BATAS_MUAT_MS, denganBatasWaktu } from '../lib/batasWaktu';
 import {
   EDUKASI_BERITA_FEED_TIDAK_VALID,
   EDUKASI_BERITA_JUDUL_WAJIB,
@@ -35,6 +36,8 @@ export interface DepsBerita {
   ambil?: typeof fetch;
   /** Default: id dari pengguna sesi (dibuat_oleh). */
   penggunaId?: string;
+  /** B15: batas waktu fetch feed. Default: BATAS_MUAT_MS (5000). */
+  batasMuatMs?: number;
 }
 
 export const KUNCI_FEED_BERITA = 'feed_berita_url';
@@ -166,9 +169,16 @@ export async function muatFeed(
   const ambil = deps.ambil ?? fetch;
   let data: unknown;
   try {
-    const res = await ambil(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    data = await res.json();
+    // B15: SATU anggaran waktu untuk fetch + parse — timeout ⇒
+    // FEED_TIDAK_VALID (bukan menggantung).
+    data = await denganBatasWaktu(
+      (async (): Promise<unknown> => {
+        const res = await ambil(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })(),
+      deps.batasMuatMs ?? BATAS_MUAT_MS,
+    );
   } catch {
     throw new Error(`${EDUKASI_BERITA_FEED_TIDAK_VALID} Tidak bisa mengambil ${url}.`);
   }

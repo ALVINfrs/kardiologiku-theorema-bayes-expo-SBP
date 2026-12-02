@@ -12,6 +12,7 @@ import {
   MUAT_BERITA,
 } from '../../src/content/strings';
 import { can } from '../../src/lib/rbac';
+import { BATAS_MUAT_MS, denganBatasWaktu } from '../../src/lib/batasWaktu';
 import {
   bacaFeedUrl,
   daftarBerita,
@@ -33,12 +34,25 @@ export default function LayarBerita() {
   useEffect(() => {
     let terpasang = true;
     void (async () => {
-      // Feed (bila diatur): muat lalu tampilkan cache; gagal (offline)
-      // ⇒ abaikan, daftar dari DB tetap tampil.
-      const urlFeed = await bacaFeedUrl().catch(() => null);
-      if (urlFeed) await muatFeed(urlFeed).catch(() => undefined);
-      const rows = await daftarBerita();
-      if (terpasang) setDaftar(rows);
+      try {
+        // Feed (bila diatur): muat lalu tampilkan cache; gagal/timeout
+        // (offline) ⇒ abaikan, daftar dari DB tetap tampil.
+        const urlFeed = await denganBatasWaktu(
+          bacaFeedUrl(),
+          BATAS_MUAT_MS,
+        ).catch(() => null);
+        if (urlFeed) {
+          await denganBatasWaktu(muatFeed(urlFeed), BATAS_MUAT_MS).catch(
+            () => undefined,
+          );
+        }
+        const rows = await denganBatasWaktu(daftarBerita(), BATAS_MUAT_MS);
+        if (terpasang) setDaftar(rows);
+      } catch {
+        // B15: DB lambat/gagal ⇒ daftar kosong, bukan Muatan selamanya.
+        console.warn('[db-lambat] berita DB lambat/gagal — tampilkan daftar kosong');
+        if (terpasang) setDaftar([]);
+      }
     })();
     return () => {
       terpasang = false;

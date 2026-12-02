@@ -208,4 +208,18 @@ describe('berita (T-504)', () => {
     );
     d.tutup();
   });
+
+  it('feed menggantung ⇒ timeout lalu tolak FEED_TIDAK_VALID (B15)', async () => {
+    const d = await dbSiap();
+    const ambil = vi.fn(() => new Promise<never>(() => {}));
+    await expect(
+      muatFeed('https://feed.id/berita.json', {
+        ambil: ambil as unknown as typeof fetch,
+        repoBerita: d.repoBerita,
+        batasMuatMs: 50,
+      }),
+    ).rejects.toThrow(EDUKASI_BERITA_FEED_TIDAK_VALID);
+    expect(await daftarBerita({ repoBerita: d.repoBerita })).toEqual([]);
+    d.tutup();
+  });
 });

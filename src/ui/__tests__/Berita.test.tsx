@@ -67,6 +67,12 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(async () => undefined),
 }));
 
+// B15: batas muat dipersingkat supaya tes gantung tidak menunggu 5 detik.
+jest.mock('../../lib/batasWaktu', () => ({
+  ...(jest.requireActual('../../lib/batasWaktu') as Record<string, unknown>),
+  BATAS_MUAT_MS: 50,
+}));
+
 function penggunaPakar() {
   return {
     id: 'u1',
@@ -200,5 +206,19 @@ describe('B11: masih memuat ⇒ Muatan', () => {
     mockDaftarBerita.mockImplementation(() => new Promise<never>(() => {}));
     await render(<LayarBerita />);
     expect(screen.getByTestId('muatan')).toBeTruthy();
+  });
+});
+
+describe('B15: feed menggantung ⇒ daftar lokal tetap tampil', () => {
+  it('muatFeed tidak pernah selesai ⇒ daftar DB tampil', async () => {
+    mockDaftarBerita.mockImplementation(async () => BERITA_PALSU);
+    mockBacaFeedUrl.mockImplementation(async () => 'https://feed.id/berita.json');
+    mockMuatFeed.mockImplementation(() => new Promise<never>(() => {}));
+    await render(<LayarBerita />);
+    await waitFor(
+      () => expect(screen.getByText('Studi baru soal fibrilasi atrium')).toBeTruthy(),
+      { timeout: 8000 },
+    );
+    expect(screen.queryByTestId('muatan')).toBeNull();
   });
 });

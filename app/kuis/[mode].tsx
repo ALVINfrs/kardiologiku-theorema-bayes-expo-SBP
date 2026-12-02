@@ -264,20 +264,46 @@ export default function LayarKuisMode() {
         }
         if (terpasang) setTahap(50);
         try {
-          repoM = await layananBelajar.buatMasteryRepository();
-          repoJ = await layananBelajar.buatKuisJawabanRepository();
-          repoG = await layananBelajar.buatGamifikasiRepository();
-          repoS = await layananBelajar.buatKuisSkorRepository();
-          repoL = await layananBelajar.buatLencanaRepository();
-          repoP = await layananBelajar.buatProgresBacaRepository();
-          masteryMuatan = (await repoM.daftar(pengguna.id)).map((m) => ({
-            topikId: m.topikId,
-            pL: m.pl,
-          }));
-          laluMuatan = (await repoJ.daftar(pengguna.id)).map((j) => ({
-            soalId: j.soalId,
-            dijawabPada: j.dibuatPada,
-          }));
+          // B15: SATU anggaran waktu untuk tahap mastery/jawaban
+          // (50%→75%) — timeout ⇒ catch di bawah (repo null,
+          // tanpa riwayat kuis) + tahap tetap maju ke 75%.
+          const hasilTahap = await denganBatasWaktu(
+            (async () => {
+              const rm = await layananBelajar.buatMasteryRepository();
+              const rj = await layananBelajar.buatKuisJawabanRepository();
+              const rg = await layananBelajar.buatGamifikasiRepository();
+              const rs = await layananBelajar.buatKuisSkorRepository();
+              const rl = await layananBelajar.buatLencanaRepository();
+              const rp = await layananBelajar.buatProgresBacaRepository();
+              const mastery = (await rm.daftar(pengguna.id)).map((m) => ({
+                topikId: m.topikId,
+                pL: m.pl,
+              }));
+              const lalu = (await rj.daftar(pengguna.id)).map((j) => ({
+                soalId: j.soalId,
+                dijawabPada: j.dibuatPada,
+              }));
+              return {
+                repoM: rm,
+                repoJ: rj,
+                repoG: rg,
+                repoS: rs,
+                repoL: rl,
+                repoP: rp,
+                masteryMuatan: mastery,
+                laluMuatan: lalu,
+              };
+            })(),
+            BATAS_MUAT_MS,
+          );
+          repoM = hasilTahap.repoM;
+          repoJ = hasilTahap.repoJ;
+          repoG = hasilTahap.repoG;
+          repoS = hasilTahap.repoS;
+          repoL = hasilTahap.repoL;
+          repoP = hasilTahap.repoP;
+          masteryMuatan = hasilTahap.masteryMuatan;
+          laluMuatan = hasilTahap.laluMuatan;
         } catch {
           console.warn(
             '[db-lambat] mastery/jawaban DB lambat/gagal — lanjut tanpa riwayat kuis',

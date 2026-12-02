@@ -112,3 +112,14 @@ describe('B11: masih memuat ⇒ Muatan', () => {
     expect(screen.getByTestId('muatan')).toBeTruthy();
   });
 });
+
+describe('B15: cariJurnal menolak ⇒ EmptyState, bukan Muatan abadi', () => {
+  it('galat total ⇒ EmptyState tampil', async () => {
+    mockCariJurnal.mockImplementation(async () => {
+      throw new Error('jaringan mati');
+    });
+    await render(<LayarJurnal />);
+    await waitFor(() => expect(screen.getByText(EDUKASI_JURNAL_TIDAK_ADA)).toBeTruthy());
+    expect(screen.queryByTestId('muatan')).toBeNull();
+  });
+});
