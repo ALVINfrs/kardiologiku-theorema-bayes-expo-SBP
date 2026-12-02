@@ -37,6 +37,11 @@ export const ARTIKEL_KONDUKSI_EKG: ArtikelSeed = {
       berurut: true,
     },
     {
+      tipe: 'gif',
+      asetId: 'konduksi',
+      keterangan: 'Impuls berjalan: nodus SA → nodus AV → berkas His → serabut Purkinje.',
+    },
+    {
       tipe: 'video',
       sumber: 'bundel',
       assetId: 'konduksi',
@@ -49,6 +54,12 @@ export const ARTIKEL_KONDUKSI_EKG: ArtikelSeed = {
       assetId: 'ekg-dasar',
       judul: 'Video: Baca strip EKG dasar',
       durasi: '0:30',
+    },
+    {
+      tipe: 'gif',
+      asetId: 'strip-ekg',
+      keterangan:
+        'Strip EKG irama sinus normal berjalan: perhatikan gelombang P, kompleks QRS, dan gelombang T yang berulang teratur.',
     },
     { tipe: 'interaktif', widget: 'konduksi' },
     { tipe: 'cek-paham', soalId: 'S-konduksi-01' },

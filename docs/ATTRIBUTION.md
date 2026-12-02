@@ -50,3 +50,13 @@ Video dibuat Muse dengan Remotion dari kode (sumber: `~/workspace/kardiologiku-v
 | Jalur konduksi jantung | `assets/edukasi/video/konduksi.mp4` | 0:30 | 1,6 MB | 2026-12-02 |
 | Baca strip EKG dasar | `assets/edukasi/video/ekg-dasar.mp4` | 0:30 | 1,8 MB | 2026-12-02 |
 | Cara raba nadi + tanda bahaya | `assets/edukasi/video/nadi-bahaya.mp4` | 0:30 | 0,3 MB | 2026-12-02 |
+
+## GIF edukasi Fase 5 (B5, DEC-78)
+
+GIF dibuat Muse dengan Remotion dari kode (sumber: `~/workspace/kardiologiku-video/`, komposisi `GifJantung`/`GifKonduksi`/`GifStrip`): strip EKG dari `sintesisEkg` app sendiri + token warna DESIGN — **buatan sendiri, tanpa konten pihak ketiga, tanpa atribusi luar**. Daftar:
+
+| GIF | Berkas | Loop | Ukuran | Tanggal |
+| --- | ------ | ---- | ------ | ------- |
+| Jantung berdetak | `assets/edukasi/gif/jantung.gif` | 2,4 dtk | 0,9 MB | 2026-12-02 |
+| Impuls konduksi SA → AV → His → Purkinje | `assets/edukasi/gif/konduksi.gif` | 3,0 dtk | 0,1 MB | 2026-12-02 |
+| Strip EKG berjalan | `assets/edukasi/gif/strip-ekg.gif` | 2,4 dtk | 0,7 MB | 2026-12-02 |

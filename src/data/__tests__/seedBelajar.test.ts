@@ -3,6 +3,7 @@
 // node:sqlite.
 import { describe, expect, it } from 'vitest';
 import { ID_ASET_VIDEO } from '../../ui/belajar/videoAset';
+import { ID_ASET_GIF } from '../../content/gif';
 import { buatDbMemori } from './bantuanNode';
 import { inisialisasiDb } from '../init';
 
@@ -58,6 +59,31 @@ describe('seed belajar (T-511)', () => {
       expect(
         (ID_ASET_VIDEO as readonly string[]).includes(b.assetId as string),
       ).toBe(true);
+    }
+    tutup();
+  });
+
+  it('artikel konduksi + sinus normal punya blok gif + assetId terdaftar', async () => {
+    const { executor, tutup } = buatDbMemori();
+    await inisialisasiDb(executor);
+    for (const [id, gif] of [
+      ['art-konduksi-ekg', ['konduksi', 'strip-ekg']],
+      ['art-sinus-normal', ['jantung']],
+    ] as [string, string[]][]) {
+      const baris = await executor.getFirstAsync<{ blok_json: string }>(
+        `SELECT blok_json FROM artikel WHERE id = '${id}'`,
+      );
+      const blok = JSON.parse(baris?.blok_json ?? '[]') as {
+        tipe: string;
+        asetId?: string;
+      }[];
+      const gifBlok = blok.filter((b) => b.tipe === 'gif');
+      expect(gifBlok.map((b) => b.asetId)).toEqual(gif);
+      for (const b of gifBlok) {
+        expect(
+          (ID_ASET_GIF as readonly string[]).includes(b.asetId as string),
+        ).toBe(true);
+      }
     }
     tutup();
   });

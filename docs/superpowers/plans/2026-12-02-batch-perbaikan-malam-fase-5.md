@@ -137,11 +137,11 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 - Consumes: `expo-image` (sudah ada, DEC-22); GIF bundel offline, lisensi CC0/PD/CC BY atau buatan sendiri (AGENTS §7 — ragu lisensi ⇒ jangan pakai)
 - Produces: GIF animasi tampil di dalam artikel, offline
 
-- [ ] **Step 1: Write the failing test** — skema: blok `{ tipe: 'gif', asetId, keterangan }` lolos `uraiBlok`; reader: blok gif menampilkan `expo-image` dengan sumber aset bundel (testID `gif-<asetId>`).
-- [ ] **Step 2: Run test to verify it fails** — FAIL (tipe `gif` belum ada di skema; reader belum merender).
-- [ ] **Step 3: Implement** — hasilkan 3 GIF (usulan: jantung berdenyut, jejak EKG berjalan, cek nadi — MENUNGGU konfirmasi Alvin) via pipeline media (video pendek → GIF), simpan di `assets/edukasi/gif/`, daftarkan di `src/content/gif.ts`, tambah tipe blok `gif` ke skema + render di pembaca, sisipkan ke 3 artikel yang relevan, catat atribusi di ATTRIBUTION.md. Periksa ukuran tiap GIF + total `dist`.
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: buka artikel pemakai GIF ⇒ GIF bergerak (bukan gambar diam/blank), offline (matikan data/Wi-Fi tetap tampil).
-- [ ] **Step 5: Commit** — `B5: GIF offline di artikel`.
+- [x] **Step 1: Write the failing test** — skema: blok `{ tipe: 'gif', asetId, keterangan }` lolos `uraiBlok`; reader: blok gif menampilkan `expo-image` dengan sumber aset bundel (testID `gif-<asetId>`).
+- [x] **Step 2: Run test to verify it fails** — FAIL (tipe `gif` belum ada di skema; reader belum merender).
+- [x] **Step 3: Implement** — hasilkan 3 GIF (DEC-78: jantung berdetak, impuls konduksi SA → AV → His → Purkinje, strip EKG berjalan) via Remotion (kode, bukan cari di internet), simpan di `assets/edukasi/gif/`, daftarkan di `src/content/gif.ts`, tambah tipe blok `gif` ke skema + render di pembaca, sisipkan ke artikel yang relevan, catat atribusi di ATTRIBUTION.md. Periksa ukuran tiap GIF + total `dist`.
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: buka artikel pemakai GIF ⇒ GIF bergerak (bukan gambar diam/blank), offline (matikan data/Wi-Fi tetap tampil).
+- [x] **Step 5: Commit** — `B5: GIF offline di artikel`.
 
 ### Task B6: Visual daftar artikel (thumbnail per kartu)
 
@@ -349,3 +349,85 @@ mentok. Tidak ada perbaikan kode untuk 3c — buktinya di HP sesudah B2 + B3.
 - **Q2 (daftar YouTube) DITUTUP oleh delegasi (DEC-77):** side chat mengkurasi + memverifikasi sendiri (tautan hidup, channel kredibel/edukatif, nyambung 3 topik + artikel; tiap entri: judul + channel + URL + alasan). Tanpa persetujuan Alvin. Syarat persetujuan Q2 di DEC-70 digantikan.
 - **Q3 (GIF) DITUTUP oleh pilihan main chat (DEC-78):** 3 GIF — (1) jantung berdetak, (2) impuls konduksi SA → AV → His → Purkinje, (3) strip EKG berjalan. Metode produksi bebas (Remotion/kode atau generate), bundle offline, tampil di artikel.
 - Urutan eksekusi: B16 commit dulu (verifikasi penuh sedang jalan) → B5 (GIF) → B7 YouTube → laporan status + Gerbang Fase 5.
+
+### Task B17: Soal kuis tampil + bisa dijawab di semua mode (keluhan 20:36 #1)
+
+**Files:**
+- Modify: `app/kuis/[mode].tsx`, `src/services/belajar.ts` (jawabSoal/prosesJawabanKuis — shared dengan B19)
+- Test: `src/ui/__tests__/Kuis.test.tsx`, `src/services/__tests__/belajar.test.ts` (atau file tes layanan yang ada)
+
+**Interfaces:**
+- Bank soal dari DB (`SoalRepository.daftar`, fallback modul SOAL — B1) + kasus dari `buatKasus` (pure, tanpa DB); jawab via `prosesJawabanKuis`.
+
+**Temuan terverifikasi dari kode (2 Des 21:3x):** `jawabSoal` menghitung benar PURE dulu (`benarUntuk`), TAPI lalu `await repoM.muat/simpan + repoJ.catat` SEBELUM return — throw apa pun di DB ⇒ `jawabSoal` reject ⇒ UI tidak pernah tahu benar/salah. **Audit kuis (2 Des 21:37 WIB, keluhan 21:24): `app/kuis/[mode].tsx:402` `const cek` — `if (!soal || jawaban === null) return;` (diam bila jawaban null) lalu `await prosesJawabanKuis({...})` TANPA timeout TANPA try/catch; `setHasil` + `setFase('umpan')` (umpan balik) baru jalan SESUDAH await selesai — bila `prosesJawabanKuis` menggantung (pernahBenar/jawabSoal/simpan XP/lencana) ⇒ tombol Cek kelihatan mati total. Repo di kuis sudah dibuat di tahap muat (B15, ber-timeout) — macetnya DI DALAM prosesJawabanKuis. Soal TAMPIL sudah ditutup B1+B13 (fallback + 1 query + timeout 5 dtk); yang belum dibuktikan: tiap mode (latihan/ujian/ekg/kasus/harian) soal pertama render + bisa dijawab sampai umpan balik.
+
+- [ ] **Step 1: Write the failing test** — tiap mode: soal pertama render; jawab benar ⇒ umpan balik benar tampil meski `repoJawaban` menolak / `pernahBenar` menggantung (mock never-resolving + batasWaktu mock BATAS_MUAT_MS: 50, pola B13 — Jest timeout 5 dtk); ketuk opsi ⇒ terekam terpilih SEBELUM Cek (hipotesis jawaban===null).
+- [ ] **Step 2: Run test to verify it fails** — FAIL (tidak ada umpan balik saat simpan gagal/macet).
+- [ ] **Step 3: Implement** — (a) `jawabSoal`: hitung hasil dulu, bungkus blok DB (muat/simpan/catat) try/catch ⇒ gagal ⇒ warn log, hasil TETAP dikembalikan; (b) `prosesJawabanKuis`: `pernahBenar` try/catch (default false) + blok XP/streak/lencana try/catch (default xp 0, tanpa lencana) — JANGAN PERNAH throw karena DB; (c) call site kuis: bungkus `prosesJawabanKuis` dengan `denganBatasWaktu(..., 5000)`; bila timeout/gagal ⇒ fallback lokal `benarUntuk` + `perbarui` (murni) ⇒ `setHasil` + `setFase('umpan')` TETAP jalan; umpan balik (benar/salah + penjelasan) TIDAK BOLEH hilang walau simpan gagal. Periksa tiap mode.
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP.
+- [ ] **Step 5: Commit** — `B17: soal kuis bisa dijawab di semua mode`.
+
+### Task B18: "Lanjutkan membaca" di hub (keluhan 20:36 #2)
+
+**Files:**
+- Modify: `src/ui/belajar/HubBelajar.tsx`
+- Test: `src/ui/__tests__/Edukasi.test.tsx`
+
+**Interfaces:**
+- `ProgresBacaRepository` (muat/simpan) + `ArtikelRepository.detail` (judul/topik).
+
+**Temuan terverifikasi dari kode (2 Des 21:3x):** simpan progres SUDAH jalan di PembacaArtikel (onScrollEndDrag/onMomentumScrollEnd + Tandai selesai; `repoRef` di-assign line 240 + guard line 254 — BUKAN null-ref bug). Yang TIDAK ADA: hub TIDAK PERNAH membaca progres — `HubBelajar.tsx:118-120` EmptyState tanpa syarat untuk Rekomendasi + Lanjutkan; effect hub hanya memuat gamifikasi.
+
+- [ ] **Step 1: Write the failing test** — progres tersimpan (artikel A 50%, belum selesai) ⇒ hub tampil kartu "Lanjutkan membaca" (artikel A + persen + ketuk → reader); tanpa progres ⇒ EmptyState `EDUKASI_LANJUTKAN_KOSONG`.
+- [ ] **Step 2: Run test to verify it fails** — FAIL (hub selalu EmptyState).
+- [ ] **Step 3: Implement** — hub effect muat ProgresBaca (belum selesai, urut diperbarui terbaru) + detail artikel; kartu per item (judul + persen + tombol Lanjutkan → `/edukasi/artikel/[id]`); loading Muatan saat memuat; timeout 5 dtk (pola B13/B15).
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP.
+- [ ] **Step 5: Commit** — `B18: Lanjutkan membaca di hub`.
+
+### Task B19: Cek-paham bisa dicek + umpan balik tampil (keluhan 20:36 #3)
+
+**Files:**
+- Modify: `src/ui/belajar/CekPaham.tsx`, `src/services/belajar.ts` (prosesJawabanKuis/jawabSoal)
+- Test: `src/ui/__tests__/PembacaArtikel.test.tsx` (atau file tes CekPaham), `src/services/__tests__/belajar.test.ts`
+
+**Interfaces:**
+- Soal dari modul SOAL (bukan DB — pembaca bebas DB untuk cek-paham); `benarUntuk` (pure); `prosesJawabanKuis` (mastery + XP + lencana).
+
+**Temuan terverifikasi dari kode (2 Des 21:3x):** `CekPaham.cek()` tanpa try/catch; `prosesJawabanKuis` await `pernahBenar` + `jawabSoal` (repoM.muat/simpan + repoJ.catat) + beriXp + streak + lencana — throw di SATU PUN ⇒ `setTerkunci(true)` tidak pernah jalan ⇒ ketuk Cek diam (persis keluhan "ada jawabannya, nggak bisa dicek"). Kandidat throw: `catat` ke `kuis_jawaban` bila baris soal di DB HP kosong (FK soal_id → soal? — VERIFIKASI DDL saat eksekusi; bila ya, self-heal: sisipkan baris soal dari modul SOAL sebelum catat). **Audit (2 Des 21:37 WIB, keluhan 21:24 — cek mati di kuis DAN artikel): penyebabnya SAMA di kedua tempat — umpan balik menunggu simpan DB yang tanpa timeout/tanpa try/catch (kuis: `[mode].tsx:402`; artikel: `CekPaham.tsx:44-70`).**
+
+- [ ] **Step 1: Write the failing test** — CekPaham pg: pilih jawaban benar, mock `repoJawaban.catat` menolak / `pernahBenar` menggantung (never-resolving + batasWaktu mock BATAS_MUAT_MS: 50) ⇒ umpan balik benar + penjelasan TETAP tampil + terkunci; mock semua repo menolak ⇒ sama.
+- [ ] **Step 2: Run test to verify it fails** — FAIL (tidak ada umpan balik saat simpan gagal).
+- [ ] **Step 3: Implement** — (a) perbaikan shared di `jawabSoal`/`prosesJawabanKuis` (lihat B17 Step 3: hasil dulu, simpan best-effort, jangan pernah throw karena DB); (b) `CekPaham.cek()`: hitung hasil dulu (`benarUntuk`), `setTerkunci(true)` + tampilkan umpan balik SEGERA, simpan best-effort di belakang (try/catch + warn `[cek-paham] simpan gagal` + `denganBatasWaktu` 5 dtk); verifikasi FK + self-heal bila perlu.
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP.
+- [ ] **Step 5: Commit** — `B19: cek-paham bisa dicek`.
+
+### Task B20: Tombol responsif — ketuk terasa instan (keluhan 20:36 #4)
+
+**Files:**
+- Audit: `app/` + `src/ui/` (tap handler yang await DB sebelum setState)
+- Test: tes layar terkait (asersi state berubah sebelum await selesai — pola B17/B19)
+
+**Temuan terverifikasi dari kode (2 Des 21:3x):** `Button.tsx` BERSIH — Pressable biasa, onPress langsung, `nonaktif = disabled || loading` (opacity 50% + spinner saat loading). Audit `loading=` (2 Des 21:36 WIB): HANYA 3 titik, semua auth — `Daftar.tsx:190`, `Login.tsx:189`, `SetupAdmin.tsx:190` (semua `loading={memuat}`). Jadi tombol di layar konten (Kuis/Edukasi) TIDAK disabled oleh loading — mekanisme sebenarnya: handler await DB SEBELUM setState (`CekPaham.cek`, jawab kuis) ⇒ ketuk terdaftar tapi tidak ada umpan balik sampai await selesai/macet (persis "kadang nggak respon": saat DB cepat ⇒ terasa responsif, saat menggantung ⇒ diam). Pola umum: setState SESUDAH await. Login sudah diperbaiki B14 (progres %).
+
+- [ ] **Step 1: Write the failing test** — ketuk Cek/jawab ⇒ umpan balik tampil TANPA menunggu simpan selesai (mock simpan menggantung ⇒ feedback tetap muncul < 5 dtk — berbagi tes B17/B19); audit: grep onPress yang await layanan sebelum setState + periksa 3 titik `loading={memuat}` (pastikan `memuat` selalu kembali false via finally + timeout).
+- [ ] **Step 2: Run test to verify it fails** — FAIL (feedback menunggu simpan).
+- [ ] **Step 3: Implement** — feedback-first di semua tap yang ditemukan (setState dulu, simpan belakangan); perbaiki titik `loading` yang bisa nyangkut (bila ada); tambah log waktu ketuk→respons `[ketuk]` di jalur kritis (Cek, jawab kuis, navigasi utama) agar bisa diukur di HP; hitSlop sudah 12 di 3D (T-431) — periksa layar lain bila perlu.
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP (Alvin nilai "terasa instan").
+- [ ] **Step 5: Commit** — `B20: tombol responsif`.
+
+### Task B21: Rekomendasi muncul di hub setelah deteksi + baca artikel (keluhan 20:36 #5)
+
+**Files:**
+- Modify: `src/ui/belajar/HubBelajar.tsx` (pakai ulang `KartuRekomendasi.tsx`, `susun` T-512)
+- Test: `src/ui/__tests__/Edukasi.test.tsx`
+
+**Interfaces:**
+- `susun(posterior?, mastery, topikIds, peta)` (T-512); posterior dari riwayat deteksi terakhir (`RiwayatRepository` — VERIFIKASI bentuk simpanannya saat eksekusi: apakah hasil lengkap/posterior tersimpan?); mastery dari `MasteryRepository`; peta dari `TopikRepository.petaHipotesis`.
+
+**Temuan terverifikasi dari kode (2 Des 21:3x):** hub TIDAK PERNAH memuat rekomendasi (EmptyState tanpa syarat, `HubBelajar.tsx:118`). `susun` + `KartuRekomendasi` sudah dipakai LayarHasil (deteksi) + layar kuis (posterior null) — hub tinggal memakai ulang dengan posterior riwayat terakhir.
+
+- [ ] **Step 1: Write the failing test** — riwayat deteksi ada + mastery ada ⇒ hub tampil KartuRekomendasi (top 3); tanpa riwayat ⇒ EmptyState `EDUKASI_REKOMENDASI_KOSONG` (dengan penjelasan, bukan diam).
+- [ ] **Step 2: Run test to verify it fails** — FAIL (hub selalu EmptyState).
+- [ ] **Step 3: Implement** — hub effect muat riwayat terakhir + mastery + peta ⇒ `susun` ⇒ KartuRekomendasi; Muatan saat memuat; timeout 5 dtk; kosong hanya bila benar-benar belum ada deteksi.
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP (Alvin: deteksi + baca artikel ⇒ rekomendasi muncul).
+- [ ] **Step 5: Commit** — `B21: rekomendasi di hub`.

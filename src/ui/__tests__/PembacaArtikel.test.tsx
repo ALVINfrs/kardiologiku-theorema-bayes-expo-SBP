@@ -29,6 +29,12 @@ jest.mock('expo-video', () => ({
   useVideoPlayer: () => ({ status: 'readyToPlay' }),
 }));
 
+// B5: expo-image di-stub jadi null (pola mock expo-video di atas);
+// testID gif-<asetId> ditaruh di View pembungkus BlokGif, bukan di Image.
+jest.mock('expo-image', () => ({
+  Image: () => null,
+}));
+
 jest.mock('expo', () => ({
   ...(jest.requireActual('expo') as Record<string, unknown>),
   useEvent: () => ({ status: 'readyToPlay' }),
@@ -224,6 +230,18 @@ describe('PembacaArtikel (T-509)', () => {
     };
     await render(<PembacaArtikel artikel={artikelVideo} pengguna={penggunaU1()} />);
     expect(screen.getByTestId('video-pemutar-konduksi')).toBeTruthy();
+  });
+
+  it('blok gif ⇒ gambar animasi tampil', async () => {
+    pasangRepoProgres();
+    const artikelGif = {
+      ...ARTIKEL_PALSU,
+      blokJson: JSON.stringify([
+        { tipe: 'gif', asetId: 'jantung', keterangan: 'Jantung berdetak.' },
+      ]),
+    };
+    await render(<PembacaArtikel artikel={artikelGif} pengguna={penggunaU1()} />);
+    expect(screen.getByTestId('gif-jantung')).toBeTruthy();
   });
 
   it('blok gambar dengan ilustrasiId ⇒ ilustrasi kode tampil', async () => {

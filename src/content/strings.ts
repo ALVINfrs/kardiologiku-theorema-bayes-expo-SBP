@@ -595,6 +595,7 @@ export const EDUKASI_VIDEO_OFFLINE =
   'Kamu sedang offline — video tidak bisa diputar. Artikel tetap bisa dibaca.';
 export const EDUKASI_VIDEO_BUNDEL_SEGERA = 'Video ini akan tersedia di dalam aplikasi.';
 export const EDUKASI_VIDEO_GAGAL = 'Video tidak bisa diputar.';
+export const EDUKASI_GIF_GAGAL = 'GIF tidak bisa ditampilkan.';
 export const EDUKASI_DIVALIDASI = 'Divalidasi pakar';
 export const EDUKASI_DRAF_BELUM_DIVALIDASI = 'Draf, belum divalidasi';
 export const EDUKASI_MENIT_BACA = 'menit baca';

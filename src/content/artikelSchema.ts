@@ -67,6 +67,14 @@ export const SkemaBlokVideo = z
     message: 'video youtube butuh url; video bundel butuh assetId',
   });
 
+// B5/DEC-78: GIF animasi bundel (buatan sendiri via Remotion, offline).
+// Dipakai di artikel; keterangan tampil sebagai caption.
+export const SkemaBlokGif = z.object({
+  tipe: z.literal('gif'),
+  asetId: z.string().min(1),
+  keterangan: z.string().optional(),
+});
+
 export const SkemaBlokArtikel = z.discriminatedUnion('tipe', [
   SkemaBlokJudul,
   SkemaBlokParagraf,
@@ -77,6 +85,7 @@ export const SkemaBlokArtikel = z.discriminatedUnion('tipe', [
   SkemaBlokCekPaham,
   SkemaBlokSumber,
   SkemaBlokVideo,
+  SkemaBlokGif,
 ]);
 
 export type BlokArtikel = z.infer<typeof SkemaBlokArtikel>;

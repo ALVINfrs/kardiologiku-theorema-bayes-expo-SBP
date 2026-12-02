@@ -85,7 +85,7 @@ describe('regresi FK wiki_bayes di DB hasil migrasi HP (bug 2 Des 2026)', () => 
     const versi = await executor.getFirstAsync<{ value: string }>(
       `SELECT value FROM app_meta WHERE key = 'belajar_seed_versi'`,
     );
-    expect(versi?.value).toBe('4');
+    expect(versi?.value).toBe('5');
     tutup();
   });
 

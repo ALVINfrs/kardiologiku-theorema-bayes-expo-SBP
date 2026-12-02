@@ -19,6 +19,11 @@ export const ARTIKEL_SINUS_NORMAL: ArtikelSeed = {
       alt: 'Strip EKG irama sinus normal',
       keterangan: 'Strip EKG irama sinus normal: teratur, 60–100 kali per menit.',
     },
+    {
+      tipe: 'gif',
+      asetId: 'jantung',
+      keterangan: 'Jantung berdetak dengan irama teratur: 60–100 kali per menit.',
+    },
     { tipe: 'judul', teks: 'Apa yang terjadi?', level: 2 },
     {
       tipe: 'paragraf',

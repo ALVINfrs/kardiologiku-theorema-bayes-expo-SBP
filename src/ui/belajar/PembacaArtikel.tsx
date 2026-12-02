@@ -18,6 +18,7 @@ import {
   EDUKASI_CALLOUT_TIPS,
   EDUKASI_DIVALIDASI,
   EDUKASI_DRAF_BELUM_DIVALIDASI,
+  EDUKASI_GIF_GAGAL,
   EDUKASI_KUIS_TOPIK_INI,
   EDUKASI_MENIT_BACA,
   EDUKASI_PROGRES_BACA,
@@ -53,8 +54,10 @@ import { RUANG_TAB_BAWAH } from '../theme';
 import { BatasGalat } from '../components/BatasGalat';
 import { Muatan } from '../components/Muatan';
 import { useEvent } from 'expo';
+import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { asetVideo } from './videoAset';
+import { asetGif } from '../../content/gif';
 
 const GAYA_CALLOUT: Record<string, string> = {
   info: EDUKASI_CALLOUT_INFO,
@@ -170,6 +173,38 @@ function BlokVideo({ blok, offline }: { blok: Extract<BlokArtikel, { tipe: 'vide
         </BatasGalat>
       )}
     </Card>
+  );
+}
+
+// Blok GIF (B5, DEC-78): expo-image, aset bundel offline (tanpa cek
+// offline — GIF tidak butuh internet). testID di pembungkus (pola
+// PemutarVideoBundel B7: Image di-stub null di Jest).
+function BlokGif({ blok }: { blok: Extract<BlokArtikel, { tipe: 'gif' }> }) {
+  const sumber = asetGif(blok.asetId);
+  if (sumber === null) {
+    return (
+      <Text className="mt-2 font-sans text-[15px] leading-[22px] text-ink-muted">
+        {EDUKASI_GIF_GAGAL}
+      </Text>
+    );
+  }
+  return (
+    <View
+      testID={`gif-${blok.asetId}`}
+      className="mt-3 overflow-hidden rounded-card bg-paper"
+    >
+      <Image
+        source={sumber}
+        style={{ width: '100%', aspectRatio: 16 / 9 }}
+        contentFit="contain"
+        accessibilityLabel={blok.keterangan}
+      />
+      {blok.keterangan ? (
+        <Text className="mt-2 font-sans text-[15px] leading-[22px] text-ink-muted">
+          {blok.keterangan}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 
@@ -435,6 +470,8 @@ export function PembacaArtikel({
                 );
               case 'video':
                 return <BlokVideo key={`blok-${i}`} blok={blok} offline={offline} />;
+              case 'gif':
+                return <BlokGif key={`blok-${i}`} blok={blok} />;
               default:
                 return (
                   <Text

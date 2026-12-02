@@ -69,6 +69,18 @@ describe('artikelSchema (T-509)', () => {
     ).toBe(true);
   });
 
+  it('blok gif lolos (asetId + keterangan)', () => {
+    expect(
+      SkemaBlokArtikel.safeParse({ tipe: 'gif', asetId: 'jantung', keterangan: 'Jantung berdetak.' })
+        .success,
+    ).toBe(true);
+    expect(uraiBlok({ tipe: 'gif', asetId: 'jantung' })).toEqual({
+      tipe: 'gif',
+      asetId: 'jantung',
+    });
+    expect(SkemaBlokArtikel.safeParse({ tipe: 'gif' }).success).toBe(false);
+  });
+
   it('tipe blok tak dikenal ditolak skema; uraiBlok mengembalikan null', () => {
     const blok = { tipe: 'tak-dikenal', teks: 'rusak' };
     expect(SkemaBlokArtikel.safeParse(blok).success).toBe(false);

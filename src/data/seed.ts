@@ -251,7 +251,7 @@ const VERSI_TOPIK = '1';
 const KUNCI_VERSI_BELAJAR = 'belajar_seed_versi';
 // DEC-66: '2' video konduksi, '3' video ekg-dasar, '4' video nadi-bahaya
 // (2 Des 2026).
-const VERSI_BELAJAR = '4';
+const VERSI_BELAJAR = '5';
 
 /** Isi teks (isi_md) dari blok artikel — untuk kolom lama artikel. */
 function isiMdDariBlok(blok: BlokArtikel[]): string {

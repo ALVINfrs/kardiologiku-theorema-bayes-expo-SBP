@@ -53,8 +53,8 @@ describe('ilustrasi belajar (T-510)', () => {
       expect(attribution).toContain(b);
     }
     // Keadaan saat ini: 0 gambar berlisensi (semua ilustrasi dari kode);
-    // satu-satunya isi adalah direktori video/ (video buatan Muse, tanpa
-    // konten pihak ketiga — tercatat di ATTRIBUTION.md).
-    expect(berkas).toEqual(['video']);
+    // isinya hanya direktori video/ (video buatan Muse) + gif/ (GIF buatan
+    // Muse) — tanpa konten pihak ketiga, tercatat di ATTRIBUTION.md.
+    expect(berkas).toEqual(['gif', 'video']);
   });
 });
