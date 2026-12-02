@@ -28,6 +28,7 @@ import {
   KUIS_PL_NAIK,
   KUIS_PL_TETAP,
   KUIS_PL_TURUN,
+  KUIS_SEBELUMNYA,
   KUIS_SOAL_KE,
   MUAT_SOAL,
   KUIS_SUMBER,
@@ -176,6 +177,15 @@ interface MasteryRingkas {
   pL: number;
 }
 
+/** Satu langkah terjawab di riwayat sesi (B23, DEC-81): soal + jawaban +
+ * hasil saat dijawab — dipakai untuk menengok ke belakang tanpa
+ * mengubah mastery/XP (hanya-baca). */
+interface LangkahRiwayat {
+  soal: Soal;
+  jawaban: JawabanSoal;
+  hasil: HasilJawab;
+}
+
 export default function LayarKuisMode() {
   const params = useLocalSearchParams<{ mode?: string; topik?: string }>();
   const mode = (params.mode ?? 'latihan') as ModeKuis;
@@ -210,6 +220,17 @@ export default function LayarKuisMode() {
   const [peringatanCek, setPeringatanCek] = useState<string | null>(null);
   const [sudah, setSudah] = useState<string[]>([]);
   const [duaTerakhir, setDuaTerakhir] = useState<string[]>([]);
+  // B23: tumpukan riwayat sesi + posisi menengok (null = soal live).
+  // Soal live yang ditinggal disimpan di ref agar Lanjut bisa kembali
+  // dengan jawaban separuh + fase yang sama.
+  const [riwayat, setRiwayat] = useState<LangkahRiwayat[]>([]);
+  const [posisiRiwayat, setPosisiRiwayat] = useState<number | null>(null);
+  const liveTersimpan = useRef<{
+    soal: Soal;
+    jawaban: JawabanSoal | null;
+    hasil: HasilJawab | null;
+    fase: 'jawab' | 'umpan';
+  } | null>(null);
   const [benarHitung, setBenarHitung] = useState(0);
   const [perubahan, setPerubahan] = useState<Record<string, PerubahanPl>>({});
   const [selesai, setSelesai] = useState(false);
@@ -491,9 +512,61 @@ export default function LayarKuisMode() {
     if (h.benar) setBenarHitung((b) => b + 1);
     setHasil(h);
     setFase('umpan');
+    // B23: simpan langkah ke riwayat (soal + jawaban + hasil saat dijawab).
+    setRiwayat((r) => [...r, { soal, jawaban, hasil: h }]);
+  };
+
+  /** B23: kembali ke soal yang sudah dijawab (tampilkan jawaban + umpan
+   * baliknya, hanya-baca). Dari soal live fase 'umpan', soal live itu
+   * sendiri adalah riwayat terakhir — jadi targetnya satu langkah
+   * sebelum itu; dari fase 'jawab', targetnya riwayat terakhir. */
+  const sebelumnya = () => {
+    if (posisiRiwayat !== null) {
+      if (posisiRiwayat === 0) return;
+      const target = posisiRiwayat - 1;
+      const langkah = riwayat[target];
+      setPosisiRiwayat(target);
+      setSoal(langkah.soal);
+      setJawaban(langkah.jawaban);
+      setHasil(langkah.hasil);
+      setFase('umpan');
+      return;
+    }
+    const target = fase === 'umpan' ? riwayat.length - 2 : riwayat.length - 1;
+    if (target < 0 || !soal) return;
+    liveTersimpan.current = { soal, jawaban, hasil, fase };
+    const langkah = riwayat[target];
+    setPosisiRiwayat(target);
+    setSoal(langkah.soal);
+    setJawaban(langkah.jawaban);
+    setHasil(langkah.hasil);
+    setFase('umpan');
   };
 
   const lanjut = () => {
+    // B23: sedang menengok riwayat — maju dalam riwayat, atau kembali
+    // ke soal live bila sudah di langkah terakhir.
+    if (posisiRiwayat !== null) {
+      if (posisiRiwayat < riwayat.length - 1) {
+        const target = posisiRiwayat + 1;
+        const langkah = riwayat[target];
+        setPosisiRiwayat(target);
+        setSoal(langkah.soal);
+        setJawaban(langkah.jawaban);
+        setHasil(langkah.hasil);
+        setFase('umpan');
+      } else {
+        const live = liveTersimpan.current;
+        if (live) {
+          setSoal(live.soal);
+          setJawaban(live.jawaban);
+          setHasil(live.hasil);
+          setFase(live.fase);
+        }
+        setPosisiRiwayat(null);
+      }
+      return;
+    }
     const berikutnya = pilihSoalBerikutnya(sudah, mastery, jawabanLalu, duaTerakhir);
     if (berikutnya) {
       setSoal(berikutnya);
@@ -504,6 +577,20 @@ export default function LayarKuisMode() {
       setSelesai(true);
     }
   };
+
+  /** B23: tombol Sebelumnya tampil bila ada langkah lebih awal — di
+   * riwayat bila posisi > 0; di soal live bila sudah ada yang dijawab
+   * (fase 'umpan' butuh ≥ 2 langkah karena soal live itu sendiri
+   * langkah terakhir). */
+  const bisaSebelumnya =
+    posisiRiwayat !== null
+      ? posisiRiwayat > 0
+      : fase === 'umpan'
+        ? riwayat.length >= 2
+        : riwayat.length >= 1;
+  /** Nomor soal yang tampil: langkah riwayat ke-(posisi+1), atau soal
+   * live ke-(sudah+1). */
+  const nomorTampil = posisiRiwayat !== null ? posisiRiwayat + 1 : sudah.length + 1;
 
   // Akhir sesi (T-514): simpan skor + bonus selesai (ujian/harian +15)
   // + cek lencana, sekali per sesi. Tamu: XP dihitung di memori saja.
@@ -601,6 +688,9 @@ export default function LayarKuisMode() {
               setXpSesi(0);
               setLencanaBaru([]);
               skorTersimpan.current = false;
+              setRiwayat([]);
+              setPosisiRiwayat(null);
+              liveTersimpan.current = null;
               setSelesai(false);
               setSoal(null);
               setJawaban(null);
@@ -616,7 +706,7 @@ export default function LayarKuisMode() {
           <BatasGalat>
             <View className="gap-4">
               <Text className="font-sans text-[13px] leading-[18px] text-ink-muted">
-                {KUIS_SOAL_KE.replace('{n}', String(sudah.length + 1)).replace(
+                {KUIS_SOAL_KE.replace('{n}', String(nomorTampil)).replace(
                   '{total}',
                   String(totalSoal),
                 )}
@@ -682,6 +772,13 @@ export default function LayarKuisMode() {
               </Card>
               {fase === 'jawab' ? (
                 <View className="gap-2">
+                  {bisaSebelumnya ? (
+                    <Button
+                      label={KUIS_SEBELUMNYA}
+                      varian="secondary"
+                      onPress={sebelumnya}
+                    />
+                  ) : null}
                   <Button
                     label={KUIS_CEK}
                     onPress={() => void cek()}
@@ -731,6 +828,13 @@ export default function LayarKuisMode() {
                         />
                       </View>
                     </Card>
+                  ) : null}
+                  {bisaSebelumnya ? (
+                    <Button
+                      label={KUIS_SEBELUMNYA}
+                      varian="secondary"
+                      onPress={sebelumnya}
+                    />
                   ) : null}
                   <Button label={KUIS_LANJUT} onPress={lanjut} />
                 </View>

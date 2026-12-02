@@ -471,11 +471,13 @@ mentok. Tidak ada perbaikan kode untuk 3c — buktinya di HP sesudah B2 + B3.
 
 **Temuan terverifikasi dari kode (2 Des 22:xx):** saat ini HANYA ada tombol Lanjut (`KUIS_LANJUT`, `[mode].tsx`); state sesi tidak menyimpan riwayat soal yang sudah dijawab sebagai objek (hanya id di `sudah`, `jawabanLalu`, `duaTerakhir`) — tombol Sebelumnya butuh tumpukan riwayat (soal + jawaban + hasil per langkah).
 
-- [ ] **Step 1: Write the failing test** — jawab soal 1 ⇒ Lanjut ⇒ soal 2; ketuk Sebelumnya ⇒ kembali ke soal 1 menampilkan jawaban + umpan baliknya; Lanjut tetap jalan sesudah dicek.
-- [ ] **Step 2: Run test to verify it fails** — FAIL (tidak ada tombol Sebelumnya / riwayat).
-- [ ] **Step 3: Implement** — tumpukan riwayat sesi (soal + jawaban + hasil); Sebelumnya kembali ke soal terjawab (tampilkan jawaban + umpan balik); putuskan aturan jawab-ulang/XP dan catat sebagai DEC; jangan rusak alur adaptif (`jawabanLalu`, `duaTerakhir`, pemilih soal).
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP.
-- [ ] **Step 5: Commit** — `B23: navigasi Sebelumnya + Lanjut di sesi kuis`.
+- [x] **Step 1: Write the failing test** — jawab soal 1 ⇒ Lanjut ⇒ soal 2; ketuk Sebelumnya ⇒ kembali ke soal 1 menampilkan jawaban + umpan baliknya; Lanjut tetap jalan sesudah dicek.
+- [x] **Step 2: Run test to verify it fails** — FAIL (tidak ada tombol Sebelumnya / riwayat).
+- [x] **Step 3: Implement** — tumpukan riwayat sesi (soal + jawaban + hasil); Sebelumnya kembali ke soal terjawab (tampilkan jawaban + umpan balik); putuskan aturan jawab-ulang/XP dan catat sebagai DEC; jangan rusak alur adaptif (`jawabanLalu`, `duaTerakhir`, pemilih soal).
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP.
+- [x] **Step 5: Commit** — `B23: navigasi Sebelumnya + Lanjut di sesi kuis`.
+
+**Implementasi B23 (2 Des ~23:5x):** `LangkahRiwayat` (soal + jawaban + hasil) didorong di `cek()`; `posisiRiwayat: number | null` (null = live) + snapshot live di ref; `bisaSebelumnya` (riwayat: posisi > 0; live jawab: ≥1; live umpan: ≥2); nomor tampil = posisi+1 / sudah+1; "Main lagi" mereset riwayat. **DEC-81:** riwayat hanya-baca — tanpa jawab ulang, tanpa XP/mastery ganda. (Penomoran: DEC-81 direncanakan untuk penurunan iterasi PBKDF2 login — keputusan itu menjadi DEC-82 bila ditulis.)
 
 ### Task B24: Strip EKG di artikel (dan kuis) FLAT setelah beberapa detik — harusnya LOOP terus (laporan Alvin 2 Des 21:48 WIB #3 + 22:53 WIB)
 

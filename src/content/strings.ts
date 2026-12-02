@@ -667,6 +667,7 @@ export const KUIS_PILIH_TOPIK = 'Pilih topik ujian';
 export const KUIS_CEK = 'Cek jawaban';
 export const KUIS_PILIH_JAWABAN_DULU = 'Pilih jawaban dulu yuk.';
 export const KUIS_LANJUT = 'Lanjut';
+export const KUIS_SEBELUMNYA = 'Sebelumnya';
 export const KUIS_BENAR = 'Tepat.';
 export const KUIS_SALAH = 'Belum tepat. Yuk lihat penjelasannya.';
 export const KUIS_PENJELASAN = 'Penjelasan';

@@ -16,6 +16,7 @@ import {
   KUIS_REKOMENDASI_JUDUL,
   KUIS_RINGKASAN_JUDUL,
   KUIS_SALAH,
+  KUIS_SEBELUMNYA,
   KUIS_TAMU_CATATAN,
 } from '../../content/strings';
 import * as layananBelajar from '../../services/belajar';
@@ -687,5 +688,89 @@ describe('B17: soal bisa dijawab di semua mode', () => {
     );
     expect(screen.getByText(KUIS_CEK)).toBeTruthy();
     expect(screen.queryByText(KUIS_BENAR)).toBeNull();
+  });
+});
+
+describe('B23: navigasi Sebelumnya + Lanjut di sesi kuis', () => {
+  const bankDua = [soalDariId('S-sinus-01'), soalDariId('S-sinus-02')];
+
+  function kunciSoal(soal: (typeof SOAL)[number]) {
+    const opsi = JSON.parse(soal.opsiJson as string) as string[];
+    const kunci = JSON.parse(soal.kunciJson as string) as string;
+    return { opsi, kunci, indeks: opsi.indexOf(kunci) };
+  }
+
+  async function jawabBenar(soal: (typeof SOAL)[number]) {
+    const { kunci, indeks } = kunciSoal(soal);
+    fireEvent.press(screen.getByText(kunci));
+    await waitFor(() =>
+      expect(
+        (screen.getByTestId(`pg-opsi-${indeks}`).props as Record<string, unknown>)
+          .accessibilityState,
+      ).toEqual({ selected: true, disabled: false }),
+    );
+    fireEvent.press(screen.getByText(KUIS_CEK));
+    await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy());
+  }
+
+  it('jawab Q1 ⇒ Lanjut ⇒ Q2; Sebelumnya ⇒ Q1 + jawaban + umpan balik; Lanjut ⇒ Q2 lagi tanpa jawab ulang', async () => {
+    mockParams = { mode: 'ujian', topik: 'sinus' };
+    pasangRepoPalsu(bankDua);
+    await render(<LayarKuisMode />);
+    await waitFor(() =>
+      expect(
+        screen.getByText('Berapa rentang denyut istirahat normal?'),
+      ).toBeTruthy(),
+    );
+    // Belum ada riwayat: tidak ada tombol Sebelumnya.
+    expect(screen.queryByText(KUIS_SEBELUMNYA)).toBeNull();
+    await jawabBenar(bankDua[0]);
+    fireEvent.press(screen.getByText(KUIS_LANJUT));
+    await waitFor(() =>
+      expect(
+        screen.getByText('Sinus takikardia paling sering disebabkan oleh...?'),
+      ).toBeTruthy(),
+    );
+    expect(screen.getByText('Soal 2 dari 2')).toBeTruthy();
+    // Mundur: Q1 tampil lagi lengkap dengan jawaban + umpan baliknya.
+    fireEvent.press(screen.getByText(KUIS_SEBELUMNYA));
+    await waitFor(() =>
+      expect(
+        screen.getByText('Berapa rentang denyut istirahat normal?'),
+      ).toBeTruthy(),
+    );
+    expect(screen.getByText(KUIS_BENAR)).toBeTruthy();
+    expect(screen.getByText('Soal 1 dari 2')).toBeTruthy();
+    expect(
+      (screen.getByTestId('pg-opsi-1').props as Record<string, unknown>)
+        .accessibilityState,
+    ).toEqual({ selected: true, disabled: true });
+    // Riwayat hanya-baca: tidak ada tombol Cek (tidak bisa jawab ulang).
+    expect(screen.queryByText(KUIS_CEK)).toBeNull();
+    // Maju lagi: Q2 kembali belum dijawab.
+    fireEvent.press(screen.getByText(KUIS_LANJUT));
+    await waitFor(() =>
+      expect(
+        screen.getByText('Sinus takikardia paling sering disebabkan oleh...?'),
+      ).toBeTruthy(),
+    );
+    expect(screen.getByText(KUIS_CEK)).toBeTruthy();
+    expect(screen.getByText('Soal 2 dari 2')).toBeTruthy();
+    // Menengok riwayat tidak menyimpan ulang: mastery + jawaban Q1 tetap 1×.
+    expect(mockSimpanMastery).toHaveBeenCalledTimes(1);
+    expect(mockCatatJawaban).toHaveBeenCalledTimes(1);
+  });
+
+  it('Q1 baru dicek ⇒ Sebelumnya tidak tampil (tidak ada soal lebih awal)', async () => {
+    mockParams = { mode: 'ujian', topik: 'sinus' };
+    pasangRepoPalsu(bankDua);
+    await render(<LayarKuisMode />);
+    await waitFor(() =>
+      expect(
+        screen.getByText('Berapa rentang denyut istirahat normal?'),
+      ).toBeTruthy(),
+    );
+    await jawabBenar(bankDua[0]);
+    expect(screen.queryByText(KUIS_SEBELUMNYA)).toBeNull();
   });
 });
