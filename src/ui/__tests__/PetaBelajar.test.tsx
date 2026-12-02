@@ -3,7 +3,11 @@
 // Jest + RNTL; layanan belajar di-spyOn (pola T-109).
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { EDUKASI_PETA_JUDUL } from '../../content/strings';
+import {
+  EDUKASI_PETA_JUDUL,
+  GAMIFIKASI_LENCANA_GAGAL_MUAT,
+  GERBANG_COBA_LAGI,
+} from '../../content/strings';
 import * as layananBelajar from '../../services/belajar';
 import { useSesi } from '../../store/sesi';
 import { LencanaView } from '../belajar/LencanaView';
@@ -21,6 +25,12 @@ jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn(async () => null),
   setItemAsync: jest.fn(async () => undefined),
   deleteItemAsync: jest.fn(async () => undefined),
+}));
+
+// E2E-5: batas muat dipersingkat supaya tes gantung tidak menunggu 10 detik.
+jest.mock('../../lib/batasWaktu', () => ({
+  ...(jest.requireActual('../../lib/batasWaktu') as Record<string, unknown>),
+  BATAS_MUAT_MS: 50,
 }));
 
 const TOPIK_PALSU = [
@@ -157,5 +167,61 @@ describe('B11: LencanaView masih memuat ⇒ Muatan', () => {
     useSesi.setState({ pengguna: penggunaU1(), tamu: false });
     await render(<LencanaView pengguna={penggunaU1()} />);
     expect(screen.getByTestId('muatan')).toBeTruthy();
+  });
+});
+
+describe('E2E-5: LencanaView gagal ⇒ galat + Coba lagi', () => {
+  function pasangLencana(daftar: string[]) {
+    jest.spyOn(layananBelajar, 'buatLencanaRepository').mockResolvedValue({
+      daftar: async () => daftar,
+      simpan: jest.fn(),
+      sudahPunya: async () => false,
+    } as never);
+  }
+
+  it('topik menolak ⇒ galat + Coba lagi (bukan Muatan selamanya)', async () => {
+    jest
+      .spyOn(layananBelajar, 'buatTopikRepository')
+      .mockRejectedValue(new Error('db rusak'));
+    pasangLencana([]);
+    await render(<LencanaView pengguna={penggunaU1()} />);
+    await waitFor(() =>
+      expect(screen.getByTestId('lencana-galat-muat')).toBeTruthy(),
+    );
+    expect(screen.getByText(GAMIFIKASI_LENCANA_GAGAL_MUAT)).toBeTruthy();
+    expect(screen.getByText(GERBANG_COBA_LAGI)).toBeTruthy();
+    expect(screen.queryByTestId('muatan')).toBeNull();
+  });
+
+  it('topik menggantung ⇒ galat sesudah batas waktu', async () => {
+    jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
+      daftar: () => new Promise<never>(() => {}),
+      petaHipotesis: async () => ({}),
+    } as never);
+    pasangLencana([]);
+    await render(<LencanaView pengguna={penggunaU1()} />);
+    await waitFor(
+      () => expect(screen.getByTestId('lencana-galat-muat')).toBeTruthy(),
+      { timeout: 8000 },
+    );
+  });
+
+  it('Coba lagi ⇒ muat ulang berhasil', async () => {
+    const mockTopik = jest.spyOn(layananBelajar, 'buatTopikRepository');
+    mockTopik.mockRejectedValueOnce(new Error('db rusak'));
+    mockTopik.mockResolvedValue({
+      daftar: async () => TOPIK_PALSU,
+      petaHipotesis: async () => ({}),
+    } as never);
+    pasangLencana(['pembaca_pertama']);
+    await render(<LencanaView pengguna={penggunaU1()} />);
+    await waitFor(() =>
+      expect(screen.getByTestId('lencana-galat-muat')).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByText(GERBANG_COBA_LAGI));
+    await waitFor(() =>
+      expect(screen.getByTestId('lencana-penguasa_bayes')).toBeTruthy(),
+    );
+    expect(screen.queryByTestId('lencana-galat-muat')).toBeNull();
   });
 });

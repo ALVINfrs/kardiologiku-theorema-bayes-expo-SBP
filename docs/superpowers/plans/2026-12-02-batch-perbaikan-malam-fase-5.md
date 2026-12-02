@@ -663,3 +663,9 @@ pesan galat + tombol "Coba lagi" (muatUlang) + log waktu `[lencana]`.
 **DoD:** tes LencanaView — topik/lencana menggantung ⇒ galat + coba lagi
 (≤5 dtk tampil, bukan Muatan selamanya); retry berhasil ⇒ daftar tampil;
 verifikasi penuh; cek HP: lencana buka ≤~5 dtk atau galat + coba lagi.
+**SELESAI 3 Des ~05:32 WIB — komit 60f0b40.** Pola B25 di
+`LencanaView.tsx`: `denganBatasWaktu` + try/catch + `gagalMuat` + teks
+`GAMIFIKASI_LENCANA_GAGAL_MUAT` + Button `GERBANG_COBA_LAGI` →
+`setMuatUlang(n+1)` + log `[lencana] muat <n>ms`. Tes baru 3 (semua FAIL
+sebelum perbaikan); tes B11 tetap hijau. BATAS_MUAT_MS di-mock 50 di
+PetaBelajar.test.tsx.

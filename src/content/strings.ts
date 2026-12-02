@@ -701,6 +701,8 @@ export const GAMIFIKASI_LEVEL = 'Level';
 export const GAMIFIKASI_LENCANA_JUDUL = 'Lencana';
 export const GAMIFIKASI_LENCANA_KOSONG =
   'Belum ada lencana. Selesaikan artikel atau kuis untuk meraih lencana pertamamu.';
+export const GAMIFIKASI_LENCANA_GAGAL_MUAT =
+  'Lencana tidak bisa dimuat. Coba lagi.';
 export const GAMIFIKASI_LENCANA_BARU = 'Lencana baru';
 export const GAMIFIKASI_TERKUNCI = 'Terkunci';
 export const EDUKASI_LIHAT_LENCANA = 'Lihat semua lencana';

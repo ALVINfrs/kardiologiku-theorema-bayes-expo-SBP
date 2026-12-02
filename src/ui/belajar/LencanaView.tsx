@@ -7,41 +7,82 @@ import { Award } from 'lucide-react-native';
 import { IKON_LENCANA_STATIS, IKON_TOPIK } from './ikonKuis';
 import {
   EDUKASI_MASUK_SIMPAN,
+  GAMIFIKASI_LENCANA_GAGAL_MUAT,
   GAMIFIKASI_LENCANA_KOSONG,
   GAMIFIKASI_TERKUNCI,
+  GERBANG_COBA_LAGI,
   MUAT_LENCANA,
 } from '../../content/strings';
 import type { Topik } from '../../data/repositories/belajar';
 import type { Pengguna } from '../../data/repositories/user';
 import { LENCANA } from '../../engine/gamifikasi';
+import { BATAS_MUAT_MS, denganBatasWaktu } from '../../lib/batasWaktu';
 import * as layananBelajar from '../../services/belajar';
 import { useTema } from '../useTema';
+import { Button } from '../components/Button';
 import { Muatan } from '../components/Muatan';
 
 export function LencanaView({ pengguna }: { pengguna: Pengguna | null }) {
   const warna = useTema();
   const [topik, setTopik] = useState<Topik[] | null>(null);
   const [diraih, setDiraih] = useState<string[] | null>(null);
+  const [muatUlang, setMuatUlang] = useState(0);
+  // E2E-5 (pola B25): muat topik/lencana gagal/timeout ⇒ tampil galat +
+  // Coba lagi (bukan Muatan selamanya — dulu IIFE tanpa try/catch/timeout).
+  const [gagalMuat, setGagalMuat] = useState(false);
 
   useEffect(() => {
     let terpasang = true;
     void (async () => {
-      const repoTopik = await layananBelajar.buatTopikRepository();
-      const daftar = await repoTopik.daftar();
-      let daftarLencana: string[] = [];
-      if (pengguna) {
-        const repoL = await layananBelajar.buatLencanaRepository();
-        daftarLencana = await repoL.daftar(pengguna.id);
-      }
-      if (terpasang) {
+      const mulai = Date.now();
+      setGagalMuat(false);
+      try {
+        const [daftar, daftarLencana] = await denganBatasWaktu(
+          (async () => {
+            const repoTopik = await layananBelajar.buatTopikRepository();
+            const daftar = await repoTopik.daftar();
+            let daftarLencana: string[] = [];
+            if (pengguna) {
+              const repoL = await layananBelajar.buatLencanaRepository();
+              daftarLencana = await repoL.daftar(pengguna.id);
+            }
+            return [daftar, daftarLencana] as const;
+          })(),
+          BATAS_MUAT_MS,
+        );
+        if (!terpasang) return;
         setTopik(daftar);
         setDiraih(daftarLencana);
+        console.log('[lencana] muat', `${Date.now() - mulai}ms`);
+      } catch (e) {
+        console.warn(
+          '[lencana] muat gagal',
+          e instanceof Error ? e.message : String(e),
+        );
+        if (terpasang) setGagalMuat(true);
       }
     })();
     return () => {
       terpasang = false;
     };
-  }, [pengguna]);
+  }, [pengguna, muatUlang]);
+
+  if (gagalMuat) {
+    return (
+      <View className="gap-3" testID="lencana-daftar">
+        <Text
+          testID="lencana-galat-muat"
+          className="font-sans text-[15px] leading-[22px] text-ink"
+        >
+          {GAMIFIKASI_LENCANA_GAGAL_MUAT}
+        </Text>
+        <Button
+          label={GERBANG_COBA_LAGI}
+          onPress={() => setMuatUlang((n) => n + 1)}
+        />
+      </View>
+    );
+  }
 
   if (topik === null || diraih === null) {
     return (
