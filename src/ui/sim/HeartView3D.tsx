@@ -121,9 +121,11 @@ import {
   SIMULASI_MEMUAT_JANTUNG,
   SIMULASI_MEMUAT_PARSE,
   SIMULASI_MEMUAT_PEMBULUH,
+  SIMULASI_MEMUAT_TAMPIL,
   SIMULASI_MUAT_STATUS_JANTUNG,
   SIMULASI_MUAT_STATUS_PARSE,
   SIMULASI_MUAT_STATUS_PEMBULUH,
+  SIMULASI_MUAT_STATUS_TAMPIL,
   SIMULASI_ZOOM_KELUAR,
   SIMULASI_ZOOM_MASUK,
 } from '../../content/strings';
@@ -313,6 +315,7 @@ function Adegan3D({
   putaran,
   menyeret,
   onFpsRendah,
+  onFramePertama,
   onPilihBagian,
   berjalan = true,
   bagianDipilih,
@@ -336,6 +339,9 @@ function Adegan3D({
   jangkarLabel: JangkarLabel[];
   proyeksiRef: React.MutableRefObject<ProyeksiPanggung | null>;
   ukuranPanggung: { lebar: number; tinggi: number };
+  // T-433: frame pertama Canvas sudah keluar (sekali) — sinyal "siap"
+  // untuk overlay loading (pola sudahPanggilFps T-411).
+  onFramePertama?: () => void;
 }) {
   const warna = useTema();
   const reduceMotion = useReduceMotion();
@@ -361,6 +367,8 @@ function Adegan3D({
   // onFpsRendah dipanggil sekali (penjaga mengunci 'rendah' sesudahnya).
   const penjagaFps = useRef(buatPenjagaFps());
   const sudahPanggilFps = useRef(false);
+  // T-433: frame pertama dilaporkan sekali (pola onFpsRendah di atas).
+  const sudahLaporFrame = useRef(false);
   // T-427: putar halus + inersia (useFrame) + kilau merapat (mockup ×0,35).
   const putaranHalusRef = useRef({ x: 0, y: PUTAR_Y_AWAL });
   const kecPutarRef = useRef({ x: 0, y: 0 });
@@ -842,6 +850,14 @@ function Adegan3D({
 
   // eslint-disable-next-line react-hooks/immutability -- T-427: useFrame menulis balik posisi luncuran inersia ke putaran (ref milik induk) supaya seretan berikutnya mulai dari posisi yang terlihat; ref tidak dipakai untuk render.
   useFrame((_, delta) => {
+    // T-433: frame pertama keluar — laporkan sekali, DI AWAL (render
+    // frame ini mengikuti langsung; overlay hilang tepat saat piksel
+    // pertama muncul). Di sini, bukan di akhir callback, supaya sinyal
+    // tidak tergantung pada blok kerja frame di bawahnya.
+    if (!sudahLaporFrame.current) {
+      sudahLaporFrame.current = true;
+      onFramePertama?.();
+    }
     const tMs = getTime() * 1000;
     // T-414: posisi impuls dihitung sekali — dipakai lookAt + ketiga bola.
     const pImpuls = posisiImpuls(schedule, tMs);
@@ -1820,6 +1836,15 @@ export function HeartView3D({
   // T-431: ref tulis proyeksi (Adegan3D → LapisanLabel) — hook HARUS di
   // sini (sebelum early return memuat); isinya ditulis useFrame.
   const proyeksiRef = useRef<ProyeksiPanggung | null>(null);
+  // T-433: waktu mount (acuan log tahap) + frame pertama Canvas keluar.
+  // Lazy-init useState (bukan useRef(Date.now()) — lint melarang fungsi
+  // impure saat render).
+  const [mulaiMuat] = useState(() => Date.now());
+  const [siap, setSiap] = useState(false);
+  const laporSiap = (): void => {
+    console.log(`[simulasi-3d] frame pertama ${Date.now() - mulaiMuat}ms`);
+    setSiap(true);
+  };
   // T-411: jarak cubit terakhir (null = belum ada cubit aktif).
   const jarakCubitTerakhir = useRef<number | null>(null);
   // T-415: dx/dy move sebelumnya — rotasi memakai DELTA inkremental
@@ -1929,54 +1954,35 @@ export function HeartView3D({
     return labelPersen(t[0], t[1] + 0.3);
   };
 
-  if (data === null && sumberEfektif === 'glb') {
-    // T-418: status memuat TERLIHAT — panggung gelap + spinner + teks
-    // (mockup: overlay gelap + spinner + teks tebal + sub-teks).
-    // T-421: Pahatan tidak menunggu GLB — langsung tampil.
-    // T-423: persen BYTE NYATA + status per berkas (pola mockup line 1945:
-    // 'Memuat model GLB… X% dari berkas lokal assets/heart.glb').
-    const teksMuat =
-      fase === 'pembuluh'
+  // T-433: overlay loading TAHAN sampai frame pertama Canvas keluar
+  // (bukan saat setData — dulu: unmount di setData, lalu layar hitam
+  // selama konteks GL + compile shader + upload buffer; laporan Alvin
+  // 2 Des 2026: 100% lalu blank 1–2 menit). Overlay jadi anak absolut
+  // terakhir di root panggung; Canvas mount lebih awal (konteks GL
+  // dibuat selama GLB masih diunduh). Teks tampil beda bila data sudah
+  // ada (fase 'selesai') tapi frame belum keluar.
+  const memuat = sumberEfektif === 'glb' && (data === null || !siap);
+  // T-418: status memuat TERLIHAT — panggung gelap + spinner + teks
+  // (mockup: overlay gelap + spinner + teks tebal + sub-teks).
+  // T-421: Pahatan tidak menunggu GLB — langsung tampil.
+  // T-423: persen BYTE NYATA + status per berkas (pola mockup line 1945:
+  // 'Memuat model GLB… X% dari berkas lokal assets/heart.glb').
+  const teksMuat =
+    data !== null
+      ? SIMULASI_MEMUAT_TAMPIL
+      : fase === 'pembuluh'
         ? SIMULASI_MEMUAT_PEMBULUH.replace('{persen}', String(progres))
         : fase === 'parse'
           ? SIMULASI_MEMUAT_PARSE
           : SIMULASI_MEMUAT_JANTUNG.replace('{persen}', String(progres));
-    const statusMuat =
-      fase === 'pembuluh'
+  const statusMuat =
+    data !== null
+      ? SIMULASI_MUAT_STATUS_TAMPIL
+      : fase === 'pembuluh'
         ? SIMULASI_MUAT_STATUS_PEMBULUH
         : fase === 'parse'
           ? SIMULASI_MUAT_STATUS_PARSE
           : SIMULASI_MUAT_STATUS_JANTUNG;
-    return (
-      <View
-        testID="heart-view-3d-memuat"
-        accessibilityLabel={SIMULASI_MEMUAT}
-        style={{
-          flex: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: warna.panggung,
-          borderRadius: 12,
-          borderWidth: 1.5,
-          borderColor: warna.line,
-        }}
-      >
-        <ActivityIndicator color={warnaSimulasi.impulse} />
-        <Text
-          className="mt-3 text-center font-sans-medium text-[15px] leading-[22px]"
-          style={{ color: WARNA_LABEL_CHIP.teks }}
-        >
-          {teksMuat}
-        </Text>
-        <Text
-          className="mt-1 px-6 text-center font-sans text-[13px] leading-[18px]"
-          style={{ color: WARNA_LABEL_CHIP.teks }}
-        >
-          {statusMuat}
-        </Text>
-      </View>
-    );
-  }
 
   // T-421: label GLB hanya bila sumber GLB + data ada; label Pahatan
   // dari LABEL_PAHATAN per mode (mockup LABEL_SETS).
@@ -2158,6 +2164,10 @@ export function HeartView3D({
         gl={{ antialias: true }}
         onCreated={({ gl }) => {
           gl.toneMappingExposure = 1.12;
+          // T-433: waktu konteks GL siap (baca dari log Metro).
+          console.log(
+            `[simulasi-3d] canvas onCreated ${Date.now() - mulaiMuat}ms`,
+          );
         }}
         // T-415: frameloop SELALU 'always' — kamera (zoom/putar/reset)
         // diterapkan di useFrame, dan mode 'demand' saat jeda membuat
@@ -2181,6 +2191,7 @@ export function HeartView3D({
           tampilkanLabel={tampilkanLabel}
           tembusPandang={tembusPandang}
           onFpsRendah={onFpsRendah}
+          onFramePertama={laporSiap}
           onPilihBagian={onPilihBagian}
           tampilkanPembuluh={tampilkanPembuluh}
           potongan={potongan}
@@ -2264,6 +2275,41 @@ export function HeartView3D({
           </Pressable>
         </View>
       </View>
+      {/* T-433: overlay loading — di atas Canvas + kontrol sampai frame
+          pertama keluar; menahan sentuhan selama panggung belum siap. */}
+      {memuat ? (
+        <View
+          testID="heart-view-3d-memuat"
+          accessibilityLabel={SIMULASI_MEMUAT}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: warna.panggung,
+            borderRadius: 12,
+            borderWidth: 1.5,
+            borderColor: warna.line,
+          }}
+        >
+          <ActivityIndicator color={warnaSimulasi.impulse} />
+          <Text
+            className="mt-3 text-center font-sans-medium text-[15px] leading-[22px]"
+            style={{ color: WARNA_LABEL_CHIP.teks }}
+          >
+            {teksMuat}
+          </Text>
+          <Text
+            className="mt-1 px-6 text-center font-sans text-[13px] leading-[18px]"
+            style={{ color: WARNA_LABEL_CHIP.teks }}
+          >
+            {statusMuat}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }

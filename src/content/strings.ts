@@ -70,6 +70,9 @@ export const SIMULASI_MEMUAT_PARSE = 'Memproses model 3D…';
 export const SIMULASI_MUAT_STATUS_JANTUNG = 'Jantung … · Pembuluh …';
 export const SIMULASI_MUAT_STATUS_PEMBULUH = 'Jantung ✓ · Pembuluh …';
 export const SIMULASI_MUAT_STATUS_PARSE = 'Jantung ✓ · Pembuluh ✓';
+// T-433: data GLB ada tapi frame pertama Canvas belum keluar.
+export const SIMULASI_MEMUAT_TAMPIL = 'Menampilkan jantung 3D…';
+export const SIMULASI_MUAT_STATUS_TAMPIL = 'Jantung ✓ · Pembuluh ✓ · Menyiapkan tampilan…';
 export const SIMULASI_PUTAR = '▶ Putar';
 // T-421: toggle sumber 3D (mockup btnSrcGlb/btnSrcProc) + status fallback.
 export const SIMULASI_SUMBER_GLB = 'Sumber: GLB asli';

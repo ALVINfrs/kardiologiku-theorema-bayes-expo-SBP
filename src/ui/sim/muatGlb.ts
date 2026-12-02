@@ -36,15 +36,24 @@ export interface GlbTermuat {
 const TINGGI_NORMAL = 2.9;
 
 async function muatSatu(
+  label: 'jantung' | 'pembuluh',
   modul: number,
   namaBerkas: string,
   THREE: typeof import('three'),
   laporkan: (ditulis: number, total: number) => void,
+  // T-433: dipanggil SEBELUM parse (loadAsync) — pemanggil mengalihkan
+  // fase ke 'parse' supaya teks langsung "Memproses model 3D…", bukan
+  // "Memuat … 100%" palsu selama parse berjalan.
+  saatParseMulai?: () => void,
 ): Promise<THREE.Group> {
   const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
   const aset = Asset.fromModule(modul);
   const sumber = aset.uri;
   let uri: string;
+  // T-433: log waktu tiap tahap (dibaca dari log Metro — laporan Alvin
+  // 2 Des 2026: 100% lalu blank 1–2 menit; log ini membedakan stall
+  // unduh vs parse vs frame pertama).
+  const tUnduh = Date.now();
   if (sumber.startsWith('http://') || sumber.startsWith('https://')) {
     // Remote (Metro, dev) — unduh dengan progres byte nyata.
     const tujuan = new File(Paths.cache, namaBerkas);
@@ -60,8 +69,12 @@ async function muatSatu(
     uri = aset.localUri ?? sumber;
     laporkan(1, 1);
   }
+  console.log(`[simulasi-3d] muat ${label}: unduh ${Date.now() - tUnduh}ms`);
+  saatParseMulai?.();
+  const tParse = Date.now();
   const pemuat = new GLTFLoader();
   const gltf = await pemuat.loadAsync(uri);
+  console.log(`[simulasi-3d] muat ${label}: parse ${Date.now() - tParse}ms`);
   return gltf.scene as THREE.Group;
 }
 
@@ -100,26 +113,42 @@ export function useMuatGlb(): {
     let batal = false;
     (async () => {
       try {
+        // T-433: acuan waktu total muat (log tahap).
+        const mulai = Date.now();
         const THREE = await import('three');
         // Sequential (bukan Promise.all) agar bobot progres per tahap jujur.
         setFase('jantung');
-        const jantung = await muatSatu(heartGlb, 'kardiologiku-heart.glb', THREE, (d, t) => {
-          if (!batal) setProgres(progresMuat('jantung', d, t));
-        });
+        const jantung = await muatSatu(
+          'jantung',
+          heartGlb,
+          'kardiologiku-heart.glb',
+          THREE,
+          (d, t) => {
+            if (!batal) setProgres(progresMuat('jantung', d, t));
+          },
+          () => {
+            if (!batal) setFase('parse');
+          },
+        );
         if (batal) return;
         setFase('pembuluh');
         const pembuluh = await muatSatu(
+          'pembuluh',
           vasculatureGlb,
           'kardiologiku-vasculature.glb',
           THREE,
           (d, t) => {
             if (!batal) setProgres(progresMuat('pembuluh', d, t));
           },
+          () => {
+            if (!batal) setFase('parse');
+          },
         );
         if (batal) return;
         setFase('parse');
         setProgres(100);
         // Normalisasi jantung (mockup): skala dari Box3, pusat di tengah.
+        const tNormal = Date.now();
         const kotak = new THREE.Box3().setFromObject(jantung);
         const ukuran = kotak.getSize(new THREE.Vector3());
         const pusat = kotak.getCenter(new THREE.Vector3());
@@ -134,6 +163,9 @@ export function useMuatGlb(): {
             },
             pembuluh: { mesh: daftarMesh(pembuluh, THREE) },
           });
+          console.log(
+            `[simulasi-3d] muat: normalisasi+setData ${Date.now() - tNormal}ms (total ${Date.now() - mulai}ms)`,
+          );
         }
       } catch (galat) {
         // T-411: galat TIDAK dibuang — tercatat di log Metro agar fallback

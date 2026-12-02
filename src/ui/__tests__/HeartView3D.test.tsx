@@ -1,6 +1,8 @@
 // HeartView 3D (T-405): struktur, mode, label, tap, fallback — Jest.
-// R3F di-mock (Canvas → View; useFrame no-op); GLB dimuat lewat hook
-// useMuatGlb yang di-spyOn. Animasi useFrame TIDAK diamati di Jest.
+// R3F di-mock (Canvas → View; useFrame menangkap callback — di Jest
+// tidak jalan sendiri, tes T-433 memanggilnya untuk simulasi frame
+// pertama); GLB dimuat lewat hook useMuatGlb yang di-spyOn. Animasi
+// useFrame TIDAK diamati di Jest selain sinyal frame pertama T-433.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { MeshStandardMaterial } from 'three';
 import { buatJadwal } from '../../sim/beatSchedule';
@@ -20,6 +22,12 @@ import {
   JEJAK_IMPULS,
 } from '../../sim/konduksi';
 import { HeartView3D, LapisanLabel } from '../sim/HeartView3D';
+
+// T-433: penampung callback useFrame Adegan3D (diisi mock di bawah) —
+// tes mensimulasikan frame pertama dengan memanggilnya langsung.
+const mockFrameCb: { current: ((s: unknown, d: number) => void) | null } = {
+  current: null,
+};
 
 jest.mock('@react-three/fiber/native', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- require di dalam factory mock
@@ -49,7 +57,9 @@ jest.mock('@react-three/fiber/native', () => {
         {children as never}
       </View>
     ),
-    useFrame: () => {},
+    useFrame: (cb: (s: unknown, d: number) => void) => {
+      mockFrameCb.current = cb;
+    },
     useThree: () => ({
       camera: { position: { x: 0, y: 0.28, z: 7.6 }, lookAt: () => {} },
       size: { width: 320, height: 320 },
@@ -1226,6 +1236,62 @@ describe('Label melayang mengikuti putaran + warna mockup (T-431)', () => {
       expect(kini.props.style.left).not.toBe(kiriStatis);
     });
     expect(screen.queryByTestId('label-atrium-kiri')).toBeNull();
+  });
+});
+
+// T-433: overlay loading tahan sampai frame pertama (bukan setData).
+describe('Overlay loading tahan sampai frame pertama (T-433)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    mockFrameCb.current = null;
+  });
+
+  it('data ada tapi frame belum keluar → overlay "Menampilkan jantung 3D…" (bukan layar hitam)', async () => {
+    mockMuat(DATA_PALSU, false, 100, 'selesai');
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+    expect(await screen.findByTestId('heart-view-3d-memuat')).toBeTruthy();
+    expect(await screen.findByText('Menampilkan jantung 3D…')).toBeTruthy();
+    expect(
+      await screen.findByText('Jantung ✓ · Pembuluh ✓ · Menyiapkan tampilan…'),
+    ).toBeTruthy();
+    // Canvas sudah mount di bawah overlay (konteks GL dibuat lebih awal).
+    expect(await screen.findByTestId('canvas-3d')).toBeTruthy();
+  });
+
+  it('frame pertama useFrame → overlay hilang', async () => {
+    mockMuat(DATA_PALSU, false, 100, 'selesai');
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+    expect(await screen.findByTestId('heart-view-3d-memuat')).toBeTruthy();
+    expect(mockFrameCb.current).not.toBeNull();
+    // Badan useFrame memakai ref mesh THREE (di Jest berupa host
+    // instance) — pemanggilan langsung melempar di blok rotasi SETELAH
+    // sinyal frame pertama dipanggil (sinyal ada di awal callback).
+    // Yang diuji di sini hanya sinyalnya, bukan badan frame.
+    try {
+      mockFrameCb.current?.({}, 0.016);
+    } catch {
+      // Abaikan: artefak mock Jest, bukan perilaku app.
+    }
+    await waitFor(() =>
+      expect(screen.queryByTestId('heart-view-3d-memuat')).toBeNull(),
+    );
+    expect(await screen.findByTestId('canvas-3d')).toBeTruthy();
   });
 });
 
