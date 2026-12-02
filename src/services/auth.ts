@@ -12,9 +12,12 @@ import { UserRepositorySqlite, type Pengguna, type UserRepository } from '../dat
 import { AUTH_ADMIN_SUDAH_ADA, AUTH_EMAIL_SUDAH_ADA, AUTH_GAGAL, AUTH_SANDI_LAMA_SALAH, AUTH_TERKUNCI } from '../content/strings';
 import { useSesi } from '../store/sesi';
 import {
+  ITERASI_PBKDF2,
+  ITERASI_PBKDF2_LAMA,
   formatKdf,
   hashSandi,
   keHex,
+  uraiKdf,
   verifikasiSandi,
   type KemajuanHash,
 } from './kataSandi';
@@ -228,14 +231,21 @@ export class AuthService {
     if (!pengguna || pengguna.disabled) {
       // Email tak dikenal / akun nonaktif: jalankan hash dummy supaya waktu
       // respons sama, lalu kembalikan pesan generik (tanpa bocor, T-203).
-      await hashSandi(input.sandi, SALT_DUMMY, onKemajuan);
+      // DEC-82: dummy dihitung di iterasi LAMA (100k) — sama dengan
+      // verifikasi akun lama yang belum termigrasi; akun baru (25k) memang
+      // lebih cepat, tapi itu hanya membedakan umur migrasi, bukan
+      // keberadaan email.
+      await hashSandi(input.sandi, SALT_DUMMY, onKemajuan, ITERASI_PBKDF2_LAMA);
       throw new Error(AUTH_GAGAL);
     }
+    // DEC-82: iterasi dibaca dari kolom `kdf` akun — akun lama (100k)
+    // diverifikasi 100k, akun baru 25k.
     const cocok = await verifikasiSandi(
       input.sandi,
       pengguna.salt,
       pengguna.passwordHash,
       onKemajuan,
+      pengguna.kdf,
     );
     if (!cocok) {
       const jumlah = (this.gagal.get(input.email) ?? 0) + 1;
@@ -251,8 +261,34 @@ export class AuthService {
     this.gagal.delete(input.email);
     await this.kunci.hapusKunci(input.email);
     await this.repo.perbaruiLoginTerakhir(pengguna.id);
+    // DEC-82: akun lama dimigrasikan ke iterasi baru — di LATAR, bukan di
+    // jalur login: login pertama sesudah update tetap 10–15 dtk (verifikasi
+    // hash lama tidak bisa dipercepat), migrasi tidak boleh menambahnya.
+    // Gagal migrasi tidak menggagalkan login; login berikut mencoba lagi.
+    if (uraiKdf(pengguna.kdf) !== ITERASI_PBKDF2) {
+      void this.migrasikanHash(pengguna.id, input.sandi);
+    }
     await this.simpanSesi(pengguna);
     return pengguna;
+  }
+
+  /**
+   * DEC-82: hash ulang sandi di iterasi baru + simpan (best-effort, di
+   * latar). Salt baru tiap migrasi; hash lama tetap berlaku sampai
+   * migrasi berhasil (idempotent — login berikut mengulang bila gagal).
+   */
+  private async migrasikanHash(userId: string, sandi: string): Promise<void> {
+    try {
+      const saltBaru = this.buatSalt();
+      const hashBaru = await hashSandi(sandi, saltBaru);
+      await this.repo.perbaruiSandi(userId, hashBaru, keHex(saltBaru), formatKdf());
+      console.log('[auth] hash sandi dimigrasikan ke iterasi baru');
+    } catch (e) {
+      console.warn(
+        '[auth] migrasi hash gagal — coba lagi di login berikut',
+        e instanceof Error ? e.message : String(e),
+      );
+    }
   }
 
   async logout(): Promise<void> {
@@ -264,7 +300,16 @@ export class AuthService {
   async gantiSandi(sandiLama: string, sandiBaru: string): Promise<void> {
     const pengguna = useSesi.getState().pengguna;
     if (!pengguna) throw new Error(AUTH_GAGAL);
-    const cocok = await verifikasiSandi(sandiLama, pengguna.salt, pengguna.passwordHash);
+    // DEC-82: verifikasi sandi lama di iterasi akun itu (kdf tersimpan) —
+    // tanpa ini akun lama (100k) tidak bisa ganti sandi sesudah iterasi
+    // baru berlaku. Hash baru selalu di iterasi saat ini (formatKdf).
+    const cocok = await verifikasiSandi(
+      sandiLama,
+      pengguna.salt,
+      pengguna.passwordHash,
+      undefined,
+      pengguna.kdf,
+    );
     if (!cocok) throw new Error(AUTH_SANDI_LAMA_SALAH);
     const salt = await this.buatSalt();
     await this.repo.perbaruiSandi(

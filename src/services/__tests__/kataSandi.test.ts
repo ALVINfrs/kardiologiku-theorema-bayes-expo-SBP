@@ -2,10 +2,13 @@
 // (@noble/hashes), tanpa import expo-* (lihat rencana Fase 2).
 import { describe, expect, it } from 'vitest';
 import {
+  ITERASI_PBKDF2,
   bandingkanWaktuKonstan,
   dariHex,
+  formatKdf,
   hashSandi,
   keHex,
+  uraiKdf,
   verifikasiSandi,
 } from '../kataSandi';
 
@@ -50,7 +53,7 @@ describe('hashSandi chunked (B14)', () => {
     const { sha256 } = await import('@noble/hashes/sha2.js');
     const salt = new Uint8Array(16).fill(11);
     const langsung = keHex(
-      pbkdf2(sha256, 'Rahasia123', salt, { c: 100000, dkLen: 32 }),
+      pbkdf2(sha256, 'Rahasia123', salt, { c: ITERASI_PBKDF2, dkLen: 32 }),
     );
     expect(await hashSandi('Rahasia123', salt)).toBe(langsung);
   });
@@ -65,5 +68,68 @@ describe('hashSandi chunked (B14)', () => {
     for (let i = 1; i < nilai.length; i += 1) {
       expect(nilai[i]).toBeGreaterThanOrEqual(nilai[i - 1]);
     }
+  });
+});
+
+describe('iterasi per-hash + migrasi (DEC-82: login ≤5 dtk)', () => {
+  it('ITERASI_PBKDF2 = 25000 (bukan 100000)', () => {
+    expect(ITERASI_PBKDF2).toBe(25000);
+  });
+
+  it('formatKdf memakai iterasi baru', () => {
+    expect(formatKdf()).toBe('pbkdf2-sha256:25000:32');
+  });
+
+  it('uraiKdf membaca iterasi dari kolom kdf', () => {
+    expect(uraiKdf('pbkdf2-sha256:100000:32')).toBe(100000);
+    expect(uraiKdf('pbkdf2-sha256:25000:32')).toBe(25000);
+    expect(uraiKdf('')).toBe(ITERASI_PBKDF2);
+    expect(uraiKdf('bukan-kdf')).toBe(ITERASI_PBKDF2);
+    expect(uraiKdf('pbkdf2-sha256:0:32')).toBe(ITERASI_PBKDF2);
+    expect(uraiKdf('pbkdf2-sha256:999999999:32')).toBe(ITERASI_PBKDF2);
+  });
+
+  it('hashSandi default == pbkdf2 noble di iterasi baru', async () => {
+    const { pbkdf2 } = await import('@noble/hashes/pbkdf2.js');
+    const { sha256 } = await import('@noble/hashes/sha2.js');
+    const salt = new Uint8Array(16).fill(11);
+    const langsung = keHex(
+      pbkdf2(sha256, 'Rahasia123', salt, { c: ITERASI_PBKDF2, dkLen: 32 }),
+    );
+    expect(await hashSandi('Rahasia123', salt)).toBe(langsung);
+  });
+
+  it('akun lama (hash 100k) tetap lolos bila kdf-nya 100k', async () => {
+    const salt = new Uint8Array(16).fill(9);
+    const hashLama = await hashSandi('Rahasia123', salt, undefined, 100000);
+    expect(
+      await verifikasiSandi(
+        'Rahasia123',
+        keHex(salt),
+        hashLama,
+        undefined,
+        'pbkdf2-sha256:100000:32',
+      ),
+    ).toBe(true);
+  });
+
+  it('hash 100k TIDAK lolos bila kdf bilang 25000 (hitungan harus cocok)', async () => {
+    const salt = new Uint8Array(16).fill(9);
+    const hashLama = await hashSandi('Rahasia123', salt, undefined, 100000);
+    expect(
+      await verifikasiSandi(
+        'Rahasia123',
+        keHex(salt),
+        hashLama,
+        undefined,
+        'pbkdf2-sha256:25000:32',
+      ),
+    ).toBe(false);
+  });
+
+  it('tanpa kdf ⇒ verifikasi memakai iterasi saat ini', async () => {
+    const salt = new Uint8Array(16).fill(9);
+    const hashBaru = await hashSandi('Rahasia123', salt);
+    expect(await verifikasiSandi('Rahasia123', keHex(salt), hashBaru)).toBe(true);
   });
 });

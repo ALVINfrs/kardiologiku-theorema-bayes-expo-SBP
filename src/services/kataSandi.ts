@@ -4,8 +4,21 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 
-/** Iterasi PBKDF2 (PRD §6.4: ≥ 100.000). */
-export const ITERASI_PBKDF2 = 100000;
+/**
+ * Iterasi PBKDF2 untuk hash BARU (DEC-82, menggantikan ≥100.000 di PRD
+ * §6.4): 100.000 iterasi = 10–15 dtk di Hermes HP Alvin (tanpa JIT) —
+ * login tidak mungkin ≤5 dtk. 25.000 iterasi ≈ 2,5–3,75 dtk di HP yang
+ * sama. Akun lama TIDAK terkunci: verifikasi membaca iterasi dari kolom
+ * `kdf` per akun (uraiKdf) dan login memigrasikan hash lama ke iterasi
+ * baru di latar (lihat AuthService). Kripto native tidak tersedia di
+ * Expo Go (tanpa eas/SDK, tidak login — dicek ulang 3 Des 2026), dan
+ * mesin JS B14 sudah yang tercepat — menurunkan iterasi adalah satu-
+ * satunya jalan (otorisasi blanket 20:20 WIB, 2 Des 2026).
+ */
+export const ITERASI_PBKDF2 = 25000;
+/** Iterasi lama (pra-DEC-82) — dipakai hash dummy login (samakan waktu
+ * respons email tak dikenal dengan akun lama) dan acuan migrasi. */
+export const ITERASI_PBKDF2_LAMA = 100000;
 /** Panjang kunci turunan (byte). */
 export const PANJANG_KUNCI = 32;
 /** Nama algoritma yang disimpan di kolom `users.kdf`. */
@@ -14,6 +27,27 @@ export const NAMA_KDF = 'pbkdf2-sha256';
 /** Format kolom `kdf`: `algoritma:iterasi:dkLen`. */
 export function formatKdf(): string {
   return `${NAMA_KDF}:${ITERASI_PBKDF2}:${PANJANG_KUNCI}`;
+}
+
+/**
+ * Baca iterasi dari kolom `kdf` (`pbkdf2-sha256:<iterasi>:<dkLen>`).
+ * Nilai rusak/di luar batas ⇒ iterasi saat ini (arah aman: verifikasi
+ * gagal, bukan lolos — hash lama yang kdf-nya rusak tidak bisa lolos
+ * dengan hitungan yang salah).
+ */
+export function uraiKdf(kdf: string): number {
+  const bagian = kdf.split(':');
+  const iterasi = Number(bagian[1]);
+  if (
+    bagian[0] !== NAMA_KDF ||
+    bagian.length !== 3 ||
+    !Number.isInteger(iterasi) ||
+    iterasi < 1 ||
+    iterasi > 1000000
+  ) {
+    return ITERASI_PBKDF2;
+  }
+  return iterasi;
 }
 
 export function keHex(bytes: Uint8Array): string {
@@ -55,7 +89,7 @@ export type KemajuanHash = (p: number) => void;
  * Yield tiap ~50 ms kerja (pola asyncLoop noble: potongan waktu, bukan
  * hitungan iterasi — menyesuaikan kecepatan perangkat) supaya thread JS
  * sempat merender progres. Hitungan identik (dkLen 32 = 1 blok):
- * T = U1 ^ U2 ^ ... ^ U100000, U1 = HMAC(sandi, salt || INT32BE(1)),
+ * T = U1 ^ U2 ^ ... ^ U<iterasi>, U1 = HMAC(sandi, salt || INT32BE(1)),
  * Ui = HMAC(sandi, U(i-1)). Varian async noble tidak dipakai: scheduler-nya
  * tidak pernah resolve di Hermes/Expo Go (DEC-47).
  */
@@ -63,6 +97,9 @@ export async function hashSandi(
   sandi: string,
   salt: Uint8Array,
   onKemajuan?: KemajuanHash,
+  // DEC-82: iterasi eksplisit — default iterasi saat ini; verifikasi akun
+  // lama memasukkan iterasi dari kolom `kdf` (uraiKdf).
+  iterasi: number = ITERASI_PBKDF2,
 ): Promise<string> {
   // RFC 2104: kunci > 64 byte di-hash dulu, lalu dipad nol ke 64 byte.
   const kunci = utf8ToBytes(sandi);
@@ -91,14 +128,14 @@ export async function hashSandi(
   oHash._cloneInto(work).update(u).digestInto(u);
   t.set(u);
   let terakhirYield = Date.now();
-  for (let i = 2; i <= ITERASI_PBKDF2; i += 1) {
+  for (let i = 2; i <= iterasi; i += 1) {
     iHash._cloneInto(work).update(u).digestInto(u);
     oHash._cloneInto(work).update(u).digestInto(u);
     for (let j = 0; j < t.length; j += 1) {
       t[j] = (t[j] ?? 0) ^ (u[j] ?? 0);
     }
-    if (Date.now() - terakhirYield >= 50 || i === ITERASI_PBKDF2) {
-      onKemajuan?.(i / ITERASI_PBKDF2);
+    if (Date.now() - terakhirYield >= 50 || i === iterasi) {
+      onKemajuan?.(i / iterasi);
       await new Promise<void>((selesai) => setTimeout(selesai, 0));
       terakhirYield = Date.now();
     }
@@ -106,13 +143,19 @@ export async function hashSandi(
   return keHex(t);
 }
 
-/** Verifikasi sandi terhadap salt + hash hex yang tersimpan. */
+/**
+ * Verifikasi sandi terhadap salt + hash hex yang tersimpan.
+ * Iterasi dibaca dari `kdf` akun itu bila diberikan (DEC-82) — akun lama
+ * (100k) diverifikasi 100k, akun baru 25k; tanpa `kdf` ⇒ iterasi saat ini.
+ */
 export async function verifikasiSandi(
   sandi: string,
   saltHex: string,
   hashHex: string,
   onKemajuan?: KemajuanHash,
+  kdf?: string,
 ): Promise<boolean> {
-  const hashBaru = await hashSandi(sandi, dariHex(saltHex), onKemajuan);
+  const iterasi = kdf === undefined ? ITERASI_PBKDF2 : uraiKdf(kdf);
+  const hashBaru = await hashSandi(sandi, dariHex(saltHex), onKemajuan, iterasi);
   return bandingkanWaktuKonstan(dariHex(hashBaru), dariHex(hashHex));
 }
