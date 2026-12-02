@@ -9,6 +9,13 @@ import * as layananBelajar from '../../../src/services/belajar';
 import { useSesi } from '../../../src/store/sesi';
 import { PembacaArtikel } from '../../../src/ui/belajar/PembacaArtikel';
 import { EmptyState } from '../../../src/ui/components/EmptyState';
+import { ARTIKEL } from '../../../src/content/artikel';
+import { artikelSeedKeArtikel } from '../../../src/data/seed';
+
+function dariModul(id: string): Artikel | null {
+  const seed = ARTIKEL.find((a) => a.id === id);
+  return seed ? artikelSeedKeArtikel(seed) : null;
+}
 
 export default function Layar() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -21,7 +28,8 @@ export default function Layar() {
     (async () => {
       const repo = await layananBelajar.buatArtikelRepository();
       const baris = await repo.detail(id);
-      if (terpasang) setArtikel(baris);
+      // B1: seed belum jalan (DB kosong) — baca dari modul kode.
+      if (terpasang) setArtikel(baris ?? dariModul(id));
     })();
     return () => {
       terpasang = false;

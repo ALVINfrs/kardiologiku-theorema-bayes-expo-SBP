@@ -10,6 +10,7 @@ import {
   KUIS_BENAR,
   KUIS_CEK,
   KUIS_JUDUL,
+  KUIS_KOSONG,
   KUIS_LANJUT,
   KUIS_REKOMENDASI_JUDUL,
   KUIS_RINGKASAN_JUDUL,
@@ -65,11 +66,10 @@ const mockCatatJawaban = jest.fn();
 const mockSimpanGamifikasi = jest.fn();
 const mockSimpanSkor = jest.fn();
 
-function pasangRepoPalsu() {
-  const soalBank = SOAL.filter((s) => s.id === 'S-sinus-01');
+function pasangRepoPalsu(bank: typeof SOAL = SOAL.filter((s) => s.id === 'S-sinus-01')) {
   jest
     .spyOn(layananBelajar, 'buatSoalRepository')
-    .mockResolvedValue({ daftar: async () => soalBank } as never);
+    .mockResolvedValue({ daftar: async () => bank } as never);
   jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
     daftar: async () => [],
     muat: async () => null,
@@ -407,5 +407,16 @@ describe('cek-paham di pembaca artikel', () => {
     await render(<CekPaham soalId="S-konduksi-01" pengguna={penggunaU1()} />);
     fireEvent.press(screen.getByText('Jawab di Kuis'));
     expect(mockDorong).toHaveBeenCalledWith('/kuis');
+  });
+});
+
+describe('B1: bank DB kosong ⇒ fallback ke modul SOAL', () => {
+  it('pengguna login, daftar() kosong ⇒ soal tetap tampil', async () => {
+    const spyPeringat = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    pasangRepoPalsu([]);
+    await render(<LayarKuisMode />);
+    await waitFor(() => expect(screen.getByText('Soal 1 dari 10')).toBeTruthy());
+    expect(screen.queryByText(KUIS_KOSONG)).toBeNull();
+    spyPeringat.mockRestore();
   });
 });

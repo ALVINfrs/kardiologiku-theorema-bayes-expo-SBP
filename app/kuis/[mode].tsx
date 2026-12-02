@@ -222,6 +222,13 @@ export default function LayarKuisMode() {
       let repoP: ProgresBacaRepository | null = null;
       if (pengguna) {
         bankMuatan = await (await layananBelajar.buatSoalRepository()).daftar();
+        if (bankMuatan.length === 0) {
+          // B1: seed belum jalan (DB kosong) — kuis tetap jalan dari modul kode.
+          console.warn(
+            '[seed-kosong] bank soal DB kosong — fallback ke modul SOAL',
+          );
+          bankMuatan = SOAL;
+        }
         repoM = await layananBelajar.buatMasteryRepository();
         repoJ = await layananBelajar.buatKuisJawabanRepository();
         repoG = await layananBelajar.buatGamifikasiRepository();

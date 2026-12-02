@@ -7,6 +7,7 @@ import { PembacaArtikel } from '../belajar/PembacaArtikel';
 import * as layananBelajar from '../../services/belajar';
 import { useSesi } from '../../store/sesi';
 import { GLOSARIUM } from '../../content/glosarium';
+import { ARTIKEL } from '../../content/artikel';
 import {
   EDUKASI_ARTIKEL_TAK_DITEMUKAN,
   EDUKASI_BLOK_TAK_DIKENAL,
@@ -16,9 +17,10 @@ import {
 } from '../../content/strings';
 
 const mockDorong = jest.fn();
+let mockParamsPalsu = { id: 'a-fa' };
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: jest.fn(), push: mockDorong, back: jest.fn() }),
-  useLocalSearchParams: () => ({ id: 'a-fa' }),
+  useLocalSearchParams: () => mockParamsPalsu,
   Redirect: () => null,
 }));
 
@@ -119,6 +121,7 @@ beforeEach(() => {
   mockDorong.mockClear();
   mockSimpan.mockClear();
   mockSimpanGamifikasi.mockClear();
+  mockParamsPalsu = { id: 'a-fa' };
   useSesi.setState({ pengguna: penggunaU1(), tamu: false });
 });
 
@@ -229,5 +232,21 @@ describe('rute artikel (T-509)', () => {
     await waitFor(() =>
       expect(screen.getByText(EDUKASI_ARTIKEL_TAK_DITEMUKAN)).toBeTruthy(),
     );
+  });
+
+  it('detail() null tapi id ada di modul ⇒ fallback ke ARTIKEL (B1)', async () => {
+    mockParamsPalsu = { id: ARTIKEL[0].id };
+    pasangRepoProgres();
+    jest
+      .spyOn(layananBelajar, 'buatArtikelRepository')
+      .mockResolvedValue({ detail: async () => null } as never);
+    await render(<LayarArtikel />);
+    // Judul muncul 2× (judul layar + blok judul pertama) — cukup pastikan ada.
+    await waitFor(() =>
+      expect(screen.getAllByText(ARTIKEL[0].judul).length).toBeGreaterThan(0),
+    );
+    expect(
+      screen.queryByText(EDUKASI_ARTIKEL_TAK_DITEMUKAN),
+    ).toBeNull();
   });
 });

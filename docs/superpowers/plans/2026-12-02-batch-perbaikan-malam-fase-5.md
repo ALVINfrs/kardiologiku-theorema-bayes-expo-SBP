@@ -51,11 +51,11 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 - Consumes: `SOAL` (`src/content/soal.ts`), `ARTIKEL` (`src/content/artikel/index.ts`), `SoalRepository.daftar()`, `ArtikelRepository.daftar()/detail(id)`
 - Produces: kuis + daftar artikel + layar artikel tidak pernah kosong karena DB belum ter-seed
 
-- [ ] **Step 1: Write the failing test** — Kuis: sesi sebagai pengguna (pengguna ada) + `buatSoalRepository` mengembalikan `daftar: []` ⇒ soal pertama dari `SOAL` tampil (bukan EmptyState `KUIS_KOSONG`). Edukasi: `buatArtikelRepository.daftar()` ⇒ `[]` ⇒ baris artikel dari `ARTIKEL` tampil. Layar artikel: `detail(id)` ⇒ `null` ⇒ artikel dari `ARTIKEL` tampil (bukan EmptyState tak ditemukan).
-- [ ] **Step 2: Run test to verify it fails** — FAIL (bank kosong ⇒ EmptyState).
-- [ ] **Step 3: Implement** — di `app/kuis/[mode].tsx`, sesudah `bankMuatan = await ...daftar()`, bila `bankMuatan.length === 0` pakai `SOAL` + `console.warn('[seed-kosong] bank soal DB kosong, pakai modul SOAL')`. Pola sama di hub Edukasi (`tersaring` dari `ARTIKEL` bila `daftar()` kosong) dan layar artikel (`detail(id) ?? ARTIKEL.find(a => a.id === id)`).
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau.
-- [ ] **Step 5: Commit** — `B1: fallback bank soal + artikel dari modul kode`.
+- [x] **Step 1: Write the failing test** — Kuis: sesi sebagai pengguna (pengguna ada) + `buatSoalRepository` mengembalikan `daftar: []` ⇒ soal pertama dari `SOAL` tampil (bukan EmptyState `KUIS_KOSONG`). Edukasi: `buatArtikelRepository.daftar()` ⇒ `[]` ⇒ baris artikel dari `ARTIKEL` tampil. Layar artikel: `detail(id)` ⇒ `null` ⇒ artikel dari `ARTIKEL` tampil (bukan EmptyState tak ditemukan).
+- [x] **Step 2: Run test to verify it fails** — FAIL (bank kosong ⇒ EmptyState).
+- [x] **Step 3: Implement** — di `app/kuis/[mode].tsx`, sesudah `bankMuatan = await ...daftar()`, bila `bankMuatan.length === 0` pakai `SOAL` + `console.warn('[seed-kosong] bank soal DB kosong, pakai modul SOAL')`. Pola sama di hub Edukasi (`tersaring` dari `ARTIKEL` bila `daftar()` kosong) dan layar artikel (`detail(id) ?? ARTIKEL.find(a => a.id === id)`).
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau.
+- [x] **Step 5: Commit** — `B1: fallback bank soal + artikel dari modul kode`.
 
 ### Task B2: Slider crash (`accessibilityRole`)
 

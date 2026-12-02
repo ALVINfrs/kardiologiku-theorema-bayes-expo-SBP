@@ -10,7 +10,8 @@ import { MITOS_FAKTA } from '../content/mitos';
 import { SUMBER_TAMBAHAN } from '../content/sumberTambahan';
 import { ARTIKEL } from '../content/artikel';
 import { SOAL } from '../content/soal';
-import type { BlokArtikel } from '../content/artikelSchema';
+import type { Artikel } from './repositories/belajar';
+import type { ArtikelSeed, BlokArtikel } from '../content/artikelSchema';
 
 export interface HasilSeed {
   disisipkan: number;
@@ -263,6 +264,32 @@ function isiMdDariBlok(blok: BlokArtikel[]): string {
     }
   }
   return baris.join('\n\n');
+}
+
+/**
+ * Artikel seed (modul kode) ⇒ baris Artikel (bentuk repository).
+ * Pemetaan SAMA dengan INSERT di seedBelajarIfNeeded — B1 memakai ini
+ * sebagai fallback bila tabel artikel kosong (seed belum jalan).
+ */
+export function artikelSeedKeArtikel(a: ArtikelSeed): Artikel {
+  const topik = TOPIK.find((t) => t.id === a.topikId);
+  const hipotesisId =
+    topik && topik.hipotesis.length === 1 ? topik.hipotesis[0] : null;
+  return {
+    id: a.id,
+    kategori: a.topikId,
+    judul: a.judul,
+    ringkasan: null,
+    isiMd: isiMdDariBlok(a.blok),
+    hipotesisId,
+    sumberId: a.sumberId,
+    divalidasi: 0,
+    bawaan: 1,
+    topikId: a.topikId,
+    blokJson: JSON.stringify(a.blok),
+    menitBaca: a.menitBaca,
+    status: a.status,
+  };
 }
 
 export async function seedBelajarIfNeeded(ex: SqlExecutor): Promise<HasilSeed> {

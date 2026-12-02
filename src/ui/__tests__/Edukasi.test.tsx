@@ -10,6 +10,7 @@ import * as layananBelajar from '../../services/belajar';
 import { useSesi } from '../../store/sesi';
 import { GLOSARIUM } from '../../content/glosarium';
 import { MITOS_FAKTA } from '../../content/mitos';
+import { ARTIKEL } from '../../content/artikel';
 import {
   EDUKASI_ARTIKEL_KOSONG,
   EDUKASI_BERITA_LIHAT,
@@ -180,7 +181,7 @@ describe('Edukasi (T-502)', () => {
     );
   });
 
-  it('Artikel kosong: EmptyState, bukan crash', async () => {
+  it('Artikel DB kosong ⇒ fallback ke modul ARTIKEL (B1)', async () => {
     jest
       .spyOn(layananBelajar, 'buatArtikelRepository')
       .mockResolvedValue({ daftar: async () => [] } as never);
@@ -197,7 +198,26 @@ describe('Edukasi (T-502)', () => {
     } as never);
     await render(<LayarEdukasi />);
     fireEvent.press(screen.getByLabelText('segmen-artikel'));
-    await waitFor(() => expect(screen.getByText(EDUKASI_ARTIKEL_KOSONG)).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText(ARTIKEL[0].judul)).toBeTruthy(),
+    );
+    expect(screen.queryByText(EDUKASI_ARTIKEL_KOSONG)).toBeNull();
+  });
+
+  it('Cari tanpa hasil ⇒ EmptyState', async () => {
+    pasangRepoPalsu();
+    await render(<LayarEdukasi />);
+    fireEvent.press(screen.getByLabelText('segmen-artikel'));
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText(EDUKASI_CARI)).toBeTruthy(),
+    );
+    fireEvent.changeText(
+      screen.getByPlaceholderText(EDUKASI_CARI),
+      'zzz-tidak-ada',
+    );
+    await waitFor(() =>
+      expect(screen.getByText(EDUKASI_ARTIKEL_KOSONG)).toBeTruthy(),
+    );
   });
 
   it('Kuis: segmen membuka pemilih mode (T-513)', async () => {

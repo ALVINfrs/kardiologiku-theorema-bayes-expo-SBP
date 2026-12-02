@@ -27,6 +27,8 @@ import { Chip } from '../../src/ui/components/Chip';
 import { EmptyState } from '../../src/ui/components/EmptyState';
 import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
 import { BatasGalat } from '../../src/ui/components/BatasGalat';
+import { ARTIKEL } from '../../src/content/artikel';
+import { artikelSeedKeArtikel } from '../../src/data/seed';
 
 type Segmen = 'belajar' | 'artikel' | 'kuis' | 'referensi';
 
@@ -56,7 +58,15 @@ export default function Layar() {
         repoTopik.daftar(),
       ]);
       if (terpasang) {
-        setArtikel(daftarArtikel);
+        if (daftarArtikel.length === 0) {
+          // B1: seed belum jalan (DB kosong) — hub tetap menampilkan modul kode.
+          console.warn(
+            '[seed-kosong] daftar artikel DB kosong — fallback ke modul ARTIKEL',
+          );
+          setArtikel(ARTIKEL.map(artikelSeedKeArtikel));
+        } else {
+          setArtikel(daftarArtikel);
+        }
         setTopik(daftarTopik);
       }
     })();

@@ -12,8 +12,20 @@ import { seedKbIfNeeded, seedKontenIfNeeded, seedTopikIfNeeded, seedBelajarIfNee
 
 export async function inisialisasiDb(ex: SqlExecutor): Promise<void> {
   await jalankanMigrasi(ex);
-  await seedKbIfNeeded(ex);
-  await seedKontenIfNeeded(ex);
-  await seedTopikIfNeeded(ex);
-  await seedBelajarIfNeeded(ex);
+  const kb = await seedKbIfNeeded(ex);
+  const konten = await seedKontenIfNeeded(ex);
+  const topik = await seedTopikIfNeeded(ex);
+  const belajar = await seedBelajarIfNeeded(ex);
+  // B1: satu baris bukti seed jalan — sukses sebelumnya diam, sehingga
+  // tidak bisa dibedakan dari seed yang tidak jalan (bug kuis kosong 2 Des).
+  console.log(
+    '[seed] kb',
+    kb.disisipkan,
+    'konten',
+    konten.disisipkan,
+    'topik',
+    topik.disisipkan,
+    'belajar',
+    belajar.disisipkan,
+  );
 }
