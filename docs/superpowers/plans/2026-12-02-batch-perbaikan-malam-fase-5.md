@@ -619,6 +619,12 @@ bila kosong, pakai topik dari BANK (`[...new Set(bank.map(s => s.topikId))]`);
 bila layak tetap kosong, pakai seluruh bank. Sesi harian SELALU punya 5 soal.
 **DoD:** tes Kuis — topik kosong + bank ada ⇒ 5 soal jalan; bank kosong ⇒
 modul SOAL; verifikasi penuh; cek HP: kartu harian → 5 soal bisa dijawab.
+**SELESAI 3 Des ~05:13 WIB — komit e1f2ed1.** Cabang harian di
+`app/kuis/[mode].tsx`: id topik dari bank bila state topik kosong, lalu
+fallback ke seluruh bank bila top-3 tetap kosong. Tes baru 1 (FAIL
+sebelum perbaikan). Verifikasi penuh hijau: typecheck 0, lint 0/0,
+cek:kelas OK, total 1101 (vitest 570 + jest 531), expo export OK (dist
+26M, 3 GIF + 3 MP4 byte-exact).
 
 ### E2E-4: rekomendasi kosong padahal sudah belajar + simulasi
 

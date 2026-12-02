@@ -399,12 +399,23 @@ export default function LayarKuisMode() {
     }
     if (mode === 'harian') {
       if (sudahJawab.length >= JUMLAH_SESI.harian) return null;
-      const top3 = susun(null, masterySaat, topik.map((t) => t.id), peta).map(
+      // E2E-3: topik boleh kosong bila muat DB timeout (HP Alvin) — topik
+      // diturunkan dari BANK (soal selalu ada: fallback modul SOAL), bukan
+      // dari state topik saja. Bila top-3 tetap tidak memberi soal yang
+      // layak, pakai seluruh bank — sesi harian selalu punya 5 soal.
+      const idTopik =
+        topik.length > 0
+          ? topik.map((t) => t.id)
+          : [...new Set(bank.map((s) => s.topikId))];
+      const top3 = susun(null, masterySaat, idTopik, peta).map(
         (r) => r.topikId,
       );
-      const layak = bank.filter(
+      let layak = bank.filter(
         (s) => !sudahJawab.includes(s.id) && top3.includes(s.topikId),
       );
+      if (layak.length === 0) {
+        layak = bank.filter((s) => !sudahJawab.includes(s.id));
+      }
       if (layak.length === 0) return null;
       return pilihBerikutnya(masterySaat, layak, {}, laluSaat, duaSaat);
     }

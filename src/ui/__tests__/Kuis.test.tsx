@@ -799,3 +799,20 @@ describe('B23: navigasi Sebelumnya + Lanjut di sesi kuis', () => {
     expect(screen.queryByText(KUIS_SEBELUMNYA)).toBeNull();
   });
 });
+
+describe('E2E-3: kuis harian jalan walau topik kosong', () => {
+  it('topik kosong + bank ada ⇒ sesi harian 5 soal (bukan langsung selesai 0/5)', async () => {
+    mockParams = { mode: 'harian' };
+    const bankLima = SOAL.filter((s) => s.tipe === 'pg').slice(0, 5);
+    expect(bankLima.length).toBe(5);
+    pasangRepoPalsu(bankLima);
+    // Topik gagal dimuat (kasus HP Alvin: muat topik timeout) ⇒ daftar kosong.
+    jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
+      daftar: async () => [],
+      petaHipotesis: async () => ({}),
+    } as never);
+    await render(<LayarKuisMode />);
+    await waitFor(() => expect(screen.getByText('Soal 1 dari 5')).toBeTruthy());
+    expect(screen.queryByText(KUIS_RINGKASAN_JUDUL)).toBeNull();
+  });
+});
