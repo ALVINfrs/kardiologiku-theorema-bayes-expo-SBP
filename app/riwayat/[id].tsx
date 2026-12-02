@@ -10,6 +10,8 @@ import {
   RIWAYAT_VERSI_KB,
 } from '../../src/content/strings';
 import type { RiwayatTersimpan } from '../../src/data/repositories/riwayat';
+import { BATAS_MUAT_MS, denganBatasWaktu } from '../../src/lib/batasWaktu';
+import { catatKetuk, mulaiKetuk } from '../../src/lib/ketuk';
 import * as layananRiwayat from '../../src/services/riwayat';
 import { Button } from '../../src/ui/components/Button';
 import { LayarHasil } from '../../src/ui/components/LayarHasil';
@@ -19,6 +21,7 @@ export default function LayarDetailRiwayat() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [baris, setBaris] = useState<RiwayatTersimpan | null>(null);
+  const [menghapus, setMenghapus] = useState(false);
 
   useEffect(() => {
     let terpasang = true;
@@ -40,10 +43,24 @@ export default function LayarDetailRiwayat() {
     );
   }
 
+  // B20: tombol Hapus memberi umpan balik seketika (spinner) + hapus dibatasi
+  // 5 dtk — DB menggantung tidak boleh membuat ketuk terasa mati; gagal ⇒
+  // tetap di detail dengan warn, bukan pindah dengan baris masih ada.
   const hapus = async () => {
-    const repo = await layananRiwayat.buatRiwayatRepository();
-    await repo.hapus(baris.id);
-    router.replace('/riwayat');
+    const mulai = mulaiKetuk();
+    setMenghapus(true);
+    catatKetuk('hapus-riwayat', mulai);
+    try {
+      const repo = await denganBatasWaktu(
+        layananRiwayat.buatRiwayatRepository(),
+        BATAS_MUAT_MS,
+      );
+      await denganBatasWaktu(repo.hapus(baris.id), BATAS_MUAT_MS);
+      router.replace('/riwayat');
+    } catch (e) {
+      console.warn('[riwayat] hapus gagal — tetap di detail', e);
+      setMenghapus(false);
+    }
   };
 
   return (
@@ -58,7 +75,7 @@ export default function LayarDetailRiwayat() {
         <LayarHasil hasilAwal={{ hasil: baris.hasil, flags: baris.flags }} />
       </View>
       <View className="px-4 pb-6 pt-2">
-        <Button label={RIWAYAT_HAPUS} varian="danger" onPress={hapus} />
+        <Button label={RIWAYAT_HAPUS} varian="danger" onPress={hapus} loading={menghapus} />
       </View>
     </View>
   );

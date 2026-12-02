@@ -376,6 +376,7 @@ export const GERBANG_COBA_LAGI = 'Coba lagi';
 // Auth (T-202). AUTH_TERKUNCI memakai placeholder {detik} yang diisi UI.
 export const AUTH_GAGAL = 'Email atau kata sandi salah.';
 export const AUTH_TERKUNCI = 'Terlalu banyak percobaan. Coba lagi dalam {detik} detik.';
+export const AUTH_TERLALU_LAMA = 'Prosesnya terlalu lama. Coba lagi.';
 export const AUTH_MEMPROSES_HASH = 'Menghitung kunci keamanan… (10–15 detik di perangkat ini)';
 export const AUTH_MEMPROSES_HASH_PERSEN = 'Menghitung kunci keamanan… {persen}%';
 export const AUTH_EMAIL_SUDAH_ADA = 'Email sudah terdaftar.';

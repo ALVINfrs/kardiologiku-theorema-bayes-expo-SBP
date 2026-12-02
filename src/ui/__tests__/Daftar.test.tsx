@@ -11,6 +11,7 @@ import {
   AUTH_EMAIL_SUDAH_ADA,
   AUTH_KONFIRMASI_BEDA,
   AUTH_SANDI_PENDEK,
+  AUTH_TERLALU_LAMA,
 } from '../../content/strings';
 
 const mockReplace = jest.fn();
@@ -37,6 +38,12 @@ jest.mock('expo-secure-store', () => ({
 jest.mock('expo-crypto', () => ({
   __esModule: true,
   getRandomBytes: jest.fn((n: number) => new Uint8Array(n).fill(9)),
+}));
+
+// B20: batas auth dipendekkan supaya timeout daftar teruji cepat.
+jest.mock('../../lib/batasWaktu', () => ({
+  ...(jest.requireActual('../../lib/batasWaktu') as Record<string, unknown>),
+  BATAS_AUTH_MS: 500,
 }));
 
 type AuthPalsu = {
@@ -138,5 +145,28 @@ describe('Daftar (T-203)', () => {
     expect(screen.queryByTestId('meter-kekuatan')).toBeNull();
     fireEvent.changeText(await screen.findByLabelText('daftar-sandi'), 'Rahasia123!');
     expect(await screen.findByTestId('meter-kekuatan')).toBeTruthy();
+  });
+});
+
+describe('Daftar timeout (B20)', () => {
+  beforeEach(() => {
+    mockReplace.mockClear();
+    mockDorong.mockClear();
+    jest.restoreAllMocks();
+  });
+
+  it('daftar menggantung ⇒ galat ramah tampil, tombol pulih', async () => {
+    pasangAuthPalsu({
+      daftar: () => new Promise<never>(() => {}),
+    });
+    await render(<Daftar />);
+    await isiDaftar();
+    expect(await screen.findByText(AUTH_TERLALU_LAMA)).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText(AUTH_DAFTAR_TOMBOL).props.accessibilityState,
+      ).toMatchObject({ busy: false }),
+    );
   });
 });

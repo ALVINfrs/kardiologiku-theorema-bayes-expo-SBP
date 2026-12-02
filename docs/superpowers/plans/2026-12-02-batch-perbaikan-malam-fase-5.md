@@ -414,11 +414,13 @@ mentok. Tidak ada perbaikan kode untuk 3c — buktinya di HP sesudah B2 + B3.
 
 **Temuan terverifikasi dari kode (2 Des 21:3x):** `Button.tsx` BERSIH — Pressable biasa, onPress langsung, `nonaktif = disabled || loading` (opacity 50% + spinner saat loading). Audit `loading=` (2 Des 21:36 WIB): HANYA 3 titik, semua auth — `Daftar.tsx:190`, `Login.tsx:189`, `SetupAdmin.tsx:190` (semua `loading={memuat}`). Jadi tombol di layar konten (Kuis/Edukasi) TIDAK disabled oleh loading — mekanisme sebenarnya: handler await DB SEBELUM setState (`CekPaham.cek`, jawab kuis) ⇒ ketuk terdaftar tapi tidak ada umpan balik sampai await selesai/macet (persis "kadang nggak respon": saat DB cepat ⇒ terasa responsif, saat menggantung ⇒ diam). Pola umum: setState SESUDAH await. Login sudah diperbaiki B14 (progres %).
 
-- [ ] **Step 1: Write the failing test** — ketuk Cek/jawab ⇒ umpan balik tampil TANPA menunggu simpan selesai (mock simpan menggantung ⇒ feedback tetap muncul < 5 dtk — berbagi tes B17/B19); audit: grep onPress yang await layanan sebelum setState + periksa 3 titik `loading={memuat}` (pastikan `memuat` selalu kembali false via finally + timeout).
-- [ ] **Step 2: Run test to verify it fails** — FAIL (feedback menunggu simpan).
-- [ ] **Step 3: Implement** — feedback-first di semua tap yang ditemukan (setState dulu, simpan belakangan); perbaiki titik `loading` yang bisa nyangkut (bila ada); tambah log waktu ketuk→respons `[ketuk]` di jalur kritis (Cek, jawab kuis, navigasi utama) agar bisa diukur di HP; hitSlop sudah 12 di 3D (T-431) — periksa layar lain bila perlu.
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP (Alvin nilai "terasa instan").
-- [ ] **Step 5: Commit** — `B20: tombol responsif`.
+- [x] **Step 1: Write the failing test** — ketuk Cek/jawab ⇒ umpan balik tampil TANPA menunggu simpan selesai (mock simpan menggantung ⇒ feedback tetap muncul < 5 dtk — berbagi tes B17/B19); audit: grep onPress yang await layanan sebelum setState + periksa 3 titik `loading={memuat}` (pastikan `memuat` selalu kembali false via finally + timeout).
+- [x] **Step 2: Run test to verify it fails** — FAIL (feedback menunggu simpan).
+- [x] **Step 3: Implement** — feedback-first di semua tap yang ditemukan (setState dulu, simpan belakangan); perbaiki titik `loading` yang bisa nyangkut (bila ada); tambah log waktu ketuk→respons `[ketuk]` di jalur kritis (Cek, jawab kuis, navigasi utama) agar bisa diukur di HP; hitSlop sudah 12 di 3D (T-431) — periksa layar lain bila perlu.
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP (Alvin nilai "terasa instan").
+
+**Audit B20 (2 Des ~23:3x, terverifikasi dari kode):** SUDAH feedback-first/instan — cek kuis (B17), cek-paham (B19), `cukup` wizard (router.push sinkron), `tandaiSelesai` (setSelesai/setProgres dulu), semua navigasi (router.push sinkron), ketuk opsi soal (setState lokal), TapNadi, kontrol 3D (hitSlop 12). DIPERBAIKI — Hapus riwayat (spinner + timeout 5 dtk + warn, gagal ⇒ tetap di detail); Ekspor PDF (spinner, tanpa timeout); simpan latar `tandaiSelesai` (timeout 5 dtk + warn, dulu unhandled rejection); 3 auth (timeout `BATAS_AUTH_MS` 30 dtk + galat ramah); Ganti sandi Profil (spinner + finally). DITERIMA APA ADANYA (tulis lokal hitungan ms, umpan balik = daftar/form berubah sesudahnya; bila Alvin melaporkan tombol admin terasa mati, itu tugas sendiri) — simpan Mode Pakar (6 layar), KelolaPengguna `jalankan`, Keluar/HapusAkun Profil (SecureStore lokal; HapusAkun menutup dialog dulu = umpan balik).
+- [x] **Step 5: Commit** — `B20: tombol responsif`.
 
 ### Task B21: Rekomendasi muncul di hub setelah deteksi + baca artikel (keluhan 20:36 #5)
 

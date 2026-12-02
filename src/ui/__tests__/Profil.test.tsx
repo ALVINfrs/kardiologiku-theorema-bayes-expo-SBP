@@ -332,3 +332,26 @@ describe('Profil (T-206)', () => {
     await expect(layanan.hapusAkun()).rejects.toThrow(AUTH_GAGAL);
   });
 });
+
+describe('Profil (B20)', () => {
+  beforeEach(() => {
+    mockReplace.mockClear();
+    mockDorong.mockClear();
+    jest.restoreAllMocks();
+    useSesi.setState({ pengguna: null, tamu: false });
+  });
+
+  it('ganti sandi: layanan lambat ⇒ tombol sibuk seketika', async () => {
+    useSesi.setState({ pengguna: penggunaSesi('user'), tamu: false });
+    const layanan = layananPalsu();
+    layanan.gantiSandi.mockImplementation(() => new Promise<never>(() => {}));
+    jest.spyOn(auth, 'buatAuthService').mockResolvedValue(layanan as never);
+    await render(<Profil />);
+    await isiFormGantiSandi('Lama12345', 'Baru12345', 'Baru12345');
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText(PROFIL_GANTI_SANDI).props.accessibilityState,
+      ).toMatchObject({ busy: true }),
+    );
+  });
+});

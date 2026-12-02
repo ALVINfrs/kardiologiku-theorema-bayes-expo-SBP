@@ -11,6 +11,7 @@ import { KB } from '../../src/knowledge/seed';
 import { IRAMA } from '../../src/sim/rhythms';
 import { SOAL } from '../../src/content/soal';
 import { BATAS_MUAT_MS, denganBatasWaktu } from '../../src/lib/batasWaktu';
+import { catatKetuk, mulaiKetuk } from '../../src/lib/ketuk';
 import {
   KUIS_BACA_ARTIKEL,
   KUIS_CEK,
@@ -405,13 +406,16 @@ export default function LayarKuisMode() {
 
   const cek = async () => {
     if (!soal || memeriksa) return;
+    const mulai = mulaiKetuk();
     // B17: Cek tanpa jawaban ⇒ pesan terlihat, bukan diam.
     if (jawaban === null) {
       setPeringatanCek(KUIS_PILIH_JAWABAN_DULU);
+      catatKetuk('cek-kuis', mulai);
       return;
     }
     setPeringatanCek(null);
     setMemeriksa(true);
+    catatKetuk('cek-kuis', mulai);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     let r: {
       hasil: HasilJawab;

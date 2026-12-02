@@ -13,6 +13,7 @@ import {
   AUTH_EMAIL_TIDAK_VALID,
   AUTH_KONFIRMASI_BEDA,
   AUTH_SANDI_PENDEK,
+  AUTH_TERLALU_LAMA,
   SETUP_ADMIN_BUAT,
   SETUP_ADMIN_JUDUL,
 } from '../../content/strings';
@@ -37,6 +38,13 @@ jest.mock('expo-secure-store', () => ({
 jest.mock('expo-crypto', () => ({
   __esModule: true,
   getRandomBytes: jest.fn((n: number) => new Uint8Array(n).fill(9)),
+}));
+
+// B20: batas auth dipendekkan supaya timeout setup teruji cepat (B14 tetap
+// hijau: status hash tampil jauh sebelum 500 mdtk).
+jest.mock('../../lib/batasWaktu', () => ({
+  ...(jest.requireActual('../../lib/batasWaktu') as Record<string, unknown>),
+  BATAS_AUTH_MS: 500,
 }));
 
 type AuthPalsu = {
@@ -190,5 +198,31 @@ describe('Gerbang app/index.tsx (T-201)', () => {
       .mockResolvedValue({ ...SETELAN_DEFAULT, onboardingSelesai: false });
     render(<Gerbang />);
     await waitFor(() => expect(mockRedirect).toHaveBeenCalledWith('/(onboarding)'));
+  });
+});
+
+describe('SetupAdmin timeout (B20)', () => {
+  beforeEach(() => {
+    mockReplace.mockClear();
+    mockRedirect.mockClear();
+    jest.restoreAllMocks();
+  });
+
+  it('setup menggantung ⇒ galat ramah tampil, tombol pulih', async () => {
+    const palsu = pasangAuthPalsu({});
+    palsu.setupAdmin = jest.fn(() => new Promise<never>(() => {})) as never;
+    await render(<SetupAdmin />);
+    fireEvent.changeText(await screen.findByLabelText('setup-nama'), 'Admin');
+    fireEvent.changeText(await screen.findByLabelText('setup-email'), 'admin@contoh.id');
+    fireEvent.changeText(await screen.findByLabelText('setup-sandi'), 'Rahasia123');
+    fireEvent.changeText(await screen.findByLabelText('setup-konfirmasi'), 'Rahasia123');
+    fireEvent.press(await screen.findByText(SETUP_ADMIN_BUAT));
+    expect(await screen.findByText(AUTH_TERLALU_LAMA)).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText(SETUP_ADMIN_BUAT).props.accessibilityState,
+      ).toMatchObject({ busy: false }),
+    );
   });
 });

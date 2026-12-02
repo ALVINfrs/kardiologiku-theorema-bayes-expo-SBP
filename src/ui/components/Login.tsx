@@ -28,7 +28,14 @@ import {
   AUTH_MEMPROSES_HASH_PERSEN,
   AUTH_SANDI_PENDEK,
   AUTH_TERKUNCI,
+  AUTH_TERLALU_LAMA,
 } from '../../content/strings';
+import {
+  BATAS_AUTH_MS,
+  GALAT_BATAS_WAKTU,
+  denganBatasWaktu,
+} from '../../lib/batasWaktu';
+import { catatKetuk, mulaiKetuk } from '../../lib/ketuk';
 import { useReduceMotion } from '../useReduceMotion';
 import { Button } from './Button';
 import { BarisChipAuth } from './BarisChipAuth';
@@ -104,11 +111,19 @@ export function Login() {
       return;
     }
     denyut();
+    const mulai = mulaiKetuk();
     setMemuat(true);
+    catatKetuk('masuk', mulai);
     setKemajuanHash(undefined);
     try {
       const auth = await buatAuthService();
-      await auth.login(email.trim(), sandi, (p) => setKemajuanHash(p));
+      // B20: login dibatasi BATAS_AUTH_MS (PBKDF2 ≈ 10–15 dtk di HP; 30 dtk
+      // = 2× cadangan) — menggantung tidak boleh membuat tombol loading
+      // selamanya; timeout ⇒ galat ramah + tombol pulih.
+      await denganBatasWaktu(
+        auth.login(email.trim(), sandi, (p) => setKemajuanHash(p)),
+        BATAS_AUTH_MS,
+      );
       router.replace('/(tabs)');
       // Sukses ⇒ layar diganti; loading tidak perlu dimatikan.
     } catch (e) {
@@ -120,6 +135,8 @@ export function Login() {
       } else if (pesan === AUTH_GAGAL) {
         // Pesan generik — sama untuk email tak dikenal dan sandi salah.
         setGalat({ umum: AUTH_GAGAL });
+      } else if (pesan === GALAT_BATAS_WAKTU) {
+        setGalat({ umum: AUTH_TERLALU_LAMA });
       } else {
         setGalat({ umum: pesan });
       }

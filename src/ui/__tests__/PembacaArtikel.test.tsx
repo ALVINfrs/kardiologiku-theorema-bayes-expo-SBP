@@ -388,3 +388,23 @@ describe('pemutar video bundel tanpa modul native (B22)', () => {
     );
   });
 });
+
+describe('B20: simpan "Tandai selesai" gagal ⇒ tanpa crash + warn', () => {
+  it('selesaikanArtikel menolak ⇒ artikel tetap tampil + warn [pembaca]', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    pasangRepoProgres();
+    jest
+      .spyOn(layananBelajar, 'selesaikanArtikel')
+      .mockRejectedValue(new Error('db rusak'));
+    await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
+    fireEvent.press(screen.getByText(EDUKASI_TANDA_SELESAI));
+    await waitFor(() =>
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('[pembaca]'),
+        expect.anything(),
+      ),
+    );
+    expect(screen.getByText('Mengenal fibrilasi atrium')).toBeTruthy();
+    warn.mockRestore();
+  });
+});

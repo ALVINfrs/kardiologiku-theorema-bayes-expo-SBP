@@ -16,6 +16,7 @@ import {
 import type { Pengguna } from '../../data/repositories/user';
 import type { JawabanSoal } from '../../engine/penilaian';
 import { BATAS_MUAT_MS, denganBatasWaktu } from '../../lib/batasWaktu';
+import { catatKetuk, mulaiKetuk } from '../../lib/ketuk';
 import * as layananBelajar from '../../services/belajar';
 import { prosesJawabanKuis } from '../../services/belajar';
 import { Button } from '../components/Button';
@@ -56,12 +57,15 @@ export function CekPaham({
   // dipakai di sini — tombol hilang begitu terkunci, kunci instan itu
   // sendiri respons yang terlihat.
   const cek = () => {
+    const mulai = mulaiKetuk();
     if (jawaban === null) {
       setPeringatanCek(KUIS_PILIH_JAWABAN_DULU);
+      catatKetuk('cek-paham', mulai);
       return;
     }
     setPeringatanCek(null);
     setTerkunci(true);
+    catatKetuk('cek-paham', mulai);
     if (!pengguna) return;
     void (async () => {
       try {

@@ -33,6 +33,7 @@ import {
   TENTANG_JUDUL,
 } from '../../content/strings';
 import { can } from '../../lib/rbac';
+import { catatKetuk, mulaiKetuk } from '../../lib/ketuk';
 import * as auth from '../../services/auth';
 import { useSesi } from '../../store/sesi';
 import { Button } from './Button';
@@ -55,6 +56,7 @@ export function Profil() {
   const [konfirmasi, setKonfirmasi] = useState('');
   const [galat, setGalat] = useState<string | null>(null);
   const [sukses, setSukses] = useState(false);
+  const [mengganti, setMengganti] = useState(false);
   const [dialogHapus, setDialogHapus] = useState(false);
 
   if (!pengguna) {
@@ -83,6 +85,11 @@ export function Profil() {
       setGalat(AUTH_KONFIRMASI_BEDA);
       return;
     }
+    // B20: ganti sandi = hash PBKDF2 10–15 dtk tanpa umpan balik apa pun —
+    // tombol kini spinner seketika; finally supaya tidak nyangkut.
+    const mulai = mulaiKetuk();
+    setMengganti(true);
+    catatKetuk('ganti-sandi', mulai);
     try {
       const layanan = await auth.buatAuthService();
       await layanan.gantiSandi(sandiLama, sandiBaru);
@@ -92,6 +99,8 @@ export function Profil() {
       setSukses(true);
     } catch (e) {
       setGalat(e instanceof Error ? e.message : AUTH_GAGAL);
+    } finally {
+      setMengganti(false);
     }
   };
 
@@ -161,7 +170,7 @@ export function Profil() {
               {PROFIL_SANDI_BERHASIL}
             </Text>
           ) : null}
-          <Button label={PROFIL_GANTI_SANDI} onPress={gantiSandi} />
+          <Button label={PROFIL_GANTI_SANDI} onPress={gantiSandi} loading={mengganti} />
         </View>
 
         <View className="mt-4 gap-3">

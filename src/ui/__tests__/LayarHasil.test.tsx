@@ -8,6 +8,7 @@ import {
   DISCLAIMER_SHORT,
   EMERGENCY_BUTTON,
   HASIL_BAGAIMANA_KALAU,
+  HASIL_EKSPOR_PDF,
   HASIL_ILUSTRASI_POLA,
   HASIL_KENAPA,
   HASIL_LIHAT_SEMUA_12,
@@ -25,6 +26,8 @@ import { useSesi } from '../../store/sesi';
 import { LayarHasil } from '../components/LayarHasil';
 import * as tautan from '../../lib/tautan';
 import * as layananBelajar from '../../services/belajar';
+import * as layananEkspor from '../../services/export';
+import * as layananRiwayat from '../../services/riwayat';
 
 const mockDorong = jest.fn();
 const mockGanti = jest.fn();
@@ -224,5 +227,39 @@ describe('Hasil visual (T-310)', () => {
     await expect(screen.findByTestId('strip-animasi')).resolves.toBeTruthy();
     await expect(screen.findByText(HASIL_ILUSTRASI_POLA)).resolves.toBeTruthy();
     await expect(screen.findByText('FIBRILASI ATRIUM')).resolves.toBeTruthy();
+  });
+});
+
+describe('B20: ekspor PDF ⇒ tombol sibuk seketika', () => {
+  it('ekspor menggantung ⇒ tombol Ekspor sibuk, tanpa toast galat', async () => {
+    useSesi.setState({
+      pengguna: {
+        id: 'u1',
+        nama: 'Alvin',
+        email: 'a@contoh.id',
+        passwordHash: 'hash',
+        salt: 'salt',
+        kdf: 'pbkdf2-sha256:100000:32',
+        role: 'user',
+        createdAt: new Date().toISOString(),
+        lastLoginAt: null,
+        disabled: false,
+      },
+      tamu: false,
+    });
+    jest
+      .spyOn(layananRiwayat, 'simpanRiwayatJikaLogin')
+      .mockResolvedValue(undefined);
+    jest
+      .spyOn(layananEkspor, 'eksporPdf')
+      .mockImplementation(() => new Promise<never>(() => {}));
+    await render(<LayarHasil />);
+    expect(await screen.findByText('FIBRILASI ATRIUM')).toBeTruthy();
+    fireEvent.press(await screen.findByText(HASIL_EKSPOR_PDF));
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText(HASIL_EKSPOR_PDF).props.accessibilityState,
+      ).toMatchObject({ busy: true }),
+    );
   });
 });

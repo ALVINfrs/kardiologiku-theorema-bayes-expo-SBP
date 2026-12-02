@@ -45,6 +45,12 @@ jest.mock('expo-crypto', () => ({
   getRandomBytes: jest.fn((n: number) => new Uint8Array(n).fill(9)),
 }));
 
+// B20: batas muat dipendekkan supaya timeout hapus teruji cepat.
+jest.mock('../../lib/batasWaktu', () => ({
+  ...(jest.requireActual('../../lib/batasWaktu') as Record<string, unknown>),
+  BATAS_MUAT_MS: 50,
+}));
+
 const G01_BUKTI = { bpm: 'lebih_100', ritme: 'tidak_teratur', berdebar: true } as const;
 
 function penggunaU1() {
@@ -236,5 +242,61 @@ describe('B11: masih memuat ⇒ Muatan', () => {
     } as never);
     await render(<LayarDetail />);
     expect(screen.getByTestId('muatan')).toBeTruthy();
+  });
+});
+
+describe('B20: hapus menggantung ⇒ tombol sibuk, lalu pulih tanpa pindah', () => {
+  beforeEach(() => {
+    mockReplace.mockClear();
+    mockDorong.mockClear();
+    mockKembali.mockClear();
+    jest.restoreAllMocks();
+    // T-513: LayarHasil memuat KartuRekomendasi — layanan belajar di-spy
+    // (sama seperti describe utama; tanpa ini pabrik memanggil dapatkanDb).
+    jest
+      .spyOn(layananBelajar, 'buatTopikRepository')
+      .mockResolvedValue({
+        daftar: async () => [],
+        petaHipotesis: async () => ({}),
+      } as never);
+    jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
+      daftar: async () => [],
+      muat: async () => null,
+      simpan: jest.fn(),
+    } as never);
+  });
+
+  it('hapus menggantung ⇒ tombol Hapus sibuk seketika, timeout ⇒ pulih + tetap di detail', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    useSesi.setState({ pengguna: penggunaU1(), tamu: false });
+    jest.spyOn(layananRiwayat, 'buatRiwayatRepository').mockResolvedValue({
+      daftar: async () => [],
+      detail: async () => barisRiwayat('r1', '2026-11-25T10:00:00.000Z'),
+      simpan: async () => undefined,
+      hapus: () => new Promise<never>(() => {}),
+    } as never);
+    await render(<LayarDetail />);
+    expect(await screen.findByText('FIBRILASI ATRIUM')).toBeTruthy();
+    fireEvent.press(await screen.findByText(RIWAYAT_HAPUS));
+    await waitFor(
+      () =>
+        expect(
+          screen.getByLabelText(RIWAYAT_HAPUS).props.accessibilityState,
+        ).toMatchObject({ busy: true }),
+      { interval: 5 },
+    );
+    await waitFor(
+      () =>
+        expect(
+          screen.getByLabelText(RIWAYAT_HAPUS).props.accessibilityState,
+        ).toMatchObject({ busy: false }),
+      { interval: 5 },
+    );
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('[riwayat]'),
+      expect.anything(),
+    );
+    warn.mockRestore();
   });
 });

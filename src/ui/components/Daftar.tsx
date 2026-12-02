@@ -26,7 +26,14 @@ import {
   AUTH_KONFIRMASI_BEDA,
   AUTH_NAMA_KOSONG,
   AUTH_SANDI_PENDEK,
+  AUTH_TERLALU_LAMA,
 } from '../../content/strings';
+import {
+  BATAS_AUTH_MS,
+  GALAT_BATAS_WAKTU,
+  denganBatasWaktu,
+} from '../../lib/batasWaktu';
+import { catatKetuk, mulaiKetuk } from '../../lib/ketuk';
 import { useReduceMotion } from '../useReduceMotion';
 import { Button } from './Button';
 import { BarisChipAuth } from './BarisChipAuth';
@@ -105,13 +112,22 @@ export function Daftar() {
       return;
     }
     denyut();
+    const mulai = mulaiKetuk();
     setMemuat(true);
+    catatKetuk('daftar', mulai);
     try {
       const auth = await buatAuthService();
-      await auth.daftar(nama.trim(), email.trim(), sandi);
+      // B20: daftar dibatasi BATAS_AUTH_MS — lihat Login (PBKDF2).
+      await denganBatasWaktu(
+        auth.daftar(nama.trim(), email.trim(), sandi),
+        BATAS_AUTH_MS,
+      );
       router.replace('/(tabs)');
     } catch (e) {
-      setGalat({ umum: e instanceof Error ? e.message : String(e) });
+      const pesan = e instanceof Error ? e.message : String(e);
+      setGalat({
+        umum: pesan === GALAT_BATAS_WAKTU ? AUTH_TERLALU_LAMA : pesan,
+      });
       setMemuat(false);
       await tandaiGalat();
     }

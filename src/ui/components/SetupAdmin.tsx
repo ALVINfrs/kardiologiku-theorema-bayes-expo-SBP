@@ -8,11 +8,18 @@ import { useRouter } from 'expo-router';
 import { z } from 'zod';
 import { buatAuthService, skemaDaftar } from '../../services/auth';
 import {
+  BATAS_AUTH_MS,
+  GALAT_BATAS_WAKTU,
+  denganBatasWaktu,
+} from '../../lib/batasWaktu';
+import { catatKetuk, mulaiKetuk } from '../../lib/ketuk';
+import {
   AUTH_EMAIL_TIDAK_VALID,
   AUTH_KONFIRMASI_BEDA,
   AUTH_MEMPROSES_HASH,
   AUTH_NAMA_KOSONG,
   AUTH_SANDI_PENDEK,
+  AUTH_TERLALU_LAMA,
   SETUP_ADMIN_BUAT,
   SETUP_ADMIN_EMAIL,
   SETUP_ADMIN_JUDUL,
@@ -72,7 +79,9 @@ export function SetupAdmin() {
     if (sandi !== konfirmasi) galatBaru.konfirmasi = AUTH_KONFIRMASI_BEDA;
     setGalat(galatBaru);
     if (Object.keys(galatBaru).length > 0) return;
+    const mulai = mulaiKetuk();
     setMemuat(true);
+    catatKetuk('setup-admin', mulai);
     // DIAGNOSTIK HP (sementara, hapus setelah verdict HP — DEC-46): jejak
     // waktu tiap tahap di log Metro, supaya ketahuan di mana tombol macet.
     console.log('[setup-admin] mulai');
@@ -82,7 +91,11 @@ export function SetupAdmin() {
     try {
       const auth = await buatAuthService();
       console.log('[setup-admin] auth siap');
-      await auth.setupAdmin(nama.trim(), email.trim(), sandi);
+      // B20: setup dibatasi BATAS_AUTH_MS — lihat Login (PBKDF2).
+      await denganBatasWaktu(
+        auth.setupAdmin(nama.trim(), email.trim(), sandi),
+        BATAS_AUTH_MS,
+      );
       console.log('[setup-admin] admin dibuat');
       router.replace('/(onboarding)');
       // Sukses ⇒ layar diganti; tidak perlu mematikan loading (komponen
@@ -91,7 +104,10 @@ export function SetupAdmin() {
       // di jalur sukses yang memicu peringatan act() di tes.
     } catch (e) {
       console.log('[setup-admin] galat', e);
-      setGalat({ umum: e instanceof Error ? e.message : String(e) });
+      const pesan = e instanceof Error ? e.message : String(e);
+      setGalat({
+        umum: pesan === GALAT_BATAS_WAKTU ? AUTH_TERLALU_LAMA : pesan,
+      });
       setMemuat(false);
     }
   };

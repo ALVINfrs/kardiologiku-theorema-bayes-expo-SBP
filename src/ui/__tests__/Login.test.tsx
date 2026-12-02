@@ -15,6 +15,7 @@ import {
   AUTH_SEMBUNYI_SANDI,
   AUTH_TAMPIL_SANDI,
   AUTH_TERKUNCI,
+  AUTH_TERLALU_LAMA,
 } from '../../content/strings';
 
 const mockReplace = jest.fn();
@@ -41,6 +42,13 @@ jest.mock('expo-secure-store', () => ({
 jest.mock('expo-crypto', () => ({
   __esModule: true,
   getRandomBytes: jest.fn((n: number) => new Uint8Array(n).fill(9)),
+}));
+
+// B20: batas auth dipendekkan supaya timeout login teruji cepat (B14 tetap
+// hijau: status hash tampil jauh sebelum 500 mdtk).
+jest.mock('../../lib/batasWaktu', () => ({
+  ...(jest.requireActual('../../lib/batasWaktu') as Record<string, unknown>),
+  BATAS_AUTH_MS: 500,
 }));
 
 type AuthPalsu = {
@@ -210,6 +218,29 @@ describe('Login berprogres (B14)', () => {
       expect(
         screen.getByText('Menghitung kunci keamanan… 40%'),
       ).toBeTruthy(),
+    );
+  });
+});
+
+describe('Login timeout (B20)', () => {
+  beforeEach(() => {
+    mockReplace.mockClear();
+    mockDorong.mockClear();
+    jest.restoreAllMocks();
+  });
+
+  it('login menggantung ⇒ galat ramah tampil, tombol pulih (tidak loading selamanya)', async () => {
+    pasangAuthPalsu({
+      login: () => new Promise<never>(() => {}),
+    });
+    await render(<Login />);
+    await isiMasuk('a@contoh.id', 'Rahasia123');
+    expect(await screen.findByText(AUTH_TERLALU_LAMA)).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText(AUTH_MASUK_TOMBOL).props.accessibilityState,
+      ).toMatchObject({ busy: false }),
     );
   });
 });

@@ -33,6 +33,7 @@ import type { RedFlag } from '../../engine/types';
 import { saranUntuk } from '../../engine/saran';
 import { KB } from '../../knowledge/seed';
 import { formatPersen } from '../../lib/format';
+import { catatKetuk, mulaiKetuk } from '../../lib/ketuk';
 import { can } from '../../lib/rbac';
 import * as layananEkspor from '../../services/export';
 import * as layananRiwayat from '../../services/riwayat';
@@ -103,7 +104,15 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
   // tangkapan (redbox). Pesan galat asli juga dicatat ke console (log
   // perangkat sampai ke Metro) agar langkah yang gagal ketahuan.
   const [pesanEkspor, setPesanEkspor] = useState('');
+  const [mengekspor, setMengekspor] = useState(false);
+  // B20: tombol Ekspor memberi umpan balik seketika (spinner) — ekspor PDF
+  // native bisa makan waktu; tanpa loading, ketuk terasa mati. Tanpa batas
+  // waktu: membatalkan print di tengah jalan lebih buruk daripada spinner
+  // lama; pengguna bisa meninggalkan layar (komponen dilepas).
   const ekspor = async () => {
+    const mulai = mulaiKetuk();
+    setMengekspor(true);
+    catatKetuk('ekspor-pdf', mulai);
     try {
       await layananEkspor.eksporPdf({
         hasil: hasilTampil,
@@ -114,6 +123,8 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
     } catch (e) {
       console.log('[ekspor-pdf] galat:', e instanceof Error ? e.message : String(e));
       setPesanEkspor(PDF_GAGAL);
+    } finally {
+      setMengekspor(false);
     }
   };
 
@@ -267,6 +278,7 @@ export function LayarHasil({ hasilAwal }: { hasilAwal?: HasilDeteksi }) {
               <Button
                 label={HASIL_EKSPOR_PDF}
                 varian="secondary"
+                loading={mengekspor}
                 onPress={() => {
                   void ekspor();
                 }}

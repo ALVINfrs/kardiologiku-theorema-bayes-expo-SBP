@@ -54,6 +54,8 @@ import { ilustrasiPertama } from './ilustrasiPertama';
 import { RUANG_TAB_BAWAH } from '../theme';
 import { BatasGalat } from '../components/BatasGalat';
 import { Muatan } from '../components/Muatan';
+import { BATAS_MUAT_MS, denganBatasWaktu } from '../../lib/batasWaktu';
+import { catatKetuk, mulaiKetuk } from '../../lib/ketuk';
 import { idVideoYoutube, miniaturYoutube } from '../../lib/youtube';
 import { muatModul } from '../../lib/modulNative';
 import { useEvent } from 'expo';
@@ -333,37 +335,56 @@ export function PembacaArtikel({
   };
 
   const tandaiSelesai = () => {
+    const mulai = mulaiKetuk();
     setSelesai(true);
     setProgres(100);
     progresRef.current = 100;
+    catatKetuk('tandai-selesai', mulai);
     if (!pengguna) return;
+    // B20: simpan jalan di belakang dengan batas 5 dtk + try/catch — DB
+    // gagal tidak boleh jadi unhandled rejection (dulu: void IIFE tanpa
+    // tangkapan); umpan balik (tombol jadi secondary) sudah tampil di atas.
     void (async () => {
-      const [repoTopik, repoG, repoM, repoJ, repoS, repoL] = await Promise.all([
-        layananBelajar.buatTopikRepository(),
-        layananBelajar.buatGamifikasiRepository(),
-        layananBelajar.buatMasteryRepository(),
-        layananBelajar.buatKuisJawabanRepository(),
-        layananBelajar.buatKuisSkorRepository(),
-        layananBelajar.buatLencanaRepository(),
-      ]);
-      const daftarTopik = await repoTopik.daftar();
-      setNamaTopik(Object.fromEntries(daftarTopik.map((t) => [t.id, t.nama])));
-      const hasil = await layananBelajar.selesaikanArtikel({
-        pengguna,
-        artikelId: artikel.id,
-        progres: progresRef.current,
-        waktuBacaMs: Date.now() - waktuMulai,
-        menitBaca: artikel.menitBaca,
-        topikIds: daftarTopik.map((t) => t.id),
-        repoProgres: repoRef.current ?? undefined,
-        repoGamifikasi: repoG,
-        repoMastery: repoM,
-        repoJawaban: repoJ,
-        repoSkor: repoS,
-        repoLencana: repoL,
-      });
-      setXpDidapat(hasil.xp);
-      setLencanaBaru(hasil.lencanaBaru);
+      try {
+        const [repoTopik, repoG, repoM, repoJ, repoS, repoL] =
+          await denganBatasWaktu(
+            Promise.all([
+              layananBelajar.buatTopikRepository(),
+              layananBelajar.buatGamifikasiRepository(),
+              layananBelajar.buatMasteryRepository(),
+              layananBelajar.buatKuisJawabanRepository(),
+              layananBelajar.buatKuisSkorRepository(),
+              layananBelajar.buatLencanaRepository(),
+            ]),
+            BATAS_MUAT_MS,
+          );
+        const daftarTopik = await denganBatasWaktu(
+          repoTopik.daftar(),
+          BATAS_MUAT_MS,
+        );
+        setNamaTopik(Object.fromEntries(daftarTopik.map((t) => [t.id, t.nama])));
+        const hasil = await denganBatasWaktu(
+          layananBelajar.selesaikanArtikel({
+            pengguna,
+            artikelId: artikel.id,
+            progres: progresRef.current,
+            waktuBacaMs: Date.now() - waktuMulai,
+            menitBaca: artikel.menitBaca,
+            topikIds: daftarTopik.map((t) => t.id),
+            repoProgres: repoRef.current ?? undefined,
+            repoGamifikasi: repoG,
+            repoMastery: repoM,
+            repoJawaban: repoJ,
+            repoSkor: repoS,
+            repoLencana: repoL,
+          }),
+          BATAS_MUAT_MS,
+        );
+        setXpDidapat(hasil.xp);
+        setLencanaBaru(hasil.lencanaBaru);
+      } catch (e) {
+        console.warn('[pembaca] simpan tandai-selesai gagal', e);
+      }
     })();
   };
 
