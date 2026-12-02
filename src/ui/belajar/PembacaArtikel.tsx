@@ -48,6 +48,7 @@ import { NadiHitung } from './widget/NadiHitung';
 import { BandingkanEkg } from './widget/BandingkanEkg';
 import { ILUSTRASI, Ilustrasi } from './ilustrasi';
 import { RUANG_TAB_BAWAH } from '../theme';
+import { BatasGalat } from '../components/BatasGalat';
 
 const GAYA_CALLOUT: Record<string, string> = {
   info: EDUKASI_CALLOUT_INFO,
@@ -343,7 +344,7 @@ export function PembacaArtikel({
                 );
               case 'interaktif':
                 return (
-                  <View key={`blok-${i}`}>
+                  <BatasGalat key={`blok-${i}`}>
                     {blok.widget === 'ekg-slider' ? (
                       <EkgSlider />
                     ) : blok.widget === 'konduksi' ? (
@@ -355,7 +356,7 @@ export function PembacaArtikel({
                     ) : (
                       <BandingkanEkg />
                     )}
-                  </View>
+                  </BatasGalat>
                 );
               case 'cek-paham':
                 return <CekPaham key={`blok-${i}`} soalId={blok.soalId} pengguna={pengguna} />;

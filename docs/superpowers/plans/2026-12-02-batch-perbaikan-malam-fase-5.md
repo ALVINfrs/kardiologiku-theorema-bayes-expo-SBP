@@ -84,11 +84,11 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 - Consumes: pola `BatasGalatGl` (`src/ui/sim/BatasGalatGl.tsx`, T-423 — class component, `getDerivedStateFromError` + `componentDidCatch`)
 - Produces: `BatasGalat({ judul?, isi?, children })` — satu komponen gagal ⇒ notice lokal, bukan crash layar
 
-- [ ] **Step 1: Write the failing test** — `BatasGalat.test.tsx`: anak yang throw saat render ⇒ fallback tampil (judul + isi dari strings, testID `batas-galat`), bukan throw ke atas. `PembacaArtikel.test.tsx`: widget blok yang throw ⇒ artikel tetap tampil + notice fallback tampil (satu widget gagal tidak menelan artikel).
-- [ ] **Step 2: Run test to verify it fails** — FAIL (`BatasGalat` belum ada; widget throw ⇒ tes crash).
-- [ ] **Step 3: Implement** — `BatasGalat` class component (pola `BatasGalatGl`): `getDerivedStateFromError` ⇒ tampilkan fallback (`View` + judul/isi + testID `batas-galat`); `componentDidCatch` ⇒ `console.warn('[batas-galat] ...')`. Bungkus TIAP widget blok di `PembacaArtikel` (case `widget` di render blok) dengan `BatasGalat` (fallback: `WIDGET_GAGAL_JUDUL`/`WIDGET_GAGAL_ISI` dari strings.ts). Terapkan pola yang sama ke layar rawan lain: tiap komponen soal di sesi kuis (`app/kuis/[mode].tsx` — bungkus area soal) dan HubBelajar di hub Edukasi.
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: artikel Bayes + artikel EKG terbuka (tutup penuh Expo Go dulu).
-- [ ] **Step 5: Commit** — `B8: error boundary per-widget`.
+- [x] **Step 1: Write the failing test** — `BatasGalat.test.tsx`: anak yang throw saat render ⇒ fallback tampil (judul + isi dari strings, testID `batas-galat`), bukan throw ke atas. `PembacaArtikel.test.tsx`: widget blok yang throw ⇒ artikel tetap tampil + notice fallback tampil (satu widget gagal tidak menelan artikel).
+- [x] **Step 2: Run test to verify it fails** — FAIL (`BatasGalat` belum ada; widget throw ⇒ tes crash).
+- [x] **Step 3: Implement** — `BatasGalat` class component (pola `BatasGalatGl`): `getDerivedStateFromError` ⇒ tampilkan fallback (`View` + judul/isi + testID `batas-galat`); `componentDidCatch` ⇒ `console.warn('[batas-galat] ...')`. Bungkus TIAP widget blok di `PembacaArtikel` (case `widget` di render blok) dengan `BatasGalat` (fallback: `WIDGET_GAGAL_JUDUL`/`WIDGET_GAGAL_ISI` dari strings.ts). Terapkan pola yang sama ke layar rawan lain: tiap komponen soal di sesi kuis (`app/kuis/[mode].tsx` — bungkus area soal) dan HubBelajar di hub Edukasi.
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: artikel Bayes + artikel EKG terbuka (tutup penuh Expo Go dulu).
+- [x] **Step 5: Commit** — `B8: error boundary per-widget`.
 
 ### Task B3: Scroll sampai bawah — audit semua layar di bawah tab bar (keluhan 17:51)
 
@@ -195,7 +195,7 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 ## Urutan eksekusi (perintah Alvin 17:51)
 
 1. B2 (crash slider) + B3 (scroll) dulu — tanpa itu dia tidak bisa melihat apa pun.
-2. B8 (error boundary) + B4 (loading + persen) + B1 (fallback) + B6 (thumbnail) + B9 (Kuis hari ini).
+2. B8 (error boundary) + B1 (fallback + log seed — DIMAJUKAN: pengaman bug kuis kosong 17:56) + B4 (loading + persen) + B6 (thumbnail) + B9 (Kuis hari ini).
 3. B5 (GIF) + B7 (video) — MENUNGGU jawaban Alvin (topik video, daftar YouTube, GIF).
 4. Laporkan per item + minta tes HP sesudah tiap perbaikan. Gerbang Fase 5 sesudah batch.
 

@@ -26,6 +26,7 @@ import { Card } from '../../src/ui/components/Card';
 import { Chip } from '../../src/ui/components/Chip';
 import { EmptyState } from '../../src/ui/components/EmptyState';
 import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
+import { BatasGalat } from '../../src/ui/components/BatasGalat';
 
 type Segmen = 'belajar' | 'artikel' | 'kuis' | 'referensi';
 
@@ -90,7 +91,9 @@ export default function Layar() {
 
       <View className="mt-4">
         {segmen === 'belajar' ? (
-          <HubBelajar pengguna={pengguna} />
+          <BatasGalat>
+            <HubBelajar pengguna={pengguna} />
+          </BatasGalat>
         ) : segmen === 'artikel' ? (
           <View className="gap-3">
             <TextInput

@@ -68,6 +68,7 @@ import { SoalKasus } from '../../src/ui/belajar/soal/SoalKasus';
 import { SoalPg } from '../../src/ui/belajar/soal/SoalPg';
 import { SoalUrut } from '../../src/ui/belajar/soal/SoalUrut';
 import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
+import { BatasGalat } from '../../src/ui/components/BatasGalat';
 
 type ModeKuis = 'latihan' | 'ujian' | 'ekg' | 'kasus' | 'harian';
 
@@ -482,120 +483,122 @@ export default function LayarKuisMode() {
         ) : soal === null ? (
           <EmptyState judul={KUIS_JUDUL} isi={KUIS_KOSONG} />
         ) : (
-          <View className="gap-4">
-            <Text className="font-sans text-[13px] leading-[18px] text-ink-muted">
-              {KUIS_SOAL_KE.replace('{n}', String(sudah.length + 1)).replace(
-                '{total}',
-                String(totalSoal),
-              )}
-            </Text>
-            <Card>
-              {soal.tipe === 'pg' ? (
-                <SoalPg
-                  key={soal.id}
-                  soal={soal}
-                  jawaban={jawaban}
-                  onUbahJawaban={setJawaban}
-                  terkunci={fase === 'umpan'}
-                />
-              ) : soal.tipe === 'bs' ? (
-                <SoalBs
-                  key={soal.id}
-                  soal={soal}
-                  jawaban={jawaban}
-                  onUbahJawaban={setJawaban}
-                  terkunci={fase === 'umpan'}
-                />
-              ) : soal.tipe === 'urut' ? (
-                <SoalUrut
-                  key={soal.id}
-                  soal={soal}
-                  jawaban={jawaban}
-                  onUbahJawaban={setJawaban}
-                  terkunci={fase === 'umpan'}
-                />
-              ) : soal.tipe === 'cocok' ? (
-                <SoalCocok
-                  key={soal.id}
-                  soal={soal}
-                  jawaban={jawaban}
-                  onUbahJawaban={setJawaban}
-                  terkunci={fase === 'umpan'}
-                />
-              ) : soal.tipe === 'ekg' ? (
-                <SoalEkg
-                  key={soal.id}
-                  soal={soal}
-                  jawaban={jawaban}
-                  onUbahJawaban={setJawaban}
-                  terkunci={fase === 'umpan'}
-                />
-              ) : soal.tipe === 'hitung' ? (
-                <SoalHitung
-                  key={soal.id}
-                  soal={soal}
-                  jawaban={jawaban}
-                  onUbahJawaban={setJawaban}
-                  terkunci={fase === 'umpan'}
+          <BatasGalat>
+            <View className="gap-4">
+              <Text className="font-sans text-[13px] leading-[18px] text-ink-muted">
+                {KUIS_SOAL_KE.replace('{n}', String(sudah.length + 1)).replace(
+                  '{total}',
+                  String(totalSoal),
+                )}
+              </Text>
+              <Card>
+                {soal.tipe === 'pg' ? (
+                  <SoalPg
+                    key={soal.id}
+                    soal={soal}
+                    jawaban={jawaban}
+                    onUbahJawaban={setJawaban}
+                    terkunci={fase === 'umpan'}
+                  />
+                ) : soal.tipe === 'bs' ? (
+                  <SoalBs
+                    key={soal.id}
+                    soal={soal}
+                    jawaban={jawaban}
+                    onUbahJawaban={setJawaban}
+                    terkunci={fase === 'umpan'}
+                  />
+                ) : soal.tipe === 'urut' ? (
+                  <SoalUrut
+                    key={soal.id}
+                    soal={soal}
+                    jawaban={jawaban}
+                    onUbahJawaban={setJawaban}
+                    terkunci={fase === 'umpan'}
+                  />
+                ) : soal.tipe === 'cocok' ? (
+                  <SoalCocok
+                    key={soal.id}
+                    soal={soal}
+                    jawaban={jawaban}
+                    onUbahJawaban={setJawaban}
+                    terkunci={fase === 'umpan'}
+                  />
+                ) : soal.tipe === 'ekg' ? (
+                  <SoalEkg
+                    key={soal.id}
+                    soal={soal}
+                    jawaban={jawaban}
+                    onUbahJawaban={setJawaban}
+                    terkunci={fase === 'umpan'}
+                  />
+                ) : soal.tipe === 'hitung' ? (
+                  <SoalHitung
+                    key={soal.id}
+                    soal={soal}
+                    jawaban={jawaban}
+                    onUbahJawaban={setJawaban}
+                    terkunci={fase === 'umpan'}
+                  />
+                ) : (
+                  <SoalKasus
+                    key={soal.id}
+                    soal={soal}
+                    jawaban={jawaban}
+                    onUbahJawaban={setJawaban}
+                    terkunci={fase === 'umpan'}
+                  />
+                )}
+              </Card>
+              {fase === 'jawab' ? (
+                <Button
+                  label={KUIS_CEK}
+                  onPress={() => void cek()}
+                  varian={jawaban === null ? 'netral' : 'primary'}
                 />
               ) : (
-                <SoalKasus
-                  key={soal.id}
-                  soal={soal}
-                  jawaban={jawaban}
-                  onUbahJawaban={setJawaban}
-                  terkunci={fase === 'umpan'}
-                />
-              )}
-            </Card>
-            {fase === 'jawab' ? (
-              <Button
-                label={KUIS_CEK}
-                onPress={() => void cek()}
-                varian={jawaban === null ? 'netral' : 'primary'}
-              />
-            ) : (
-              <View className="gap-4">
-                {hasil ? (
-                  <Card>
-                    <Text className="font-sans-bold text-[15px] leading-[22px] text-ink">
-                      {KUIS_PENJELASAN}
-                    </Text>
-                    <Text className="font-sans text-[14px] leading-[20px] text-ink">
-                      {soal.penjelasan}
-                    </Text>
-                    <Text className="mt-2 font-sans text-[13px] leading-[18px] text-ink-muted">
-                      {`${KUIS_SUMBER}: ${soal.sumberId}`}
-                    </Text>
-                    <Text className="mt-2 font-sans text-[14px] leading-[20px] text-ink">
-                      {`${hasil.plSesudah > hasil.plSebelum ? KUIS_PL_NAIK : hasil.plSesudah < hasil.plSebelum ? KUIS_PL_TURUN : KUIS_PL_TETAP}: ${formatPersen(hasil.plSebelum * 100)} → ${formatPersen(hasil.plSesudah * 100)} (${statusPenguasaan(hasil.plSesudah)})`}
-                    </Text>
-                    <ProbBar
-                      nama={topik.find((t) => t.id === soal.topikId)?.nama ?? soal.topikId}
-                      persen={hasil.plSesudah * 100}
-                      keparahan={
-                        hasil.plSesudah >= 0.85
-                          ? 'rendah'
-                          : hasil.plSesudah >= 0.6
-                            ? 'sedang'
-                            : hasil.plSesudah >= 0.3
-                              ? 'tinggi'
-                              : 'darurat'
-                      }
-                    />
-                    <View className="mt-3">
-                      <Button
-                        label={KUIS_BACA_ARTIKEL}
-                        varian="secondary"
-                        onPress={() => void bacaArtikel()}
+                <View className="gap-4">
+                  {hasil ? (
+                    <Card>
+                      <Text className="font-sans-bold text-[15px] leading-[22px] text-ink">
+                        {KUIS_PENJELASAN}
+                      </Text>
+                      <Text className="font-sans text-[14px] leading-[20px] text-ink">
+                        {soal.penjelasan}
+                      </Text>
+                      <Text className="mt-2 font-sans text-[13px] leading-[18px] text-ink-muted">
+                        {`${KUIS_SUMBER}: ${soal.sumberId}`}
+                      </Text>
+                      <Text className="mt-2 font-sans text-[14px] leading-[20px] text-ink">
+                        {`${hasil.plSesudah > hasil.plSebelum ? KUIS_PL_NAIK : hasil.plSesudah < hasil.plSebelum ? KUIS_PL_TURUN : KUIS_PL_TETAP}: ${formatPersen(hasil.plSebelum * 100)} → ${formatPersen(hasil.plSesudah * 100)} (${statusPenguasaan(hasil.plSesudah)})`}
+                      </Text>
+                      <ProbBar
+                        nama={topik.find((t) => t.id === soal.topikId)?.nama ?? soal.topikId}
+                        persen={hasil.plSesudah * 100}
+                        keparahan={
+                          hasil.plSesudah >= 0.85
+                            ? 'rendah'
+                            : hasil.plSesudah >= 0.6
+                              ? 'sedang'
+                              : hasil.plSesudah >= 0.3
+                                ? 'tinggi'
+                                : 'darurat'
+                        }
                       />
-                    </View>
-                  </Card>
-                ) : null}
-                <Button label={KUIS_LANJUT} onPress={lanjut} />
-              </View>
-            )}
-          </View>
+                      <View className="mt-3">
+                        <Button
+                          label={KUIS_BACA_ARTIKEL}
+                          varian="secondary"
+                          onPress={() => void bacaArtikel()}
+                        />
+                      </View>
+                    </Card>
+                  ) : null}
+                  <Button label={KUIS_LANJUT} onPress={lanjut} />
+                </View>
+              )}
+            </View>
+          </BatasGalat>
         )}
       </View>
     </ScrollView>
