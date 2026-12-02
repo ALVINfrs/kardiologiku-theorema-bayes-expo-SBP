@@ -104,3 +104,11 @@ describe('Layar Jurnal (T-503)', () => {
     expect(Linking.openURL).toHaveBeenCalledWith('https://pubmed.ncbi.nlm.nih.gov/123/');
   });
 });
+
+describe('B11: masih memuat ⇒ Muatan', () => {
+  it('jurnal belum datang ⇒ Muatan, bukan teks polos', async () => {
+    mockCariJurnal.mockImplementation(() => new Promise<never>(() => {}));
+    await render(<LayarJurnal />);
+    expect(screen.getByTestId('muatan')).toBeTruthy();
+  });
+});

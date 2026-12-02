@@ -5,6 +5,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   AUTH_MASUK_TOMBOL,
+  MUAT_RIWAYAT,
   RIWAYAT_JUDUL,
   RIWAYAT_KOSONG,
   RIWAYAT_MASUK_DULU,
@@ -15,6 +16,7 @@ import { formatPersen, formatTanggal } from '../../src/lib/format';
 import * as layananRiwayat from '../../src/services/riwayat';
 import { useSesi } from '../../src/store/sesi';
 import { Button } from '../../src/ui/components/Button';
+import { Muatan } from '../../src/ui/components/Muatan';
 import { Card } from '../../src/ui/components/Card';
 import { EmptyState } from '../../src/ui/components/EmptyState';
 import { GrafikTren } from '../../src/ui/components/GrafikTren';
@@ -57,7 +59,7 @@ export default function LayarDaftarRiwayat() {
         <Text className="mb-4 font-display text-[24px] leading-[30px] text-ink">
           {RIWAYAT_JUDUL}
         </Text>
-        {daftar === null ? null : daftar.length === 0 ? (
+        {daftar === null ? <Muatan label={MUAT_RIWAYAT} /> : daftar.length === 0 ? (
           <EmptyState judul={RIWAYAT_JUDUL} isi={RIWAYAT_KOSONG} />
         ) : (
           <>

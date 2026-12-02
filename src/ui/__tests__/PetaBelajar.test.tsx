@@ -142,3 +142,20 @@ describe('LencanaView (T-514)', () => {
     expect(screen.getAllByText(/Terkunci/)).toHaveLength(23);
   });
 });
+
+describe('B11: LencanaView masih memuat ⇒ Muatan', () => {
+  it('topik belum datang ⇒ Muatan, bukan grid kosong', async () => {
+    jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
+      daftar: () => new Promise<never>(() => {}),
+      petaHipotesis: async () => ({}),
+    } as never);
+    jest.spyOn(layananBelajar, 'buatLencanaRepository').mockResolvedValue({
+      daftar: async () => [],
+      simpan: jest.fn(),
+      sudahPunya: async () => false,
+    } as never);
+    useSesi.setState({ pengguna: penggunaU1(), tamu: false });
+    await render(<LencanaView pengguna={penggunaU1()} />);
+    expect(screen.getByTestId('muatan')).toBeTruthy();
+  });
+});

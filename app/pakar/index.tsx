@@ -8,6 +8,7 @@ import { SectionTitle } from '../../src/ui/components/SectionTitle';
 import { Card } from '../../src/ui/components/Card';
 import { Button } from '../../src/ui/components/Button';
 import { Dialog } from '../../src/ui/components/Dialog';
+import { Muatan } from '../../src/ui/components/Muatan';
 import { useSesi } from '../../src/store/sesi';
 import {
   bagikanKb,
@@ -36,6 +37,7 @@ import {
   PAKAR_IMPOR_JUDUL,
   PAKAR_IMPOR_KONFIRMASI,
   PAKAR_IMPOR_TEMPEL,
+  MUAT_PAKAR,
   PAKAR_JUDUL,
   PAKAR_RIWAYAT,
   PAKAR_SOAL,
@@ -139,6 +141,14 @@ function LayarDalam() {
   const soalTersaring = soal.filter((s) =>
     s.pertanyaan.toLowerCase().includes(cariSoal.toLowerCase()),
   );
+
+  if (kb === null) {
+    return (
+      <View className="flex-1 items-center justify-center bg-paper px-6">
+        <Muatan label={MUAT_PAKAR} />
+      </View>
+    );
+  }
 
   return (
     <ScrollView className="flex-1 bg-paper px-6 pt-14" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>

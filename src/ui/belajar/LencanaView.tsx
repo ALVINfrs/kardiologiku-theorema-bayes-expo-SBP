@@ -8,17 +8,19 @@ import {
   EDUKASI_MASUK_SIMPAN,
   GAMIFIKASI_LENCANA_KOSONG,
   GAMIFIKASI_TERKUNCI,
+  MUAT_LENCANA,
 } from '../../content/strings';
 import type { Topik } from '../../data/repositories/belajar';
 import type { Pengguna } from '../../data/repositories/user';
 import { LENCANA } from '../../engine/gamifikasi';
 import * as layananBelajar from '../../services/belajar';
 import { useTema } from '../useTema';
+import { Muatan } from '../components/Muatan';
 
 export function LencanaView({ pengguna }: { pengguna: Pengguna | null }) {
   const warna = useTema();
-  const [topik, setTopik] = useState<Topik[]>([]);
-  const [diraih, setDiraih] = useState<string[]>([]);
+  const [topik, setTopik] = useState<Topik[] | null>(null);
+  const [diraih, setDiraih] = useState<string[] | null>(null);
 
   useEffect(() => {
     let terpasang = true;
@@ -39,6 +41,14 @@ export function LencanaView({ pengguna }: { pengguna: Pengguna | null }) {
       terpasang = false;
     };
   }, [pengguna]);
+
+  if (topik === null || diraih === null) {
+    return (
+      <View className="gap-3" testID="lencana-daftar">
+        <Muatan label={MUAT_LENCANA} />
+      </View>
+    );
+  }
 
   const semua = [
     ...LENCANA.map((l) => ({ id: l.id, nama: l.nama, syarat: l.syarat })),

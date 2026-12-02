@@ -11,10 +11,12 @@ import { Redirect } from 'expo-router';
 import { buatAuthService } from '../src/services/auth';
 import { bacaSetelan } from '../src/services/setelan';
 import { Button } from '../src/ui/components/Button';
+import { Muatan } from '../src/ui/components/Muatan';
 import {
   GERBANG_COBA_LAGI,
   GERBANG_DB_GAGAL_ISI,
   GERBANG_DB_GAGAL_JUDUL,
+  MUAT_GERBANG,
 } from '../src/content/strings';
 
 type Tujuan =
@@ -72,7 +74,11 @@ export default function Gerbang() {
   }
 
   if (tujuan === null) {
-    return null;
+    return (
+      <View className="flex-1 items-center justify-center bg-paper px-6">
+        <Muatan label={MUAT_GERBANG} />
+      </View>
+    );
   }
   return <Redirect href={tujuan} />;
 }

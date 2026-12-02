@@ -426,6 +426,21 @@ describe('Ekspor/impor KB (T-507)', () => {
   });
 });
 
+describe('B11: masih memuat ⇒ Muatan', () => {
+  it('hub pakar: kb belum datang ⇒ Muatan', async () => {
+    mockMuatKb.mockImplementation(() => new Promise<never>(() => {}));
+    await render(<LayarPakar />);
+    expect(screen.getByTestId('muatan')).toBeTruthy();
+  });
+
+  it('editor hipotesis: detail belum datang ⇒ Muatan', async () => {
+    mockParamsPalsu = { id: 'normal' };
+    mockDetailHipotesis.mockImplementation(() => new Promise<never>(() => {}));
+    await render(<LayarHipotesis />);
+    expect(screen.getByTestId('muatan')).toBeTruthy();
+  });
+});
+
 describe('Editor status artikel (T-506)', () => {
   it('pakar ubah status ke siap ⇒ ubahStatusArtikel dipanggil', async () => {
     mockParamsPalsu = { id: 'art-bayes' };
@@ -448,4 +463,3 @@ describe('Editor status artikel (T-506)', () => {
     );
   });
 });
-

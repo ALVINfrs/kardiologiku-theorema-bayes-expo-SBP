@@ -7,6 +7,7 @@ import { RequireRole } from '../../../src/ui/components/RequireRole';
 import { SectionTitle } from '../../../src/ui/components/SectionTitle';
 import { Button } from '../../../src/ui/components/Button';
 import { Chip } from '../../../src/ui/components/Chip';
+import { Muatan } from '../../../src/ui/components/Muatan';
 import { useSesi } from '../../../src/store/sesi';
 import {
   detailHipotesis,
@@ -28,6 +29,7 @@ import {
   PAKAR_SARAN_LABEL,
   PAKAR_SIMPAN,
   PAKAR_STATUS_LABEL,
+  MUAT_PAKAR,
 } from '../../../src/content/strings';
 import { RUANG_TAB_BAWAH } from '../../../src/ui/theme';
 
@@ -90,7 +92,13 @@ function LayarDalam() {
     })();
   }, [id]);
 
-  if (!detail || !kb) return null;
+  if (!detail || !kb) {
+    return (
+      <View className="flex-1 items-center justify-center bg-paper px-6">
+        <Muatan label={MUAT_PAKAR} />
+      </View>
+    );
+  }
 
   const simpan = async () => {
     if (!pengguna) return;

@@ -8,6 +8,7 @@ import { RequireRole } from '../../../src/ui/components/RequireRole';
 import { SectionTitle } from '../../../src/ui/components/SectionTitle';
 import { Button } from '../../../src/ui/components/Button';
 import { Chip } from '../../../src/ui/components/Chip';
+import { Muatan } from '../../../src/ui/components/Muatan';
 import { useSesi } from '../../../src/store/sesi';
 import {
   detailVariabel,
@@ -23,6 +24,7 @@ import {
   PAKAR_BERHASIL,
   PAKAR_PERTANYAAN_LABEL,
   PAKAR_SIMPAN,
+  MUAT_PAKAR,
 } from '../../../src/content/strings';
 import { RUANG_TAB_BAWAH } from '../../../src/ui/theme';
 
@@ -87,7 +89,13 @@ function LayarDalam() {
     })();
   }, [id]);
 
-  if (!detail || !kb) return null;
+  if (!detail || !kb) {
+    return (
+      <View className="flex-1 items-center justify-center bg-paper px-6">
+        <Muatan label={MUAT_PAKAR} />
+      </View>
+    );
+  }
 
   const pilihHipotesis = (hipotesisId: string) => {
     setHipotesisDipilih(hipotesisId);

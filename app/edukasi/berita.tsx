@@ -9,6 +9,7 @@ import {
   EDUKASI_BERITA_JUDUL,
   EDUKASI_BERITA_KOSONG,
   EDUKASI_BERITA_TAMBAH,
+  MUAT_BERITA,
 } from '../../src/content/strings';
 import { can } from '../../src/lib/rbac';
 import {
@@ -21,6 +22,7 @@ import { useSesi } from '../../src/store/sesi';
 import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
 import { EmptyState } from '../../src/ui/components/EmptyState';
+import { Muatan } from '../../src/ui/components/Muatan';
 import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
 
 export default function LayarBerita() {
@@ -55,7 +57,7 @@ export default function LayarBerita() {
           <Button label={EDUKASI_BERITA_TAMBAH} onPress={() => push('/pakar/berita')} />
         </View>
       ) : null}
-      {daftar === null ? null : daftar.length === 0 ? (
+      {daftar === null ? <Muatan label={MUAT_BERITA} /> : daftar.length === 0 ? (
         <EmptyState judul={EDUKASI_BERITA_JUDUL} isi={EDUKASI_BERITA_KOSONG} />
       ) : (
         <View className="gap-3">

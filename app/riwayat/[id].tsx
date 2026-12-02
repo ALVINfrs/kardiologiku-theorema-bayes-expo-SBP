@@ -4,11 +4,16 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { RIWAYAT_HAPUS, RIWAYAT_VERSI_KB } from '../../src/content/strings';
+import {
+  MUAT_RIWAYAT,
+  RIWAYAT_HAPUS,
+  RIWAYAT_VERSI_KB,
+} from '../../src/content/strings';
 import type { RiwayatTersimpan } from '../../src/data/repositories/riwayat';
 import * as layananRiwayat from '../../src/services/riwayat';
 import { Button } from '../../src/ui/components/Button';
 import { LayarHasil } from '../../src/ui/components/LayarHasil';
+import { Muatan } from '../../src/ui/components/Muatan';
 
 export default function LayarDetailRiwayat() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -27,7 +32,13 @@ export default function LayarDetailRiwayat() {
     };
   }, [id]);
 
-  if (!baris) return null;
+  if (!baris) {
+    return (
+      <View className="flex-1 items-center justify-center bg-paper px-6">
+        <Muatan label={MUAT_RIWAYAT} />
+      </View>
+    );
+  }
 
   const hapus = async () => {
     const repo = await layananRiwayat.buatRiwayatRepository();

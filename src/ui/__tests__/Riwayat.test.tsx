@@ -212,3 +212,29 @@ describe('Riwayat (T-205)', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/riwayat'));
   });
 });
+
+describe('B11: masih memuat ⇒ Muatan', () => {
+  it('daftar riwayat belum datang ⇒ Muatan', async () => {
+    useSesi.setState({ pengguna: penggunaU1(), tamu: false });
+    jest.spyOn(layananRiwayat, 'buatRiwayatRepository').mockResolvedValue({
+      daftar: () => new Promise<never>(() => {}),
+      detail: async () => null,
+      simpan: async () => undefined,
+      hapus: async () => undefined,
+    } as never);
+    await render(<LayarDaftar />);
+    expect(screen.getByTestId('muatan')).toBeTruthy();
+  });
+
+  it('detail riwayat belum datang ⇒ Muatan', async () => {
+    useSesi.setState({ pengguna: penggunaU1(), tamu: false });
+    jest.spyOn(layananRiwayat, 'buatRiwayatRepository').mockResolvedValue({
+      daftar: async () => [],
+      detail: () => new Promise<never>(() => {}),
+      simpan: async () => undefined,
+      hapus: async () => undefined,
+    } as never);
+    await render(<LayarDetail />);
+    expect(screen.getByTestId('muatan')).toBeTruthy();
+  });
+});

@@ -7,6 +7,7 @@ import { RequireRole } from '../../../src/ui/components/RequireRole';
 import { SectionTitle } from '../../../src/ui/components/SectionTitle';
 import { Button } from '../../../src/ui/components/Button';
 import { Chip } from '../../../src/ui/components/Chip';
+import { Muatan } from '../../../src/ui/components/Muatan';
 import { useSesi } from '../../../src/store/sesi';
 import { ubahStatusArtikel, type StatusArtikel } from '../../../src/services/kb';
 import { buatArtikelRepository } from '../../../src/services/belajar';
@@ -16,6 +17,7 @@ import {
   PAKAR_BERHASIL,
   PAKAR_SIMPAN,
   PAKAR_STATUS_LABEL,
+  MUAT_PAKAR,
 } from '../../../src/content/strings';
 import { RUANG_TAB_BAWAH } from '../../../src/ui/theme';
 
@@ -52,7 +54,13 @@ function LayarDalam() {
     })();
   }, [id]);
 
-  if (!artikel) return null;
+  if (!artikel) {
+    return (
+      <View className="flex-1 items-center justify-center bg-paper px-6">
+        <Muatan label={MUAT_PAKAR} />
+      </View>
+    );
+  }
 
   const simpan = async () => {
     if (!pengguna) return;

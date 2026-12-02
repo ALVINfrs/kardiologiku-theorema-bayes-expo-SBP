@@ -14,6 +14,7 @@ import {
   EDUKASI_JURNAL_TIDAK_ADA,
 } from '../../src/content/strings';
 import { Button } from '../../src/ui/components/Button';
+import { Muatan } from '../../src/ui/components/Muatan';
 import { Card } from '../../src/ui/components/Card';
 import { Chip } from '../../src/ui/components/Chip';
 import { EmptyState } from '../../src/ui/components/EmptyState';
@@ -66,9 +67,7 @@ export default function LayarJurnal() {
         </Text>
       ) : null}
       {memuat || daftar === null ? (
-        <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
-          {EDUKASI_JURNAL_MEMUAT}
-        </Text>
+        <Muatan label={EDUKASI_JURNAL_MEMUAT} />
       ) : daftar.length === 0 ? (
         <EmptyState judul={EDUKASI_JURNAL_JUDUL} isi={EDUKASI_JURNAL_TIDAK_ADA} />
       ) : (

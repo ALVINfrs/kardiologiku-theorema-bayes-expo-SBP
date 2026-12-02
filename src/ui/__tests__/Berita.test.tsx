@@ -194,3 +194,11 @@ describe('Layar CRUD Berita Pakar (T-504)', () => {
     await waitFor(() => expect(mockHapusBerita).toHaveBeenCalledWith('pakar', 'b1'));
   });
 });
+
+describe('B11: masih memuat ⇒ Muatan', () => {
+  it('daftar berita belum datang ⇒ Muatan, bukan blank', async () => {
+    mockDaftarBerita.mockImplementation(() => new Promise<never>(() => {}));
+    await render(<LayarBerita />);
+    expect(screen.getByTestId('muatan')).toBeTruthy();
+  });
+});
