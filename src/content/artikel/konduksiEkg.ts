@@ -43,6 +43,13 @@ export const ARTIKEL_KONDUKSI_EKG: ArtikelSeed = {
       judul: 'Video: Jalur konduksi jantung',
       durasi: '0:30',
     },
+    {
+      tipe: 'video',
+      sumber: 'bundel',
+      assetId: 'ekg-dasar',
+      judul: 'Video: Baca strip EKG dasar',
+      durasi: '0:30',
+    },
     { tipe: 'interaktif', widget: 'konduksi' },
     { tipe: 'cek-paham', soalId: 'S-konduksi-01' },
     { tipe: 'cek-paham', soalId: 'S-konduksi-02' },

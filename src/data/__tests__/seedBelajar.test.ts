@@ -40,7 +40,7 @@ describe('seed belajar (T-511)', () => {
     tutup();
   });
 
-  it('artikel konduksi punya blok video bundel + assetId terdaftar', async () => {
+  it('artikel konduksi punya 2 blok video bundel + assetId terdaftar', async () => {
     const { executor, tutup } = buatDbMemori();
     await inisialisasiDb(executor);
     const baris = await executor.getFirstAsync<{ blok_json: string }>(
@@ -51,15 +51,13 @@ describe('seed belajar (T-511)', () => {
       sumber?: string;
       assetId?: string;
     }[];
-    const video = blok.find((b) => b.tipe === 'video');
-    expect(video?.sumber).toBe('bundel');
-    expect(video?.assetId).toBe('konduksi');
-    for (const b of blok) {
-      if (b.tipe === 'video' && b.sumber === 'bundel') {
-        expect(
-          (ID_ASET_VIDEO as readonly string[]).includes(b.assetId as string),
-        ).toBe(true);
-      }
+    const video = blok.filter((b) => b.tipe === 'video');
+    expect(video.map((b) => b.assetId)).toEqual(['konduksi', 'ekg-dasar']);
+    for (const b of video) {
+      expect(b.sumber).toBe('bundel');
+      expect(
+        (ID_ASET_VIDEO as readonly string[]).includes(b.assetId as string),
+      ).toBe(true);
     }
     tutup();
   });

@@ -48,3 +48,4 @@ Video dibuat Muse dengan Remotion dari kode (sumber: `~/workspace/kardiologiku-v
 | Video | Berkas | Durasi | Ukuran | Tanggal |
 | ----- | ------ | ------ | ------ | ------- |
 | Jalur konduksi jantung | `assets/edukasi/video/konduksi.mp4` | 0:30 | 1,6 MB | 2026-12-02 |
+| Baca strip EKG dasar | `assets/edukasi/video/ekg-dasar.mp4` | 0:30 | 1,8 MB | 2026-12-02 |

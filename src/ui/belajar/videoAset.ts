@@ -5,13 +5,15 @@
 // require() di dalam switch baru jalan saat asetVideo() dipanggil.
 import type { VideoSource } from 'expo-video';
 
-export const ID_ASET_VIDEO = ['konduksi'] as const;
+export const ID_ASET_VIDEO = ['konduksi', 'ekg-dasar'] as const;
 export type IdAsetVideo = (typeof ID_ASET_VIDEO)[number];
 
 export function asetVideo(assetId: string): VideoSource {
   switch (assetId) {
     case 'konduksi':
       return require('../../../assets/edukasi/video/konduksi.mp4') as number;
+    case 'ekg-dasar':
+      return require('../../../assets/edukasi/video/ekg-dasar.mp4') as number;
     default:
       return null;
   }
