@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Perbaiki 8 temuan malam 2 Des 2026 di Fase 5 (kuis kosong, slider crash, scroll terpotong, loading/fallback, GIF offline, visual daftar artikel, video baru, error boundary per-widget) tanpa mengubah arsitektur Fase 5.
+**Goal:** Perbaiki 9 temuan malam 2 Des 2026 di Fase 5 (kuis kosong, slider crash, scroll terpotong, loading/fallback, GIF offline, visual daftar artikel, video baru, error boundary per-widget, kartu Kuis hari ini) tanpa mengubah arsitektur Fase 5.
 
 **Architecture:** Semua perbaikan mengikuti pola yang sudah ada di codebase: fallback ke modul kode bila DB kosong (pola SOAL/ARTIKEL), perbaikan satu baris untuk crash aksesibilitas, `contentContainerStyle` untuk scroll, `ActivityIndicator` + teks untuk loading, blok artikel baru untuk GIF/video, dan `expo-video` untuk pemutar inline.
 
@@ -176,10 +176,26 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 - [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: buka artikel bervideo ⇒ video bisa diputar di dalam artikel; tautan YouTube terbuka di YouTube + jelas berlabel eksternal.
 - [ ] **Step 5: Commit** — `B7: video inline + YouTube kurasi`.
 
+### Task B9: Kartu "Kuis hari ini" di hub selalu "segera hadir" (laporan 17:54)
+
+**Files:**
+- Modify: `src/ui/belajar/HubBelajar.tsx`, `src/content/strings.ts` (bila perlu label baru)
+- Test: `src/ui/__tests__/Edukasi.test.tsx`
+
+**Interfaces:**
+- Consumes: mode `harian` (T-513, `app/kuis/[mode].tsx`, JUMLAH_SESI.harian = 5)
+- Produces: kartu "Kuis hari ini" di hub membuka mode harian (bukan EmptyState statis)
+
+- [ ] **Step 1: Write the failing test** — Edukasi: segmen Belajar menampilkan tombol/kartu "Kuis hari ini" yang mengarah ke `/kuis/harian` (bukan teks `EDUKASI_KUIS_HARI_INI_KOSONG`).
+- [ ] **Step 2: Run test to verify it fails** — FAIL (hub masih EmptyState statis).
+- [ ] **Step 3: Implement** — ganti EmptyState "Kuis hari ini" di `HubBelajar.tsx:122` dengan kartu + Button → `router.push('/kuis/harian')`. (Status "sudah dijawab hari ini" belum ada — di luar batch; kartu selalu membuka mode harian.)
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: hub → "Kuis hari ini" → sesi harian terbuka.
+- [ ] **Step 5: Commit** — `B9: sambung Kuis hari ini ke mode harian`.
+
 ## Urutan eksekusi (perintah Alvin 17:51)
 
 1. B2 (crash slider) + B3 (scroll) dulu — tanpa itu dia tidak bisa melihat apa pun.
-2. B8 (error boundary) + B4 (loading + persen) + B1 (fallback) + B6 (thumbnail).
+2. B8 (error boundary) + B4 (loading + persen) + B1 (fallback) + B6 (thumbnail) + B9 (Kuis hari ini).
 3. B5 (GIF) + B7 (video) — MENUNGGU jawaban Alvin (topik video, daftar YouTube, GIF).
 4. Laporkan per item + minta tes HP sesudah tiap perbaikan. Gerbang Fase 5 sesudah batch.
 
