@@ -463,3 +463,39 @@ export const SETUP_ADMIN_EMAIL = 'Email';
 export const SETUP_ADMIN_SANDI = 'Kata sandi';
 export const SETUP_ADMIN_KONFIRMASI = 'Ulangi kata sandi';
 export const SETUP_ADMIN_BUAT = 'Buat Admin';
+
+// Edukasi (T-502).
+export const EDUKASI_JUDUL = 'Edukasi';
+export const EDUKASI_SAPA_TAMU = 'Halo! Yuk belajar tentang jantung.';
+export const EDUKASI_XP = 'XP';
+export const EDUKASI_RANGKAIAN = 'Rangkaian';
+export const EDUKASI_HARI = 'hari';
+export const EDUKASI_XP_KOSONG =
+  'Belum ada XP. Baca artikel atau main kuis untuk mulai mengumpulkan XP.';
+export const EDUKASI_MASUK_SIMPAN = 'Masuk untuk menyimpan XP dan rangkaian belajarmu.';
+export const EDUKASI_REKOMENDASI_JUDUL = 'Rekomendasi untukmu';
+export const EDUKASI_REKOMENDASI_KOSONG =
+  'Rekomendasi muncul setelah kamu melakukan deteksi dan belajar.';
+export const EDUKASI_LANJUTKAN_JUDUL = 'Lanjutkan membaca';
+export const EDUKASI_LANJUTKAN_KOSONG = 'Belum ada artikel yang sedang kamu baca.';
+export const EDUKASI_KUIS_HARI_INI = 'Kuis hari ini';
+export const EDUKASI_KUIS_HARI_INI_KOSONG = 'Kuis hari ini segera hadir.';
+export const EDUKASI_PETA_JUDUL = 'Peta Belajar';
+export const EDUKASI_PETA_SEGERA = 'Peta Belajar segera hadir — 14 topik menunggumu.';
+export const EDUKASI_SEGMENT_BELAJAR = 'Belajar';
+export const EDUKASI_SEGMENT_ARTIKEL = 'Artikel';
+export const EDUKASI_SEGMENT_KUIS = 'Kuis';
+export const EDUKASI_SEGMENT_REFERENSI = 'Referensi';
+export const EDUKASI_CARI = 'Cari artikel…';
+export const EDUKASI_SEMUA = 'Semua';
+export const EDUKASI_ARTIKEL_KOSONG = 'Belum ada artikel.';
+export const EDUKASI_KUIS_KOSONG = 'Kuis segera hadir. Sementara itu, baca artikel dulu yuk.';
+export const EDUKASI_JURNAL_JUDUL = 'Jurnal';
+export const EDUKASI_JURNAL_KOSONG = 'Jurnal dari PubMed segera hadir.';
+export const EDUKASI_BERITA_JUDUL = 'Berita';
+export const EDUKASI_BERITA_KOSONG = 'Belum ada berita.';
+export const EDUKASI_MITOS_JUDUL = 'Mitos & Fakta';
+export const EDUKASI_MITOS_KETUK = 'Ketuk kartu untuk melihat penjelasannya.';
+export const EDUKASI_MITOS_LABEL = 'Mitos';
+export const EDUKASI_FAKTA_LABEL = 'Fakta';
+export const EDUKASI_GLOSARIUM_JUDUL = 'Glosarium';

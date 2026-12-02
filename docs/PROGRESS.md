@@ -104,7 +104,7 @@ Follow-up awal fase (sebelum T-301): teks loading jujur saat hash di Setup Admin
 ## FASE 5: Edukasi, kuis, gamifikasi, mode pakar
 
 - [x] **T-501** Konten seed — SELESAI 2026-12-02 ~14:10 WIB. Glosarium 22 istilah (ke-22 istilah PRD §14), mitos & fakta 12 item (tiap item `sumberId` terverifikasi), 5 sumber tambahan (ESC AF 2020, AHA/ACC/HRS AF 2019, Mayo Clinic, Cleveland Clinic, NHLBI — URL pasien terverifikasi lewat pencarian; guideline tanpa URL, jangan ditebak). Seed konten baru `seedKontenIfNeeded` (versi `konten_seed_versi` = 1; sumber → glosarium → mitos_fakta; idempotent) dipanggil dari `inisialisasiDb`. File: `src/content/glosarium.ts`, `src/content/mitos.ts`, `src/content/sumberTambahan.ts`, `src/data/seed.ts`, `src/data/init.ts` + 4 file tes. TOTAL 729 hijau (vitest 387 + jest 342); typecheck 0, lint 0/0, cek:kelas OK, expo export OK.
-- [ ] **T-502** UI Edukasi (hub dan Referensi)
+- [x] **T-502** UI Edukasi (hub dan Referensi) — SELESAI 2026-12-02 ~14:30 WIB. 4 segmen (Belajar/Artikel/Kuis/Referensi); hub: sapaan + kartu XP/rangkaian (tamu ⇒ ajakan masuk, tanpa baca DB), rekomendasi/lanjutkan/kuis-hari-ini EmptyState, Peta Belajar placeholder; Artikel: cari + filter topik (filter lokal atas ArtikelRepository); Referensi: Jurnal/Berita EmptyState, mitos swipe 12 kartu (ketuk ⇒ penjelasan), glosarium 22 istilah (akordeon). TopikRepository baru (daftar 14 topik urut F.1) + layanan src/services/belajar.ts (factory artikel/topik/gamifikasi, pola riwayat). Level kartu XP ditunda ke T-514 (pemilik logika level). TOTAL 746 hijau (vitest 398 + jest 348); typecheck 0, lint 0/0, cek:kelas OK, expo export OK.
 - [ ] **T-503** Klien PubMed
 - [ ] **T-504** Berita
 - [ ] **T-505** Kasus pasien virtual (mesin)

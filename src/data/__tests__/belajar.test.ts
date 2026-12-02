@@ -11,6 +11,7 @@ import {
   MasteryRepository,
   ProgresBacaRepository,
   SoalRepository,
+  TopikRepository,
 } from '../repositories/belajar';
 import type { SqlExecutor } from '../db';
 
@@ -169,6 +170,19 @@ describe('repository belajar (T-508)', () => {
         plSesudah: 0.5,
       }),
     ).rejects.toThrow();
+    tutup();
+  });
+});
+
+describe('TopikRepository (T-502)', () => {
+  it('daftar: 14 topik urut F.1', async () => {
+    const { executor, tutup } = await dbSiap();
+    const repo = new TopikRepository(executor);
+    const daftar = await repo.daftar();
+    expect(daftar).toHaveLength(14);
+    expect(daftar[0].id).toBe('konduksi_ekg');
+    expect(daftar[1].id).toBe('sinus');
+    expect(daftar[2].id).toBe('fibrilasi_atrium');
     tutup();
   });
 });

@@ -407,3 +407,22 @@ export class GamifikasiRepository {
     };
   }
 }
+
+export interface Topik {
+  id: string;
+  urutan: number;
+  nama: string;
+}
+
+export class TopikRepository {
+  constructor(private readonly ex: SqlExecutor) {}
+
+  async daftar(): Promise<Topik[]> {
+    const baris = await this.ex.getAllAsync<{
+      id: string;
+      urutan: number;
+      nama: string;
+    }>('SELECT id, urutan, nama FROM topik ORDER BY urutan');
+    return baris.map((b) => ({ id: b.id, urutan: b.urutan, nama: b.nama }));
+  }
+}

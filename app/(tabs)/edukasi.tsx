@@ -1,5 +1,141 @@
-import { LayarPlaceholder } from '../../src/ui/components/LayarPlaceholder';
+// Layar Edukasi (T-502): 4 segmen — Belajar, Artikel, Kuis, Referensi
+// (PRD §14.1, DESIGN §18). Artikel dibaca dari ArtikelRepository dan
+// difilter lokal (cari + topik); Kuis (T-513) belum ada ⇒ EmptyState.
+import { useEffect, useState } from 'react';
+import { ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  EDUKASI_ARTIKEL_KOSONG,
+  EDUKASI_CARI,
+  EDUKASI_JUDUL,
+  EDUKASI_KUIS_KOSONG,
+  EDUKASI_SEGMENT_ARTIKEL,
+  EDUKASI_SEGMENT_BELAJAR,
+  EDUKASI_SEGMENT_KUIS,
+  EDUKASI_SEGMENT_REFERENSI,
+  EDUKASI_SEMUA,
+} from '../../src/content/strings';
+import type { Artikel, Topik } from '../../src/data/repositories/belajar';
+import * as layananBelajar from '../../src/services/belajar';
+import { useSesi } from '../../src/store/sesi';
+import { HubBelajar } from '../../src/ui/belajar/HubBelajar';
+import { SegmenReferensi } from '../../src/ui/belajar/SegmenReferensi';
+import { Card } from '../../src/ui/components/Card';
+import { Chip } from '../../src/ui/components/Chip';
+import { EmptyState } from '../../src/ui/components/EmptyState';
+
+type Segmen = 'belajar' | 'artikel' | 'kuis' | 'referensi';
+
+const SEGMEN: { id: Segmen; label: string }[] = [
+  { id: 'belajar', label: EDUKASI_SEGMENT_BELAJAR },
+  { id: 'artikel', label: EDUKASI_SEGMENT_ARTIKEL },
+  { id: 'kuis', label: EDUKASI_SEGMENT_KUIS },
+  { id: 'referensi', label: EDUKASI_SEGMENT_REFERENSI },
+];
 
 export default function Layar() {
-  return <LayarPlaceholder judul="Edukasi" />;
+  const pengguna = useSesi((s) => s.pengguna);
+  const [segmen, setSegmen] = useState<Segmen>('belajar');
+  const [artikel, setArtikel] = useState<Artikel[] | null>(null);
+  const [topik, setTopik] = useState<Topik[]>([]);
+  const [kueri, setKueri] = useState('');
+  const [topikTerpilih, setTopikTerpilih] = useState<string | null>(null);
+
+  useEffect(() => {
+    let terpasang = true;
+    (async () => {
+      const repoArtikel = await layananBelajar.buatArtikelRepository();
+      const repoTopik = await layananBelajar.buatTopikRepository();
+      const [daftarArtikel, daftarTopik] = await Promise.all([
+        repoArtikel.daftar(),
+        repoTopik.daftar(),
+      ]);
+      if (terpasang) {
+        setArtikel(daftarArtikel);
+        setTopik(daftarTopik);
+      }
+    })();
+    return () => {
+      terpasang = false;
+    };
+  }, []);
+
+  const tersaring = (artikel ?? []).filter(
+    (a) =>
+      (!topikTerpilih || a.topikId === topikTerpilih) &&
+      (kueri.trim() === '' || a.judul.toLowerCase().includes(kueri.trim().toLowerCase())),
+  );
+
+  return (
+    <ScrollView className="flex-1 bg-paper px-6 pb-8 pt-14">
+      <Text className="font-display text-[28px] leading-[34px] text-ink">{EDUKASI_JUDUL}</Text>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-4">
+        <View className="flex-row gap-2">
+          {SEGMEN.map((s) => (
+            <Chip
+              key={s.id}
+              label={s.label}
+              aktif={segmen === s.id}
+              accessibilityLabel={`segmen-${s.id}`}
+              onPress={() => setSegmen(s.id)}
+            />
+          ))}
+        </View>
+      </ScrollView>
+
+      <View className="mt-4">
+        {segmen === 'belajar' ? (
+          <HubBelajar pengguna={pengguna} />
+        ) : segmen === 'artikel' ? (
+          <View className="gap-3">
+            <TextInput
+              placeholder={EDUKASI_CARI}
+              value={kueri}
+              onChangeText={setKueri}
+              className="h-12 rounded-card border-[1.5px] border-line bg-surface px-4 font-sans text-[15px] text-ink"
+            />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View className="flex-row gap-2">
+                <Chip
+                  label={EDUKASI_SEMUA}
+                  aktif={topikTerpilih === null}
+                  onPress={() => setTopikTerpilih(null)}
+                />
+                {topik.map((t) => (
+                  <Chip
+                    key={t.id}
+                    label={t.nama}
+                    aktif={topikTerpilih === t.id}
+                    onPress={() => setTopikTerpilih(topikTerpilih === t.id ? null : t.id)}
+                  />
+                ))}
+              </View>
+            </ScrollView>
+            {artikel === null ? null : tersaring.length === 0 ? (
+              <EmptyState judul={EDUKASI_SEGMENT_ARTIKEL} isi={EDUKASI_ARTIKEL_KOSONG} />
+            ) : (
+              <View className="gap-3">
+                {tersaring.map((a) => (
+                  <Card key={a.id}>
+                    <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
+                      {a.judul}
+                    </Text>
+                    {a.ringkasan ? (
+                      <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
+                        {a.ringkasan}
+                      </Text>
+                    ) : null}
+                  </Card>
+                ))}
+              </View>
+            )}
+          </View>
+        ) : segmen === 'kuis' ? (
+          <EmptyState judul={EDUKASI_SEGMENT_KUIS} isi={EDUKASI_KUIS_KOSONG} />
+        ) : (
+          <SegmenReferensi />
+        )}
+      </View>
+    </ScrollView>
+  );
 }

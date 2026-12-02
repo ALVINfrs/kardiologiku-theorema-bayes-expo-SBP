@@ -1,0 +1,201 @@
+// T-502: hub Edukasi — 4 segmen, cari + filter artikel, segmen yang
+// tasknya belum selesai tampil EmptyState, Peta Belajar placeholder,
+// mitos swipe + glosarium dari T-501. Jest + RNTL; render async;
+// expo-router di-mock pola T-107/T-201; layanan belajar di-spyOn
+// (pola T-109: namespace import).
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import LayarEdukasi from '../../../app/(tabs)/edukasi';
+import * as layananBelajar from '../../services/belajar';
+import { useSesi } from '../../store/sesi';
+import { GLOSARIUM } from '../../content/glosarium';
+import { MITOS_FAKTA } from '../../content/mitos';
+import {
+  EDUKASI_ARTIKEL_KOSONG,
+  EDUKASI_CARI,
+  EDUKASI_GLOSARIUM_JUDUL,
+  EDUKASI_KUIS_KOSONG,
+  EDUKASI_LANJUTKAN_KOSONG,
+  EDUKASI_MASUK_SIMPAN,
+  EDUKASI_MITOS_JUDUL,
+  EDUKASI_PETA_SEGERA,
+  EDUKASI_REKOMENDASI_KOSONG,
+} from '../../content/strings';
+
+const mockDorong = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: jest.fn(), push: mockDorong, back: jest.fn() }),
+  useLocalSearchParams: () => ({}),
+  Redirect: () => null,
+}));
+
+jest.mock('expo-secure-store', () => ({
+  __esModule: true,
+  getItemAsync: jest.fn(async () => null),
+  setItemAsync: jest.fn(async () => undefined),
+  deleteItemAsync: jest.fn(async () => undefined),
+}));
+
+function penggunaU1() {
+  return {
+    id: 'u1',
+    nama: 'Alvin',
+    email: 'a@contoh.id',
+    passwordHash: 'hash',
+    salt: 'salt',
+    kdf: 'pbkdf2-sha256:100000:32',
+    role: 'user' as const,
+    createdAt: new Date().toISOString(),
+    lastLoginAt: null,
+    disabled: false,
+  };
+}
+
+const TOPIK_PALSU = [
+  { id: 'fibrilasi_atrium', urutan: 3, nama: 'Fibrilasi atrium' },
+  { id: 'konduksi_ekg', urutan: 1, nama: 'Sistem konduksi dan membaca EKG' },
+];
+
+const ARTIKEL_PALSU = [
+  {
+    id: 'a1',
+    kategori: 'aritmia',
+    judul: 'Mengenal fibrilasi atrium',
+    ringkasan: 'Ringkasan FA',
+    isiMd: '# FA',
+    hipotesisId: 'fibrilasi_atrium',
+    sumberId: 'esc_af_2020',
+    divalidasi: 0,
+    bawaan: 1,
+    topikId: 'fibrilasi_atrium',
+    blokJson: '[]',
+    menitBaca: 3,
+    status: 'siap' as const,
+  },
+  {
+    id: 'a2',
+    kategori: 'umum',
+    judul: 'Cara membaca EKG',
+    ringkasan: 'Ringkasan EKG',
+    isiMd: '# EKG',
+    hipotesisId: null,
+    sumberId: null,
+    divalidasi: 0,
+    bawaan: 1,
+    topikId: 'konduksi_ekg',
+    blokJson: '[]',
+    menitBaca: 4,
+    status: 'siap' as const,
+  },
+];
+
+const GAMIFIKASI_PALSU = {
+  userId: 'u1',
+  xp: 120,
+  streak: 5,
+  streakTerpanjang: 5,
+  hariAktifTerakhir: '2026-12-02',
+  pembekuanMinggu: null,
+};
+
+function pasangRepoPalsu() {
+  jest
+    .spyOn(layananBelajar, 'buatArtikelRepository')
+    .mockResolvedValue({ daftar: async () => ARTIKEL_PALSU } as never);
+  jest
+    .spyOn(layananBelajar, 'buatTopikRepository')
+    .mockResolvedValue({ daftar: async () => TOPIK_PALSU } as never);
+  const spyGamifikasi = jest
+    .spyOn(layananBelajar, 'buatGamifikasiRepository')
+    .mockResolvedValue({ muat: async () => GAMIFIKASI_PALSU } as never);
+  return { spyGamifikasi };
+}
+
+beforeEach(() => {
+  jest.restoreAllMocks();
+  mockDorong.mockClear();
+  useSesi.setState({ pengguna: penggunaU1(), tamu: false });
+});
+
+describe('Edukasi (T-502)', () => {
+  it('keempat segmen tampil; Belajar default: sapaan + kartu XP', async () => {
+    pasangRepoPalsu();
+    await render(<LayarEdukasi />);
+    expect(screen.getByLabelText('segmen-belajar')).toBeTruthy();
+    expect(screen.getByLabelText('segmen-artikel')).toBeTruthy();
+    expect(screen.getByLabelText('segmen-kuis')).toBeTruthy();
+    expect(screen.getByLabelText('segmen-referensi')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Halo, Alvin')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('120 XP')).toBeTruthy());
+    expect(screen.getByText('Rangkaian 5 hari')).toBeTruthy();
+    expect(screen.getByText(EDUKASI_REKOMENDASI_KOSONG)).toBeTruthy();
+    expect(screen.getByText(EDUKASI_LANJUTKAN_KOSONG)).toBeTruthy();
+    expect(screen.getByText(EDUKASI_PETA_SEGERA)).toBeTruthy();
+  });
+
+  it('tamu: hub tetap tampil + ajakan masuk, tanpa baca DB gamifikasi', async () => {
+    useSesi.setState({ pengguna: null, tamu: true });
+    const { spyGamifikasi } = pasangRepoPalsu();
+    await render(<LayarEdukasi />);
+    expect(screen.getByText(EDUKASI_MASUK_SIMPAN)).toBeTruthy();
+    expect(spyGamifikasi).not.toHaveBeenCalled();
+  });
+
+  it('Artikel: cari + filter topik memfilter daftar', async () => {
+    pasangRepoPalsu();
+    await render(<LayarEdukasi />);
+    fireEvent.press(screen.getByLabelText('segmen-artikel'));
+    await waitFor(() => expect(screen.getByText('Mengenal fibrilasi atrium')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Sistem konduksi dan membaca EKG')).toBeTruthy());
+    expect(screen.getByText('Cara membaca EKG')).toBeTruthy();
+    fireEvent.changeText(screen.getByPlaceholderText(EDUKASI_CARI), 'fibrilasi');
+    await waitFor(() => expect(screen.getByText('Mengenal fibrilasi atrium')).toBeTruthy());
+    expect(screen.queryByText('Cara membaca EKG')).toBeNull();
+    fireEvent.changeText(screen.getByPlaceholderText(EDUKASI_CARI), '');
+    await waitFor(() => expect(screen.getByText('Cara membaca EKG')).toBeTruthy());
+    fireEvent.press(screen.getByText('Sistem konduksi dan membaca EKG'));
+    await waitFor(() => expect(screen.getByText('Cara membaca EKG')).toBeTruthy());
+    expect(screen.queryByText('Mengenal fibrilasi atrium')).toBeNull();
+  });
+
+  it('Artikel kosong: EmptyState, bukan crash', async () => {
+    jest
+      .spyOn(layananBelajar, 'buatArtikelRepository')
+      .mockResolvedValue({ daftar: async () => [] } as never);
+    jest
+      .spyOn(layananBelajar, 'buatTopikRepository')
+      .mockResolvedValue({ daftar: async () => TOPIK_PALSU } as never);
+    jest
+      .spyOn(layananBelajar, 'buatGamifikasiRepository')
+      .mockResolvedValue({ muat: async () => GAMIFIKASI_PALSU } as never);
+    await render(<LayarEdukasi />);
+    fireEvent.press(screen.getByLabelText('segmen-artikel'));
+    await waitFor(() => expect(screen.getByText(EDUKASI_ARTIKEL_KOSONG)).toBeTruthy());
+  });
+
+  it('Kuis: segmen belum selesai tampil EmptyState, bukan crash', async () => {
+    pasangRepoPalsu();
+    await render(<LayarEdukasi />);
+    fireEvent.press(screen.getByLabelText('segmen-kuis'));
+    await waitFor(() => expect(screen.getByText(EDUKASI_KUIS_KOSONG)).toBeTruthy());
+  });
+
+  it('Referensi: Jurnal/Berita EmptyState; mitos swipe + glosarium tampil', async () => {
+    pasangRepoPalsu();
+    await render(<LayarEdukasi />);
+    fireEvent.press(screen.getByLabelText('segmen-referensi'));
+    await waitFor(() => expect(screen.getByText(EDUKASI_MITOS_JUDUL)).toBeTruthy());
+    expect(screen.getByText(EDUKASI_GLOSARIUM_JUDUL)).toBeTruthy();
+    // Mitos: ketuk kartu ⇒ penjelasan muncul.
+    const mitosPertama = MITOS_FAKTA[0];
+    expect(screen.getByText(mitosPertama.pernyataan)).toBeTruthy();
+    expect(screen.queryByText(mitosPertama.penjelasan)).toBeNull();
+    fireEvent.press(screen.getByTestId(`mitos-${mitosPertama.id}`));
+    await waitFor(() => expect(screen.getByText(mitosPertama.penjelasan)).toBeTruthy());
+    // Glosarium: ketuk istilah ⇒ definisi muncul.
+    const istilahPertama = GLOSARIUM[0];
+    expect(screen.queryByText(istilahPertama.definisi)).toBeNull();
+    fireEvent.press(screen.getByTestId(`glosarium-${istilahPertama.id}`));
+    await waitFor(() => expect(screen.getByText(istilahPertama.definisi)).toBeTruthy());
+  });
+});
