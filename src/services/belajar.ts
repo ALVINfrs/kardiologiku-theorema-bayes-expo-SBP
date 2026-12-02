@@ -283,6 +283,73 @@ export async function simpanSkorSesi(args: {
 }
 
 /**
+ * Tandai artikel selesai + baca-balik (E2E-2): tulis baris progres
+ * (selesai=1) lalu baca kembali untuk memastikan benar tersimpan.
+ * Dipisah dari hadiah supaya pemanggil bisa menyimpan DULU lewat jalur
+ * minimal — di HP Alvin, muat topik saja timeout sehingga
+ * `selesaikanArtikel` tidak pernah jalan dan progres tidak tersimpan.
+ */
+export async function tandaiArtikelSelesai(args: {
+  pengguna: Pengguna;
+  artikelId: string;
+  repoProgres?: ProgresBacaRepository;
+}): Promise<{ sudahSelesaiSebelumnya: boolean; tersimpan: boolean }> {
+  const repoP = args.repoProgres ?? (await buatProgresBacaRepository());
+  const lama = await repoP.muat(args.pengguna.id, args.artikelId);
+  const sudah = lama?.selesai === 1;
+  await repoP.simpan(args.pengguna.id, args.artikelId, 100, 1);
+  const baca = await repoP.muat(args.pengguna.id, args.artikelId);
+  return { sudahSelesaiSebelumnya: sudah, tersimpan: baca?.selesai === 1 };
+}
+
+/**
+ * Hadiah sesudah artikel ditandai selesai (E2E-2): +20 XP bila syarat
+ * terpenuhi, hari aktif + bonus streak, cek lencana. Boleh gagal tanpa
+ * membatalkan simpan — pemanggil menangkapnya sebagai best-effort.
+ */
+export async function beriHadiahArtikelSelesai(args: {
+  pengguna: Pengguna;
+  progres: number;
+  waktuBacaMs: number;
+  menitBaca: number | null;
+  topikIds: string[];
+  repoGamifikasi?: GamifikasiRepository;
+  repoMastery?: MasteryRepository;
+  repoProgres: ProgresBacaRepository;
+  repoJawaban?: KuisJawabanRepository;
+  repoSkor?: KuisSkorRepository;
+  repoLencana?: LencanaRepository;
+}): Promise<{ xp: number; lencanaBaru: string[] }> {
+  const { pengguna, progres, waktuBacaMs, menitBaca, topikIds } = args;
+  const syaratXp = progres >= 90 && waktuBacaMs >= 0.5 * (menitBaca ?? 0) * 60000;
+  let xp = 0;
+  if (syaratXp) {
+    const hasil = await beriXp({
+      pengguna,
+      kejadian: { jenis: 'artikel_selesai' },
+      repoGamifikasi: args.repoGamifikasi,
+    });
+    xp += hasil.ditambah;
+  }
+  const aktif = await tandaiHariAktif({
+    pengguna,
+    repoGamifikasi: args.repoGamifikasi,
+  });
+  xp += aktif.bonus;
+  const lencanaBaru = await periksaLencana({
+    pengguna,
+    topikIds,
+    repoMastery: args.repoMastery,
+    repoGamifikasi: args.repoGamifikasi,
+    repoProgres: args.repoProgres,
+    repoJawaban: args.repoJawaban,
+    repoSkor: args.repoSkor,
+    repoLencana: args.repoLencana,
+  });
+  return { xp, lencanaBaru };
+}
+
+/**
  * Selesaikan artikel (T-514): tandai selesai (sekali), lalu bila ini
  * pertama kali selesai + syarat XP terpenuhi (gulir ≥ 90% dan waktu
  * baca ≥ 50% perkiraan) ⇒ +20 XP; hari aktif + bonus streak; cek
@@ -305,36 +372,22 @@ export async function selesaikanArtikel(args: {
 }): Promise<{ xp: number; lencanaBaru: string[]; sudahSelesaiSebelumnya: boolean }> {
   const { pengguna, artikelId, progres, waktuBacaMs, menitBaca, topikIds } = args;
   const repoP = args.repoProgres ?? (await buatProgresBacaRepository());
-  const lama = await repoP.muat(pengguna.id, artikelId);
-  const sudah = lama?.selesai === 1;
-  await repoP.simpan(pengguna.id, artikelId, 100, 1);
-  if (sudah) return { xp: 0, lencanaBaru: [], sudahSelesaiSebelumnya: true };
-  const syaratXp = progres >= 90 && waktuBacaMs >= 0.5 * (menitBaca ?? 0) * 60000;
-  let xp = 0;
-  if (syaratXp) {
-    const hasil = await beriXp({
-      pengguna,
-      kejadian: { jenis: 'artikel_selesai' },
-      repoGamifikasi: args.repoGamifikasi,
-    });
-    xp += hasil.ditambah;
-  }
-  const aktif = await tandaiHariAktif({
+  const tandai = await tandaiArtikelSelesai({ pengguna, artikelId, repoProgres: repoP });
+  if (tandai.sudahSelesaiSebelumnya) return { xp: 0, lencanaBaru: [], sudahSelesaiSebelumnya: true };
+  const hadiah = await beriHadiahArtikelSelesai({
     pengguna,
-    repoGamifikasi: args.repoGamifikasi,
-  });
-  xp += aktif.bonus;
-  const lencanaBaru = await periksaLencana({
-    pengguna,
+    progres,
+    waktuBacaMs,
+    menitBaca,
     topikIds,
-    repoMastery: args.repoMastery,
     repoGamifikasi: args.repoGamifikasi,
+    repoMastery: args.repoMastery,
     repoProgres: repoP,
     repoJawaban: args.repoJawaban,
     repoSkor: args.repoSkor,
     repoLencana: args.repoLencana,
   });
-  return { xp, lencanaBaru, sudahSelesaiSebelumnya: false };
+  return { xp: hadiah.xp, lencanaBaru: hadiah.lencanaBaru, sudahSelesaiSebelumnya: false };
 }
 
 /**

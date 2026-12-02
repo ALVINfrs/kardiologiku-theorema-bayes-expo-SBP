@@ -390,17 +390,107 @@ describe('pemutar video bundel tanpa modul native (B22)', () => {
 });
 
 describe('B20: simpan "Tandai selesai" gagal ⇒ tanpa crash + warn', () => {
-  it('selesaikanArtikel menolak ⇒ artikel tetap tampil + warn [pembaca]', async () => {
+  it('tandaiArtikelSelesai menolak ⇒ artikel tetap tampil + warn [pembaca]', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     pasangRepoProgres();
     jest
-      .spyOn(layananBelajar, 'selesaikanArtikel')
+      .spyOn(layananBelajar, 'tandaiArtikelSelesai')
       .mockRejectedValue(new Error('db rusak'));
     await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
     fireEvent.press(screen.getByText(EDUKASI_TANDA_SELESAI));
     await waitFor(() =>
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining('[pembaca]'),
+        expect.anything(),
+      ),
+    );
+    expect(screen.getByText('Mengenal fibrilasi atrium')).toBeTruthy();
+    warn.mockRestore();
+  });
+});
+
+describe('E2E-2: "Tandai selesai" tersimpan walau topik/XP gagal', () => {
+  it('topik menolak ⇒ progres TETAP tersimpan (selesai=1)', async () => {
+    const simpan: { nilai: { persen: number; selesai: number } | null } = { nilai: null };
+    jest.spyOn(layananBelajar, 'buatProgresBacaRepository').mockResolvedValue({
+      simpan: jest.fn(async (_u: string, _a: string, p: number, s: number) => {
+        simpan.nilai = { persen: p, selesai: s };
+      }),
+      muat: async () => simpan.nilai,
+      hitungSelesai: async () => (simpan.nilai?.selesai === 1 ? 1 : 0),
+    } as never);
+    jest.spyOn(layananBelajar, 'buatTopikRepository').mockRejectedValue(new Error('db-lambat topik'));
+    jest.spyOn(layananBelajar, 'buatGamifikasiRepository').mockResolvedValue({
+      muat: async () => null,
+      simpan: mockSimpanGamifikasi,
+    } as never);
+    jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
+      daftar: async () => [],
+      muat: async () => null,
+      simpan: jest.fn(),
+    } as never);
+    jest.spyOn(layananBelajar, 'buatKuisJawabanRepository').mockResolvedValue({
+      catat: jest.fn(),
+      daftar: async () => [],
+      hitungBenarPerTipe: async () => 0,
+      pernahBenar: async () => false,
+      hitungHariIni: async () => 0,
+    } as never);
+    jest.spyOn(layananBelajar, 'buatKuisSkorRepository').mockResolvedValue({
+      simpan: jest.fn(),
+      daftar: async () => [],
+    } as never);
+    jest.spyOn(layananBelajar, 'buatLencanaRepository').mockResolvedValue({
+      daftar: async () => [],
+      simpan: jest.fn(),
+      sudahPunya: async () => false,
+    } as never);
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
+    fireEvent.press(screen.getByText(EDUKASI_TANDA_SELESAI));
+    await waitFor(() => expect(simpan.nilai?.selesai).toBe(1));
+    expect(simpan.nilai?.persen).toBe(100);
+    await waitFor(() =>
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('hadiah tandai-selesai gagal'),
+        expect.anything(),
+      ),
+    );
+    warn.mockRestore();
+  });
+
+  it('dibuka ulang: baris tersimpan ⇒ progres 100% tampil', async () => {
+    jest.spyOn(layananBelajar, 'buatProgresBacaRepository').mockResolvedValue({
+      simpan: jest.fn(),
+      muat: async () => ({ persen: 100, selesai: 1 }),
+      hitungSelesai: async () => 1,
+    } as never);
+    await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
+    await waitFor(() => expect(screen.getByText('100%')).toBeTruthy());
+  });
+
+  it('simpan progres saat gulir menolak ⇒ warn [pembaca], tanpa unhandled rejection', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    jest.spyOn(layananBelajar, 'buatProgresBacaRepository').mockResolvedValue({
+      simpan: jest.fn(async () => {
+        throw new Error('db rusak');
+      }),
+      muat: async () => null,
+      hitungSelesai: async () => 0,
+    } as never);
+    await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
+    fireEvent.scroll(screen.getByTestId('pembaca-gulir'), {
+      nativeEvent: {
+        contentOffset: { y: 400 },
+        contentSize: { height: 1200 },
+        layoutMeasurement: { height: 400 },
+      },
+    });
+    await waitFor(() => expect(screen.getByText('50%')).toBeTruthy());
+    fireEvent(screen.getByTestId('pembaca-gulir'), 'scrollEndDrag');
+    await waitFor(() =>
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('[pembaca] simpan progres gagal'),
         expect.anything(),
       ),
     );

@@ -331,7 +331,11 @@ export function PembacaArtikel({
 
   const simpanProgres = (persen: number, sudahSelesai: boolean) => {
     if (!pengguna || !repoRef.current) return;
-    void repoRef.current.simpan(pengguna.id, artikel.id, persen, sudahSelesai ? 1 : 0);
+    // E2E-2: dulu fire-and-forget tanpa tangkapan — DB gagal jadi
+    // unhandled rejection. Sekarang warn + lanjut (gulir tetap jalan).
+    void repoRef.current
+      .simpan(pengguna.id, artikel.id, persen, sudahSelesai ? 1 : 0)
+      .catch((e: unknown) => console.warn('[pembaca] simpan progres gagal', e));
   };
 
   const tandaiSelesai = () => {
@@ -341,10 +345,34 @@ export function PembacaArtikel({
     progresRef.current = 100;
     catatKetuk('tandai-selesai', mulai);
     if (!pengguna) return;
-    // B20: simpan jalan di belakang dengan batas 5 dtk + try/catch — DB
-    // gagal tidak boleh jadi unhandled rejection (dulu: void IIFE tanpa
-    // tangkapan); umpan balik (tombol jadi secondary) sudah tampil di atas.
+    // E2E-2: simpan DULU lewat jalur minimal (repo progres + baca-balik),
+    // SEBELUM muat topik/XP/lencana — di HP, muat topik saja timeout
+    // (`[db-lambat] topik`) sehingga selesaikanArtikel tidak pernah jalan
+    // dan progres tidak tersimpan. Hadiah (XP/lencana) best-effort
+    // sesudahnya: boleh gagal tanpa membatalkan simpan. Umpan balik
+    // (tombol jadi secondary) sudah tampil di atas.
     void (async () => {
+      let sudahSebelumnya = false;
+      let repoP: ProgresBacaRepository | null = null;
+      try {
+        repoP = repoRef.current ?? (await layananBelajar.buatProgresBacaRepository());
+        repoRef.current = repoP;
+        const tandai = await denganBatasWaktu(
+          layananBelajar.tandaiArtikelSelesai({
+            pengguna,
+            artikelId: artikel.id,
+            repoProgres: repoP,
+          }),
+          BATAS_MUAT_MS,
+        );
+        sudahSebelumnya = tandai.sudahSelesaiSebelumnya;
+        if (!tandai.tersimpan) {
+          console.warn('[pembaca] tandai-selesai belum tersimpan (baca-balik kosong)');
+        }
+      } catch (e) {
+        console.warn('[pembaca] simpan tandai-selesai gagal', e);
+        return;
+      }
       try {
         const [repoTopik, repoG, repoM, repoJ, repoS, repoL] =
           await denganBatasWaktu(
@@ -363,17 +391,17 @@ export function PembacaArtikel({
           BATAS_MUAT_MS,
         );
         setNamaTopik(Object.fromEntries(daftarTopik.map((t) => [t.id, t.nama])));
+        if (sudahSebelumnya || !repoP) return;
         const hasil = await denganBatasWaktu(
-          layananBelajar.selesaikanArtikel({
+          layananBelajar.beriHadiahArtikelSelesai({
             pengguna,
-            artikelId: artikel.id,
             progres: progresRef.current,
             waktuBacaMs: Date.now() - waktuMulai,
             menitBaca: artikel.menitBaca,
             topikIds: daftarTopik.map((t) => t.id),
-            repoProgres: repoRef.current ?? undefined,
             repoGamifikasi: repoG,
             repoMastery: repoM,
+            repoProgres: repoP,
             repoJawaban: repoJ,
             repoSkor: repoS,
             repoLencana: repoL,
@@ -383,7 +411,7 @@ export function PembacaArtikel({
         setXpDidapat(hasil.xp);
         setLencanaBaru(hasil.lencanaBaru);
       } catch (e) {
-        console.warn('[pembaca] simpan tandai-selesai gagal', e);
+        console.warn('[pembaca] hadiah tandai-selesai gagal', e);
       }
     })();
   };

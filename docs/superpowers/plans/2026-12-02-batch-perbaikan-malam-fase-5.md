@@ -597,6 +597,15 @@ tetap best-effort sesudahnya; (3) `simpanProgres` + try/catch + warn.
 (selesai=1) + dibuka ulang tampil selesai; scroll-save gagal ⇒ warn,
 tanpa unhandled rejection; verifikasi penuh; cek HP: tandai selesai →
 tutup → buka lagi → tampil selesai + lanjutkan-baca hilang dari hub.
+**SELESAI 3 Des ~05:11 WIB — komit 98082c1.** `selesaikanArtikel`
+dipecah jadi `tandaiArtikelSelesai` + `beriHadiahArtikelSelesai`
+(pemecahan perlu: early-return lama akan melewatkan XP bila pemanggil
+simpan duluan). Tes baru 3 (semua FAIL sebelum perbaikan); tes B20
+diperbarui ke spy baru. Verifikasi penuh hijau: typecheck 0, lint 0/0,
+cek:kelas OK, total 1100 (vitest 570 + jest 530), expo export OK (dist
+26M, 3 GIF + 3 MP4 byte-exact). Pelajaran tes: unmount + render kedua +
+waitFor dalam satu `it` meracuni tes berikut (overlapping act) — reopen
+dicek di `it` terpisah dengan render segar.
 
 ### E2E-3: kartu kuis harian tidak bisa diklik
 
