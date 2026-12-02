@@ -534,6 +534,7 @@ export const EDUKASI_LANJUTKAN_JUDUL = 'Lanjutkan membaca';
 export const EDUKASI_LANJUTKAN_KOSONG = 'Belum ada artikel yang sedang kamu baca.';
 export const EDUKASI_KUIS_HARI_INI = 'Kuis hari ini';
 export const EDUKASI_KUIS_HARI_INI_KOSONG = 'Kuis hari ini segera hadir.';
+export const EDUKASI_KUIS_HARI_INI_MULAI = 'Mulai kuis hari ini';
 export const EDUKASI_PETA_JUDUL = 'Peta Belajar';
 export const EDUKASI_PETA_SEGERA = 'Peta Belajar segera hadir — 14 topik menunggumu.';
 export const EDUKASI_SEGMENT_BELAJAR = 'Belajar';

@@ -11,7 +11,7 @@ import {
   BERANDA_HALO,
   EDUKASI_HARI,
   EDUKASI_KUIS_HARI_INI,
-  EDUKASI_KUIS_HARI_INI_KOSONG,
+  EDUKASI_KUIS_HARI_INI_MULAI,
   EDUKASI_LANJUTKAN_JUDUL,
   EDUKASI_LANJUTKAN_KOSONG,
   EDUKASI_LIHAT_LENCANA,
@@ -119,7 +119,17 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
 
       <EmptyState judul={EDUKASI_LANJUTKAN_JUDUL} isi={EDUKASI_LANJUTKAN_KOSONG} />
 
-      <EmptyState judul={EDUKASI_KUIS_HARI_INI} isi={EDUKASI_KUIS_HARI_INI_KOSONG} />
+      <Card>
+        <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
+          {EDUKASI_KUIS_HARI_INI}
+        </Text>
+        <View className="mt-3">
+          <Button
+            label={EDUKASI_KUIS_HARI_INI_MULAI}
+            onPress={() => router.push('/kuis/harian')}
+          />
+        </View>
+      </Card>
 
       <PetaBelajar pengguna={pengguna} />
 

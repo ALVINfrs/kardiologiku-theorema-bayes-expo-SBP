@@ -186,11 +186,11 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 - Consumes: mode `harian` (T-513, `app/kuis/[mode].tsx`, JUMLAH_SESI.harian = 5)
 - Produces: kartu "Kuis hari ini" di hub membuka mode harian (bukan EmptyState statis)
 
-- [ ] **Step 1: Write the failing test** — Edukasi: segmen Belajar menampilkan tombol/kartu "Kuis hari ini" yang mengarah ke `/kuis/harian` (bukan teks `EDUKASI_KUIS_HARI_INI_KOSONG`).
-- [ ] **Step 2: Run test to verify it fails** — FAIL (hub masih EmptyState statis).
-- [ ] **Step 3: Implement** — ganti EmptyState "Kuis hari ini" di `HubBelajar.tsx:122` dengan kartu + Button → `router.push('/kuis/harian')`. (Status "sudah dijawab hari ini" belum ada — di luar batch; kartu selalu membuka mode harian.)
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: hub → "Kuis hari ini" → sesi harian terbuka.
-- [ ] **Step 5: Commit** — `B9: sambung Kuis hari ini ke mode harian`.
+- [x] **Step 1: Write the failing test** — Edukasi: segmen Belajar menampilkan tombol/kartu "Kuis hari ini" yang mengarah ke `/kuis/harian` (bukan teks `EDUKASI_KUIS_HARI_INI_KOSONG`).
+- [x] **Step 2: Run test to verify it fails** — FAIL (hub masih EmptyState statis).
+- [x] **Step 3: Implement** — ganti EmptyState "Kuis hari ini" di `HubBelajar.tsx:122` dengan kartu + Button → `router.push('/kuis/harian')`. (Status "sudah dijawab hari ini" belum ada — di luar batch; kartu selalu membuka mode harian.)
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: hub → "Kuis hari ini" → sesi harian terbuka.
+- [x] **Step 5: Commit** — `B9: sambung Kuis hari ini ke mode harian`.
 
 ## Urutan eksekusi (perintah Alvin 17:51)
 

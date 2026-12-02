@@ -17,6 +17,8 @@ import {
   EDUKASI_CARI,
   EDUKASI_GLOSARIUM_JUDUL,
   EDUKASI_JURNAL_LIHAT,
+  EDUKASI_KUIS_HARI_INI_KOSONG,
+  EDUKASI_KUIS_HARI_INI_MULAI,
   EDUKASI_LANJUTKAN_KOSONG,
   EDUKASI_MASUK_SIMPAN,
   EDUKASI_MITOS_JUDUL,
@@ -259,6 +261,18 @@ describe('Edukasi (T-502)', () => {
     expect(
       screen.getByTestId(`ilustrasi-${gambarPertama.ilustrasiId}`),
     ).toBeTruthy();
+  });
+
+  it('Hub: "Kuis hari ini" membuka mode harian (B9)', async () => {
+    pasangRepoPalsu();
+    await render(<LayarEdukasi />);
+    // Segmen Belajar default — kartu Kuis hari ini langsung tampil,
+    // bukan lagi teks "segera hadir".
+    expect(screen.queryByText(EDUKASI_KUIS_HARI_INI_KOSONG)).toBeNull();
+    fireEvent.press(screen.getByText(EDUKASI_KUIS_HARI_INI_MULAI));
+    await waitFor(() =>
+      expect(mockDorong).toHaveBeenCalledWith('/kuis/harian'),
+    );
   });
 
   it('artikel/topik masih null ⇒ Muatan (B4)', async () => {
