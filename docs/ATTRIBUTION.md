@@ -36,3 +36,7 @@ Catatan lisensi untuk semua aset pihak ketiga. **Aturan (PRD §14.3):** hanya CC
 | hubmap-vasculature-female-v1.3 | `assets/heart3d/blood-vasculature.glb` (1.634.908 byte, 28 mesh, 86.996 segitiga) | Blood Vasculature (female) v1.3 | HuBMAP Consortium (Human Reference Atlas) | HuBMAP HRA — disalin dari mockup web (berkas yang sama, diunduh 20 Nov 2026) | CC BY 4.0 | 2026-11-25 | Model 3D pembuluh di Simulasi (T-400/T-405) |
 
 Catatan logo hero: kandidat Blausen 0451 CC BY 3.0 (DEC-28) **tidak dipakai** — pemilik mengubah keputusan 25 Nov 10:50 WIB (gambar AI) dan mengklarifikasi 10:51 WIB (jejak EKG animasi Skia tetap dipakai di depan gambar). Lisensi Blausen sempat diverifikasi di halaman berkas pada 25 Nov 2026, lalu file hasil olahan dihapus. Atribusi di Tentang: "Gambar jantung dibuat dengan AI."
+
+## Ilustrasi belajar Fase 5 (T-510)
+
+Semua ilustrasi belajar (17 id Lampiran F.5: `il_konduksi`, `il_gelombang_pqrst`, `il_ekg_<irama>` × 12, `il_bpm_kategori`, `il_bayes_alur`, `il_nadi_cara`) digambar dari kode (React Native + Skia, mengikuti token DESIGN) — **0 gambar berlisensi dipakai** (`assets/edukasi/` kosong). Bila suatu saat ada gambar berlisensi yang ditambahkan, berkasnya wajib tercatat di tabel `gambar_aset` dan di bagian "Aset terpasang" di atas (judul, pencipta, URL sumber, lisensi + versi, tanggal akses), dan atribusi tampil di bawah gambar di aplikasi (PRD §14.3).

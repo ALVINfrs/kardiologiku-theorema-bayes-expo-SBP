@@ -40,6 +40,7 @@ import { KonduksiWidget } from './widget/KonduksiWidget';
 import { BayesSlider } from './widget/BayesSlider';
 import { NadiHitung } from './widget/NadiHitung';
 import { BandingkanEkg } from './widget/BandingkanEkg';
+import { ILUSTRASI, Ilustrasi } from './ilustrasi';
 
 const GAYA_CALLOUT: Record<string, string> = {
   info: EDUKASI_CALLOUT_INFO,
@@ -261,9 +262,13 @@ export function PembacaArtikel({
               case 'gambar':
                 return (
                   <Card key={`blok-${i}`}>
-                    <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
-                      {blok.alt}
-                    </Text>
+                    {blok.ilustrasiId && ILUSTRASI[blok.ilustrasiId] ? (
+                      <Ilustrasi id={blok.ilustrasiId} />
+                    ) : (
+                      <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
+                        {blok.alt}
+                      </Text>
+                    )}
                     {blok.keterangan ? (
                       <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink">
                         {blok.keterangan}

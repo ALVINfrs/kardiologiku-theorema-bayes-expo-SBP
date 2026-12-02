@@ -157,6 +157,18 @@ describe('PembacaArtikel (T-509)', () => {
       params: { topik: 'fibrilasi_atrium' },
     });
   });
+
+  it('blok gambar dengan ilustrasiId ⇒ ilustrasi kode tampil', async () => {
+    pasangRepoProgres();
+    const artikelGambar = {
+      ...ARTIKEL_PALSU,
+      blokJson: JSON.stringify([
+        { tipe: 'gambar', ilustrasiId: 'il_bpm_kategori', alt: 'Skala BPM' },
+      ]),
+    };
+    await render(<PembacaArtikel artikel={artikelGambar} pengguna={penggunaU1()} />);
+    expect(screen.getByTestId('ilustrasi-il_bpm_kategori')).toBeTruthy();
+  });
 });
 
 describe('rute artikel (T-509)', () => {
