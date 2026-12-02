@@ -103,7 +103,7 @@ Follow-up awal fase (sebelum T-301): teks loading jujur saat hash di Setup Admin
 
 ## FASE 5: Edukasi, kuis, gamifikasi, mode pakar
 
-- [ ] **T-501** Konten seed
+- [x] **T-501** Konten seed — SELESAI 2026-12-02 ~14:10 WIB. Glosarium 22 istilah (ke-22 istilah PRD §14), mitos & fakta 12 item (tiap item `sumberId` terverifikasi), 5 sumber tambahan (ESC AF 2020, AHA/ACC/HRS AF 2019, Mayo Clinic, Cleveland Clinic, NHLBI — URL pasien terverifikasi lewat pencarian; guideline tanpa URL, jangan ditebak). Seed konten baru `seedKontenIfNeeded` (versi `konten_seed_versi` = 1; sumber → glosarium → mitos_fakta; idempotent) dipanggil dari `inisialisasiDb`. File: `src/content/glosarium.ts`, `src/content/mitos.ts`, `src/content/sumberTambahan.ts`, `src/data/seed.ts`, `src/data/init.ts` + 4 file tes. TOTAL 729 hijau (vitest 387 + jest 342); typecheck 0, lint 0/0, cek:kelas OK, expo export OK.
 - [ ] **T-502** UI Edukasi (hub dan Referensi)
 - [ ] **T-503** Klien PubMed
 - [ ] **T-504** Berita

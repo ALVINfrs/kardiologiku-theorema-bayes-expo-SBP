@@ -8,9 +8,10 @@
 // migrasi dijaga PRAGMA user_version, seed dijaga kb_seed_versi.
 import type { SqlExecutor } from './db';
 import { jalankanMigrasi } from './migrations';
-import { seedKbIfNeeded } from './seed';
+import { seedKbIfNeeded, seedKontenIfNeeded } from './seed';
 
 export async function inisialisasiDb(ex: SqlExecutor): Promise<void> {
   await jalankanMigrasi(ex);
   await seedKbIfNeeded(ex);
+  await seedKontenIfNeeded(ex);
 }

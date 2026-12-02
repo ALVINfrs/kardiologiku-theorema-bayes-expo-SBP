@@ -1,9 +1,13 @@
-// Seeding KB (T-102, PRD §10.3).
-// Membandingkan app_meta.kb_seed_versi dengan versi seed; bila lebih baru:
-// upsert hanya baris dengan diubah_pakar = 0, sisipkan baris baru, lalu
-// catat versi di kb_versi. Baris diubah_pakar = 1 tidak ditimpa.
+// Seeding konten belajar (T-501, PRD §14).
+// Membandingkan app_meta.konten_seed_versi dengan VERSI_KONTEN; bila
+// lebih baru: upsert sumber tambahan, glosarium, mitos_fakta (tabel
+// sudah ada sejak migrasi #1). Urutan penting: sumber dulu, baru
+// glosarium/mitos (FK sumber_id).
 import { KB } from '../knowledge/seed';
 import type { SqlExecutor } from './db';
+import { GLOSARIUM } from '../content/glosarium';
+import { MITOS_FAKTA } from '../content/mitos';
+import { SUMBER_TAMBAHAN } from '../content/sumberTambahan';
 
 export interface HasilSeed {
   disisipkan: number;
@@ -11,6 +15,8 @@ export interface HasilSeed {
 }
 
 const KUNCI_VERSI_SEED = 'kb_seed_versi';
+const KUNCI_VERSI_KONTEN = 'konten_seed_versi';
+const VERSI_KONTEN = '1';
 
 async function diubahPakar(
   ex: SqlExecutor,
@@ -159,4 +165,56 @@ export async function seedKbIfNeeded(ex: SqlExecutor): Promise<HasilSeed> {
     );
   });
   return { disisipkan, dilewati };
+}
+
+export async function seedKontenIfNeeded(ex: SqlExecutor): Promise<HasilSeed> {
+  const meta = await ex.getFirstAsync<{ value: string }>(
+    'SELECT value FROM app_meta WHERE key = ?',
+    [KUNCI_VERSI_KONTEN],
+  );
+  if (meta?.value === VERSI_KONTEN) {
+    return { disisipkan: 0, dilewati: 0 };
+  }
+
+  let disisipkan = 0;
+  await ex.withTransactionAsync(async () => {
+    for (const s of SUMBER_TAMBAHAN) {
+      await ex.runAsync(
+        `INSERT INTO sumber (id, jenis, judul, penulis, tahun, url) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           jenis = excluded.jenis, judul = excluded.judul,
+           penulis = excluded.penulis, tahun = excluded.tahun, url = excluded.url`,
+        [s.id, s.jenis, s.judul, s.penulis ?? null, s.tahun ?? null, s.url ?? null],
+      );
+      disisipkan += 1;
+    }
+
+    for (const g of GLOSARIUM) {
+      await ex.runAsync(
+        `INSERT INTO glosarium (istilah, definisi, sumber_id) VALUES (?, ?, ?)
+         ON CONFLICT(istilah) DO UPDATE SET
+           definisi = excluded.definisi, sumber_id = excluded.sumber_id`,
+        [g.id, g.definisi, g.sumberId ?? null],
+      );
+      disisipkan += 1;
+    }
+
+    for (const m of MITOS_FAKTA) {
+      await ex.runAsync(
+        `INSERT INTO mitos_fakta (id, pernyataan, adalah_fakta, penjelasan, sumber_id) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           pernyataan = excluded.pernyataan, adalah_fakta = excluded.adalah_fakta,
+           penjelasan = excluded.penjelasan, sumber_id = excluded.sumber_id`,
+        [m.id, m.pernyataan, m.benar ? 1 : 0, m.penjelasan, m.sumberId],
+      );
+      disisipkan += 1;
+    }
+
+    await ex.runAsync(
+      `INSERT INTO app_meta (key, value) VALUES (?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      [KUNCI_VERSI_KONTEN, VERSI_KONTEN],
+    );
+  });
+  return { disisipkan, dilewati: 0 };
 }
