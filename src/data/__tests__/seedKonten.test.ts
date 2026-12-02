@@ -5,7 +5,7 @@ import { buatDbMemori } from './bantuanNode';
 import { inisialisasiDb } from '../init';
 
 describe('seed konten (T-501)', () => {
-  it('DB segar: glosarium ≥ 20, mitos ≥ 10, 5 sumber tambahan ada', async () => {
+  it('DB segar: glosarium ≥ 20, mitos ≥ 10, 6 sumber tambahan ada', async () => {
     const { executor, tutup } = buatDbMemori();
     await inisialisasiDb(executor);
     const g = await executor.getFirstAsync<{ n: number }>(
@@ -17,9 +17,9 @@ describe('seed konten (T-501)', () => {
     );
     expect(m?.n).toBeGreaterThanOrEqual(10);
     const s = await executor.getFirstAsync<{ n: number }>(
-      "SELECT COUNT(*) AS n FROM sumber WHERE id IN ('esc_af_2020','aha_af_2019','mayo_aritmia','cleveland_aritmia','nhlbi_aritmia')",
+      "SELECT COUNT(*) AS n FROM sumber WHERE id IN ('esc_af_2020','aha_af_2019','mayo_aritmia','cleveland_aritmia','nhlbi_aritmia','wiki_bayes')",
     );
-    expect(s?.n).toBe(5);
+    expect(s?.n).toBe(6);
     tutup();
   });
 

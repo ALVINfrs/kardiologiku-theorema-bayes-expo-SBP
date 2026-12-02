@@ -366,6 +366,13 @@ export const TENTANG_VERSI_KB = 'Versi KB';
 export const TENTANG_STATUS_DATA = 'Status data';
 export const TENTANG_ACUAN = 'Acuan';
 
+// Gerbang awal (bug FK 2 Des 2026): inisialisasi DB gagal ⇒ tampilkan
+// pesan + tombol coba lagi, jangan biarkan promise menolak tanpa tangkapan.
+export const GERBANG_DB_GAGAL_JUDUL = 'Basis data gagal dimuat';
+export const GERBANG_DB_GAGAL_ISI =
+  'Coba tutup lalu buka lagi aplikasinya. Kalau masih gagal, coba lagi dari tombol di bawah.';
+export const GERBANG_COBA_LAGI = 'Coba lagi';
+
 // Auth (T-202). AUTH_TERKUNCI memakai placeholder {detik} yang diisi UI.
 export const AUTH_GAGAL = 'Email atau kata sandi salah.';
 export const AUTH_TERKUNCI = 'Terlalu banyak percobaan. Coba lagi dalam {detik} detik.';

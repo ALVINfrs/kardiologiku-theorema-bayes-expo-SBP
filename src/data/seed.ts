@@ -19,7 +19,12 @@ export interface HasilSeed {
 
 const KUNCI_VERSI_SEED = 'kb_seed_versi';
 const KUNCI_VERSI_KONTEN = 'konten_seed_versi';
-const VERSI_KONTEN = '1';
+// VERSI_KONTEN '2' (naik dari '1' di T-511): wiki_bayes ditambahkan ke
+// SUMBER_TAMBAHAN setelah '1' terlanjur tersebar ke HP — tanpa kenaikan,
+// seed konten ter-skip dan seed belajar gagal FK (bug 2 Des 2026, DEC-66).
+// ATURAN: tiap kali SUMBER_TAMBAHAN / GLOSARIUM / MITOS_FAKTA berubah,
+// naikkan versi ini; upsert di bawah idempotent, jadi jalankan ulang aman.
+const VERSI_KONTEN = '2';
 
 async function diubahPakar(
   ex: SqlExecutor,
@@ -274,55 +279,67 @@ export async function seedBelajarIfNeeded(ex: SqlExecutor): Promise<HasilSeed> {
     for (const a of ARTIKEL) {
       const topik = TOPIK.find((t) => t.id === a.topikId);
       const hipotesisId = topik && topik.hipotesis.length === 1 ? topik.hipotesis[0] : null;
-      await ex.runAsync(
-        `INSERT INTO artikel (id, kategori, judul, ringkasan, isi_md, hipotesis_id, sumber_id, divalidasi, bawaan, topik_id, blok_json, menit_baca, status)
-         VALUES (?, ?, ?, NULL, ?, ?, ?, 0, 1, ?, ?, ?, ?)
-         ON CONFLICT(id) DO UPDATE SET
-           kategori = excluded.kategori, judul = excluded.judul, isi_md = excluded.isi_md,
-           hipotesis_id = excluded.hipotesis_id, sumber_id = excluded.sumber_id,
-           topik_id = excluded.topik_id, blok_json = excluded.blok_json,
-           menit_baca = excluded.menit_baca, status = excluded.status`,
-        [
-          a.id,
-          a.topikId,
-          a.judul,
-          isiMdDariBlok(a.blok),
-          hipotesisId,
-          a.sumberId,
-          a.topikId,
-          JSON.stringify(a.blok),
-          a.menitBaca,
-          a.status,
-        ],
-      );
+      try {
+        await ex.runAsync(
+          `INSERT INTO artikel (id, kategori, judul, ringkasan, isi_md, hipotesis_id, sumber_id, divalidasi, bawaan, topik_id, blok_json, menit_baca, status)
+           VALUES (?, ?, ?, NULL, ?, ?, ?, 0, 1, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+             kategori = excluded.kategori, judul = excluded.judul, isi_md = excluded.isi_md,
+             hipotesis_id = excluded.hipotesis_id, sumber_id = excluded.sumber_id,
+             topik_id = excluded.topik_id, blok_json = excluded.blok_json,
+             menit_baca = excluded.menit_baca, status = excluded.status`,
+          [
+            a.id,
+            a.topikId,
+            a.judul,
+            isiMdDariBlok(a.blok),
+            hipotesisId,
+            a.sumberId,
+            a.topikId,
+            JSON.stringify(a.blok),
+            a.menitBaca,
+            a.status,
+          ],
+        );
+      } catch (e) {
+        // Log id + tabel sebelum lempar ulang: pesan FK mentah tidak
+        // menyebut baris mana yang gagal (bug 2 Des 2026).
+        console.error('[seed-belajar] gagal menyisipkan artikel', a.id, e);
+        throw e;
+      }
       disisipkan += 1;
     }
 
     for (const s of SOAL) {
-      await ex.runAsync(
-        `INSERT INTO soal (id, topik_id, tipe, tingkat, pertanyaan, ilustrasi_id, opsi_json, kunci_json, toleransi, penjelasan, sumber_id, status, bawaan)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
-         ON CONFLICT(id) DO UPDATE SET
-           topik_id = excluded.topik_id, tipe = excluded.tipe, tingkat = excluded.tingkat,
-           pertanyaan = excluded.pertanyaan, ilustrasi_id = excluded.ilustrasi_id,
-           opsi_json = excluded.opsi_json, kunci_json = excluded.kunci_json,
-           toleransi = excluded.toleransi, penjelasan = excluded.penjelasan,
-           sumber_id = excluded.sumber_id, status = excluded.status`,
-        [
-          s.id,
-          s.topikId,
-          s.tipe,
-          s.tingkat,
-          s.pertanyaan,
-          s.ilustrasiId,
-          s.opsiJson,
-          s.kunciJson,
-          s.toleransi,
-          s.penjelasan,
-          s.sumberId,
-          s.status,
-        ],
-      );
+      try {
+        await ex.runAsync(
+          `INSERT INTO soal (id, topik_id, tipe, tingkat, pertanyaan, ilustrasi_id, opsi_json, kunci_json, toleransi, penjelasan, sumber_id, status, bawaan)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+           ON CONFLICT(id) DO UPDATE SET
+             topik_id = excluded.topik_id, tipe = excluded.tipe, tingkat = excluded.tingkat,
+             pertanyaan = excluded.pertanyaan, ilustrasi_id = excluded.ilustrasi_id,
+             opsi_json = excluded.opsi_json, kunci_json = excluded.kunci_json,
+             toleransi = excluded.toleransi, penjelasan = excluded.penjelasan,
+             sumber_id = excluded.sumber_id, status = excluded.status`,
+          [
+            s.id,
+            s.topikId,
+            s.tipe,
+            s.tingkat,
+            s.pertanyaan,
+            s.ilustrasiId,
+            s.opsiJson,
+            s.kunciJson,
+            s.toleransi,
+            s.penjelasan,
+            s.sumberId,
+            s.status,
+          ],
+        );
+      } catch (e) {
+        console.error('[seed-belajar] gagal menyisipkan soal', s.id, e);
+        throw e;
+      }
       disisipkan += 1;
     }
 

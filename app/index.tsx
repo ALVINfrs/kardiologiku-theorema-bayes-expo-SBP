@@ -2,10 +2,20 @@
 // selain itu sesi aktif ⇒ tab utama; tanpa sesi ⇒ onboarding (belum
 // selesai) atau login (sudah selesai). Urutan ini WAJIB — Setup Admin
 // tidak bisa dilewati selama belum ada pengguna.
+// Inisialisasi DB (migrasi + seed) jalan di dalam buatAuthService();
+// bila gagal (mis. bug FK 2 Des 2026), tangkap: tampilkan pesan + tombol
+// coba lagi, jangan biarkan promise menolak tanpa tangkapan (uncaught).
 import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { buatAuthService } from '../src/services/auth';
 import { bacaSetelan } from '../src/services/setelan';
+import { Button } from '../src/ui/components/Button';
+import {
+  GERBANG_COBA_LAGI,
+  GERBANG_DB_GAGAL_ISI,
+  GERBANG_DB_GAGAL_JUDUL,
+} from '../src/content/strings';
 
 type Tujuan =
   | '/(setup)/setup-admin'
@@ -15,26 +25,51 @@ type Tujuan =
 
 export default function Gerbang() {
   const [tujuan, setTujuan] = useState<Tujuan | null>(null);
+  const [galat, setGalat] = useState<string | null>(null);
+  const [coba, setCoba] = useState(0);
 
   useEffect(() => {
     let terpasang = true;
-    (async () => {
-      const auth = await buatAuthService();
-      let t: Tujuan;
-      if ((await auth.hitungPengguna()) === 0) {
-        t = '/(setup)/setup-admin';
-      } else if (await auth.sesiAktif()) {
-        t = '/(tabs)';
-      } else {
-        const s = await bacaSetelan();
-        t = s.onboardingSelesai ? '/(auth)/login' : '/(onboarding)';
+    void (async () => {
+      try {
+        const auth = await buatAuthService();
+        let t: Tujuan;
+        if ((await auth.hitungPengguna()) === 0) {
+          t = '/(setup)/setup-admin';
+        } else if (await auth.sesiAktif()) {
+          t = '/(tabs)';
+        } else {
+          const s = await bacaSetelan();
+          t = s.onboardingSelesai ? '/(auth)/login' : '/(onboarding)';
+        }
+        if (terpasang) setTujuan(t);
+      } catch (e) {
+        // Log sampai ke Metro supaya langkah yang gagal ketahuan
+        // (pelajaran DEC-58/DEC-59 untuk galat yang tidak terlihat).
+        console.error('[gerbang] inisialisasi DB gagal', e);
+        if (terpasang) setGalat(GERBANG_DB_GAGAL_ISI);
       }
-      if (terpasang) setTujuan(t);
     })();
     return () => {
       terpasang = false;
     };
-  }, []);
+  }, [coba]);
+
+  if (galat !== null) {
+    return (
+      <View className="flex-1 items-center justify-center gap-4 bg-paper px-6">
+        <Text className="text-center font-sans text-lg text-ink">{GERBANG_DB_GAGAL_JUDUL}</Text>
+        <Text className="text-center font-sans text-[15px] text-ink-muted">{galat}</Text>
+        <Button
+          label={GERBANG_COBA_LAGI}
+          onPress={() => {
+            setGalat(null);
+            setCoba((n) => n + 1);
+          }}
+        />
+      </View>
+    );
+  }
 
   if (tujuan === null) {
     return null;
