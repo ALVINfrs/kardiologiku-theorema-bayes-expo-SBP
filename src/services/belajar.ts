@@ -7,6 +7,8 @@ import {
   ArtikelRepository,
   GamifikasiRepository,
   KuisJawabanRepository,
+  KuisSkorRepository,
+  LencanaRepository,
   MasteryRepository,
   ProgresBacaRepository,
   SoalRepository,
@@ -15,6 +17,14 @@ import {
 } from '../data/repositories/belajar';
 import type { Pengguna } from '../data/repositories/user';
 import { PARAM_BKT, PL_AWAL, perbarui } from '../engine/bkt';
+import {
+  cekLencana,
+  hitungXp,
+  level,
+  perbaruiStreak,
+  type KeadaanLencana,
+  type KejadianXp,
+} from '../engine/gamifikasi';
 import { benarUntuk, type JawabanSoal } from '../engine/penilaian';
 import { keHex } from './kataSandi';
 
@@ -101,4 +111,277 @@ export async function buatMasteryRepository(): Promise<MasteryRepository> {
 /** Repository jawaban kuis atas DB aplikasi (dipanggil call-site, bukan impor). */
 export async function buatKuisJawabanRepository(): Promise<KuisJawabanRepository> {
   return new KuisJawabanRepository(buatExecutor(await dapatkanDb()));
+}
+
+/** Repository skor sesi kuis atas DB aplikasi (T-514). */
+export async function buatKuisSkorRepository(): Promise<KuisSkorRepository> {
+  return new KuisSkorRepository(buatExecutor(await dapatkanDb()));
+}
+
+/** Repository lencana atas DB aplikasi (T-514). */
+export async function buatLencanaRepository(): Promise<LencanaRepository> {
+  return new LencanaRepository(buatExecutor(await dapatkanDb()));
+}
+
+// ---- Gamifikasi (T-514, PRD §11.11) ----
+
+/** Tanggal lokal hari ini 'YYYY-MM-DD' (dipakai streak + hitungHariIni). */
+export function hariIni(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Tambah XP satu kejadian (T-514). Tamu tidak memanggil ini (XP tamu
+ * dihitung di memori layar via hitungXp). Mengembalikan total XP baru,
+ * jumlah yang ditambah, level baru, dan apakah level naik.
+ */
+export async function beriXp(args: {
+  pengguna: Pengguna;
+  kejadian: KejadianXp;
+  repoGamifikasi?: GamifikasiRepository;
+}): Promise<{ xp: number; ditambah: number; level: number; naikLevel: boolean }> {
+  const { pengguna, kejadian, repoGamifikasi } = args;
+  const repo = repoGamifikasi ?? (await buatGamifikasiRepository());
+  const lama = await repo.muat(pengguna.id);
+  const xpLama = lama?.xp ?? 0;
+  const ditambah = hitungXp(kejadian);
+  const xp = xpLama + ditambah;
+  const levelLama = level(xpLama);
+  await repo.simpan({
+    userId: pengguna.id,
+    xp,
+    streak: lama?.streak ?? 0,
+    streakTerpanjang: lama?.streakTerpanjang ?? 0,
+    hariAktifTerakhir: lama?.hariAktifTerakhir ?? null,
+    pembekuanMinggu: lama?.pembekuanMinggu ?? null,
+  });
+  return { xp, ditambah, level: level(xp), naikLevel: level(xp) > levelLama };
+}
+
+/**
+ * Tandai hari ini aktif (T-514): perbarui streak + simpan. Aktivitas
+ * pertama hari ini juga memberi bonus streak (+5 × min(streak, 5)).
+ * Mengembalikan streak baru, apakah ini aktivitas pertama hari ini,
+ * dan bonus XP yang sudah ditambahkan ke baris gamifikasi.
+ */
+export async function tandaiHariAktif(args: {
+  pengguna: Pengguna;
+  hari?: string;
+  repoGamifikasi?: GamifikasiRepository;
+}): Promise<{ streak: number; pertamaKaliHariIni: boolean; bonus: number }> {
+  const { pengguna, hari = hariIni(), repoGamifikasi } = args;
+  const repo = repoGamifikasi ?? (await buatGamifikasiRepository());
+  const lama = await repo.muat(pengguna.id);
+  const keadaan = {
+    streak: lama?.streak ?? 0,
+    streakTerpanjang: lama?.streakTerpanjang ?? 0,
+    hariAktifTerakhir: lama?.hariAktifTerakhir ?? null,
+    pembekuanMinggu: lama?.pembekuanMinggu ?? null,
+  };
+  const pertamaKaliHariIni = keadaan.hariAktifTerakhir !== hari;
+  const baru = perbaruiStreak(keadaan, hari);
+  const bonus = pertamaKaliHariIni ? hitungXp({ jenis: 'bonus_streak', streak: baru.streak }) : 0;
+  await repo.simpan({
+    userId: pengguna.id,
+    xp: (lama?.xp ?? 0) + bonus,
+    streak: baru.streak,
+    streakTerpanjang: baru.streakTerpanjang,
+    hariAktifTerakhir: baru.hariAktifTerakhir,
+    pembekuanMinggu: baru.pembekuanMinggu,
+  });
+  return { streak: baru.streak, pertamaKaliHariIni, bonus };
+}
+
+/** Rakit keadaan lencana dari repository, lalu cek + simpan yang baru diraih. */
+export async function periksaLencana(args: {
+  pengguna: Pengguna;
+  topikIds: string[];
+  repoMastery?: MasteryRepository;
+  repoGamifikasi?: GamifikasiRepository;
+  repoProgres?: ProgresBacaRepository;
+  repoJawaban?: KuisJawabanRepository;
+  repoSkor?: KuisSkorRepository;
+  repoLencana?: LencanaRepository;
+}): Promise<string[]> {
+  const { pengguna, topikIds } = args;
+  const repoM = args.repoMastery ?? (await buatMasteryRepository());
+  const repoG = args.repoGamifikasi ?? (await buatGamifikasiRepository());
+  const repoP = args.repoProgres ?? (await buatProgresBacaRepository());
+  const repoJ = args.repoJawaban ?? (await buatKuisJawabanRepository());
+  const repoS = args.repoSkor ?? (await buatKuisSkorRepository());
+  const repoL = args.repoLencana ?? (await buatLencanaRepository());
+  const [mastery, gamifikasi, artikelSelesai, skor, ekgBenar, kasusBenar, bayes] =
+    await Promise.all([
+      repoM.daftar(pengguna.id),
+      repoG.muat(pengguna.id),
+      repoP.hitungSelesai(pengguna.id),
+      repoS.daftar(pengguna.id),
+      repoJ.hitungBenarPerTipe(pengguna.id, 'ekg'),
+      repoJ.hitungBenarPerTipe(pengguna.id, 'kasus'),
+      repoP.muat(pengguna.id, 'art-bayes'),
+    ]);
+  const penguasaan: Record<string, number> = {};
+  for (const m of mastery) penguasaan[m.topikId] = m.pl;
+  const keadaan: KeadaanLencana = {
+    artikelSelesai,
+    streak: gamifikasi?.streak ?? 0,
+    sesiKuis: skor.length,
+    skorSempurna: skor.some((s) => s.benar === 10 && s.jumlah === 10),
+    penguasaan,
+    ekgBenar,
+    kasusBenar,
+    artikelBayesSelesai: bayes?.selesai === 1,
+    topikIds,
+  };
+  const sudah = new Set(await repoL.daftar(pengguna.id));
+  const baru = cekLencana(keadaan).filter((id) => !sudah.has(id));
+  for (const id of baru) await repoL.simpan(pengguna.id, id);
+  return baru;
+}
+
+/** Simpan skor satu sesi kuis (T-514; tamu tidak memanggil ini). */
+export async function simpanSkorSesi(args: {
+  pengguna: Pengguna;
+  benar: number;
+  jumlah: number;
+  repoSkor?: KuisSkorRepository;
+}): Promise<void> {
+  const repo = args.repoSkor ?? (await buatKuisSkorRepository());
+  await repo.simpan({
+    id: keHex(Crypto.getRandomBytes(12)),
+    userId: args.pengguna.id,
+    benar: args.benar,
+    jumlah: args.jumlah,
+  });
+}
+
+/**
+ * Selesaikan artikel (T-514): tandai selesai (sekali), lalu bila ini
+ * pertama kali selesai + syarat XP terpenuhi (gulir ≥ 90% dan waktu
+ * baca ≥ 50% perkiraan) ⇒ +20 XP; hari aktif + bonus streak; cek
+ * lencana. Hari aktif dan lencana tetap jalan walau syarat XP tidak
+ * terpenuhi (artikelnya memang selesai dibaca).
+ */
+export async function selesaikanArtikel(args: {
+  pengguna: Pengguna;
+  artikelId: string;
+  progres: number;
+  waktuBacaMs: number;
+  menitBaca: number | null;
+  topikIds: string[];
+  repoProgres?: ProgresBacaRepository;
+  repoGamifikasi?: GamifikasiRepository;
+  repoMastery?: MasteryRepository;
+  repoJawaban?: KuisJawabanRepository;
+  repoSkor?: KuisSkorRepository;
+  repoLencana?: LencanaRepository;
+}): Promise<{ xp: number; lencanaBaru: string[]; sudahSelesaiSebelumnya: boolean }> {
+  const { pengguna, artikelId, progres, waktuBacaMs, menitBaca, topikIds } = args;
+  const repoP = args.repoProgres ?? (await buatProgresBacaRepository());
+  const lama = await repoP.muat(pengguna.id, artikelId);
+  const sudah = lama?.selesai === 1;
+  await repoP.simpan(pengguna.id, artikelId, 100, 1);
+  if (sudah) return { xp: 0, lencanaBaru: [], sudahSelesaiSebelumnya: true };
+  const syaratXp = progres >= 90 && waktuBacaMs >= 0.5 * (menitBaca ?? 0) * 60000;
+  let xp = 0;
+  if (syaratXp) {
+    const hasil = await beriXp({
+      pengguna,
+      kejadian: { jenis: 'artikel_selesai' },
+      repoGamifikasi: args.repoGamifikasi,
+    });
+    xp += hasil.ditambah;
+  }
+  const aktif = await tandaiHariAktif({
+    pengguna,
+    repoGamifikasi: args.repoGamifikasi,
+  });
+  xp += aktif.bonus;
+  const lencanaBaru = await periksaLencana({
+    pengguna,
+    topikIds,
+    repoMastery: args.repoMastery,
+    repoGamifikasi: args.repoGamifikasi,
+    repoProgres: repoP,
+    repoJawaban: args.repoJawaban,
+    repoSkor: args.repoSkor,
+    repoLencana: args.repoLencana,
+  });
+  return { xp, lencanaBaru, sudahSelesaiSebelumnya: false };
+}
+
+/**
+ * Proses satu jawaban kuis lengkap (T-514): jawabSoal + XP (+10 benar
+ * pertama kali / +4 ulang / +2 salah; tamu dihitung di memori) +
+ * hari aktif bila hari ini sudah ≥ 5 soal dijawab + cek lencana.
+ * `sudahDijawab` = id soal sesi ini (dipakai tamu; User+ memakai DB).
+ */
+export async function prosesJawabanKuis(args: {
+  pengguna: Pengguna | null;
+  soal: Soal;
+  jawaban: JawabanSoal;
+  mode: string;
+  hari?: string;
+  sudahDijawab?: string[];
+  repoMastery?: MasteryRepository;
+  repoJawaban?: KuisJawabanRepository;
+  repoGamifikasi?: GamifikasiRepository;
+  repoProgres?: ProgresBacaRepository;
+  repoSkor?: KuisSkorRepository;
+  repoLencana?: LencanaRepository;
+  topikIds?: string[];
+}): Promise<{ hasil: HasilJawab; xp: number; lencanaBaru: string[]; streak: number }> {
+  const { pengguna, soal, jawaban, mode } = args;
+  // Tamu tidak menyentuh DB: repo jawaban hanya dibuat bila ada pengguna.
+  const repoJ = args.repoJawaban ?? undefined;
+  const pernahBenarSebelumnya = pengguna
+    ? await (repoJ ?? (await buatKuisJawabanRepository())).pernahBenar(pengguna.id, soal.id)
+    : (args.sudahDijawab ?? []).includes(soal.id);
+  const hasil = await jawabSoal({
+    pengguna,
+    soal,
+    jawaban,
+    mode,
+    repoMastery: args.repoMastery,
+    repoJawaban: repoJ,
+  });
+  const kejadian: KejadianXp = hasil.benar
+    ? pernahBenarSebelumnya
+      ? { jenis: 'jawaban_benar_ulang' }
+      : { jenis: 'jawaban_benar_pertama' }
+    : { jenis: 'jawaban_salah' };
+  if (!pengguna) {
+    return { hasil, xp: hitungXp(kejadian), lencanaBaru: [], streak: 0 };
+  }
+  const repoG = args.repoGamifikasi ?? (await buatGamifikasiRepository());
+  const tambah = await beriXp({
+    pengguna,
+    kejadian,
+    repoGamifikasi: repoG,
+  });
+  let xp = tambah.ditambah;
+  let streak = (await repoG.muat(pengguna.id))?.streak ?? 0;
+  const hari = args.hari ?? hariIni();
+  const repoJawaban = repoJ ?? (await buatKuisJawabanRepository());
+  if ((await repoJawaban.hitungHariIni(pengguna.id, hari)) >= 5) {
+    const aktif = await tandaiHariAktif({
+      pengguna,
+      hari,
+      repoGamifikasi: repoG,
+    });
+    xp += aktif.bonus;
+    streak = aktif.streak;
+  }
+  const lencanaBaru = await periksaLencana({
+    pengguna,
+    topikIds: args.topikIds ?? [],
+    repoMastery: args.repoMastery,
+    repoGamifikasi: repoG,
+    repoJawaban,
+    repoProgres: args.repoProgres,
+    repoSkor: args.repoSkor,
+    repoLencana: args.repoLencana,
+  });
+  return { hasil, xp, lencanaBaru, streak };
 }

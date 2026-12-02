@@ -3,10 +3,12 @@
 // berketerangan, callout, widget interaktif, cek-paham inline, blok
 // video (DEC-64/65), "Tandai selesai" + "Kuis topik ini". Blok tak
 // dikenal ⇒ notice, bukan crash. Tamu: progres hanya di memori sesi
-// (§14.5) — tanpa tulis DB.
+// (§14.5) — tanpa tulis DB. "Tandai selesai" memberi XP + lencana
+// (T-514, PRD §11.11) bila gulir ≥ 90% dan waktu baca cukup.
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Award } from 'lucide-react-native';
 import { uraiBlok, type BlokArtikel } from '../../content/artikelSchema';
 import { GLOSARIUM, type IstilahGlosarium } from '../../content/glosarium';
 import {
@@ -26,14 +28,18 @@ import {
   EDUKASI_VIDEO_BUTUH_INTERNET,
   EDUKASI_VIDEO_OFFLINE,
   EDUKASI_VIDEO_TONTON,
+  GAMIFIKASI_LENCANA_BARU,
+  XP_TAMBAH,
 } from '../../content/strings';
 import type { Artikel, ProgresBacaRepository } from '../../data/repositories/belajar';
 import type { Pengguna } from '../../data/repositories/user';
+import { namaLencana } from '../../engine/gamifikasi';
 import * as layananBelajar from '../../services/belajar';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { ProbBar } from '../components/ProbBar';
 import { useReduceMotion } from '../useReduceMotion';
+import { useTema } from '../useTema';
 import { CekPaham } from './CekPaham';
 import { EkgSlider } from './widget/EkgSlider';
 import { KonduksiWidget } from './widget/KonduksiWidget';
@@ -131,9 +137,14 @@ export function PembacaArtikel({
 }) {
   const router = useRouter();
   const reduceMotion = useReduceMotion();
+  const warna = useTema();
   const [progres, setProgres] = useState(0);
   const [selesai, setSelesai] = useState(false);
   const [istilahTerbuka, setIstilahTerbuka] = useState<IstilahGlosarium | null>(null);
+  const [waktuMulai] = useState(() => Date.now());
+  const [xpDidapat, setXpDidapat] = useState(0);
+  const [lencanaBaru, setLencanaBaru] = useState<string[]>([]);
+  const [namaTopik, setNamaTopik] = useState<Record<string, string>>({});
   const repoRef = useRef<ProgresBacaRepository | null>(null);
   const progresRef = useRef(0);
 
@@ -166,7 +177,35 @@ export function PembacaArtikel({
     setSelesai(true);
     setProgres(100);
     progresRef.current = 100;
-    simpanProgres(100, true);
+    if (!pengguna) return;
+    void (async () => {
+      const [repoTopik, repoG, repoM, repoJ, repoS, repoL] = await Promise.all([
+        layananBelajar.buatTopikRepository(),
+        layananBelajar.buatGamifikasiRepository(),
+        layananBelajar.buatMasteryRepository(),
+        layananBelajar.buatKuisJawabanRepository(),
+        layananBelajar.buatKuisSkorRepository(),
+        layananBelajar.buatLencanaRepository(),
+      ]);
+      const daftarTopik = await repoTopik.daftar();
+      setNamaTopik(Object.fromEntries(daftarTopik.map((t) => [t.id, t.nama])));
+      const hasil = await layananBelajar.selesaikanArtikel({
+        pengguna,
+        artikelId: artikel.id,
+        progres: progresRef.current,
+        waktuBacaMs: Date.now() - waktuMulai,
+        menitBaca: artikel.menitBaca,
+        topikIds: daftarTopik.map((t) => t.id),
+        repoProgres: repoRef.current ?? undefined,
+        repoGamifikasi: repoG,
+        repoMastery: repoM,
+        repoJawaban: repoJ,
+        repoSkor: repoS,
+        repoLencana: repoL,
+      });
+      setXpDidapat(hasil.xp);
+      setLencanaBaru(hasil.lencanaBaru);
+    })();
   };
 
   let blokJson: unknown[];
@@ -364,6 +403,24 @@ export function PembacaArtikel({
           }
         />
       </View>
+
+      {xpDidapat > 0 || lencanaBaru.length > 0 ? (
+        <View className="mt-4 gap-2" testID="pembaca-xp">
+          {xpDidapat > 0 ? (
+            <Text className="font-sans-bold text-[15px] leading-[22px] text-trace">
+              {XP_TAMBAH.replace('{n}', String(xpDidapat))}
+            </Text>
+          ) : null}
+          {lencanaBaru.map((id) => (
+            <View key={id} className="flex-row items-center gap-3" testID={`pembaca-lencana-${id}`}>
+              <Award size={18} strokeWidth={1.75} color={warna.trace} />
+              <Text className="flex-1 font-sans-bold text-[15px] leading-[22px] text-ink">
+                {`${GAMIFIKASI_LENCANA_BARU}: ${namaLencana(id, namaTopik)}`}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
       <Modal
         visible={istilahTerbuka !== null}

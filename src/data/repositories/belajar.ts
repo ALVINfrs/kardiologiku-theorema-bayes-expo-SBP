@@ -327,6 +327,15 @@ export class ProgresBacaRepository {
       diperbarui: baris.diperbarui,
     };
   }
+
+  /** Jumlah artikel yang sudah selesai dibaca (lencana T-514). */
+  async hitungSelesai(userId: string): Promise<number> {
+    const baris = await this.ex.getFirstAsync<{ n: number }>(
+      'SELECT COUNT(*) AS n FROM belajar_progres WHERE user_id = ? AND selesai = 1',
+      [userId],
+    );
+    return baris?.n ?? 0;
+  }
 }
 
 export class KuisJawabanRepository {
@@ -367,6 +376,108 @@ export class KuisJawabanRepository {
       plSesudah: b.pl_sesudah,
       dibuatPada: b.dibuat_pada,
     }));
+  }
+
+  /** Jumlah jawaban benar per tipe soal (lencana ahli EKG / detektif pasien, T-514). */
+  async hitungBenarPerTipe(userId: string, tipe: string): Promise<number> {
+    const baris = await this.ex.getFirstAsync<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM kuis_jawaban kj JOIN soal s ON s.id = kj.soal_id
+       WHERE kj.user_id = ? AND kj.benar = 1 AND s.tipe = ?`,
+      [userId, tipe],
+    );
+    return baris?.n ?? 0;
+  }
+
+  /** Apakah soal ini pernah dijawab benar (XP +10 pertama kali vs +4 ulang, T-514). */
+  async pernahBenar(userId: string, soalId: string): Promise<boolean> {
+    const baris = await this.ex.getFirstAsync<{ id: string }>(
+      'SELECT id FROM kuis_jawaban WHERE user_id = ? AND soal_id = ? AND benar = 1 LIMIT 1',
+      [userId, soalId],
+    );
+    return baris !== null;
+  }
+
+  /** Jumlah soal dijawab pada satu hari lokal (hari aktif butuh ≥ 5, T-514). */
+  async hitungHariIni(userId: string, hari: string): Promise<number> {
+    const baris = await this.ex.getFirstAsync<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM kuis_jawaban
+       WHERE user_id = ? AND date(dibuat_pada, 'localtime') = ?`,
+      [userId, hari],
+    );
+    return baris?.n ?? 0;
+  }
+}
+
+export interface KuisSkorBaru {
+  id: string;
+  userId: string;
+  benar: number;
+  jumlah: number;
+}
+
+export interface KuisSkor extends KuisSkorBaru {
+  dibuatPada: string;
+}
+
+/** Skor per sesi kuis (lencana kuis perdana / skor sempurna, T-514). */
+export class KuisSkorRepository {
+  constructor(private readonly ex: SqlExecutor) {}
+
+  async simpan(s: KuisSkorBaru): Promise<void> {
+    await pastikanPenggunaAda(this.ex, s.userId);
+    await this.ex.runAsync(
+      'INSERT INTO kuis_skor (id, user_id, benar, jumlah, dibuat_pada) VALUES (?, ?, ?, ?, ?)',
+      [s.id, s.userId, s.benar, s.jumlah, sekarang()],
+    );
+  }
+
+  async daftar(userId: string): Promise<KuisSkor[]> {
+    const baris = await this.ex.getAllAsync<{
+      id: string;
+      user_id: string;
+      benar: number;
+      jumlah: number;
+      dibuat_pada: string;
+    }>(
+      'SELECT id, user_id, benar, jumlah, dibuat_pada FROM kuis_skor WHERE user_id = ? ORDER BY dibuat_pada DESC',
+      [userId],
+    );
+    return baris.map((b) => ({
+      id: b.id,
+      userId: b.user_id,
+      benar: b.benar,
+      jumlah: b.jumlah,
+      dibuatPada: b.dibuat_pada,
+    }));
+  }
+}
+
+/** Lencana yang diraih pengguna (PRD F.4, T-514). */
+export class LencanaRepository {
+  constructor(private readonly ex: SqlExecutor) {}
+
+  async simpan(userId: string, lencanaId: string): Promise<void> {
+    await pastikanPenggunaAda(this.ex, userId);
+    await this.ex.runAsync(
+      'INSERT OR IGNORE INTO lencana_user (user_id, lencana_id, diraih_pada) VALUES (?, ?, ?)',
+      [userId, lencanaId, sekarang()],
+    );
+  }
+
+  async daftar(userId: string): Promise<string[]> {
+    const baris = await this.ex.getAllAsync<{ lencana_id: string }>(
+      'SELECT lencana_id FROM lencana_user WHERE user_id = ? ORDER BY diraih_pada',
+      [userId],
+    );
+    return baris.map((b) => b.lencana_id);
+  }
+
+  async sudahPunya(userId: string, lencanaId: string): Promise<boolean> {
+    const baris = await this.ex.getFirstAsync<{ lencana_id: string }>(
+      'SELECT lencana_id FROM lencana_user WHERE user_id = ? AND lencana_id = ?',
+      [userId, lencanaId],
+    );
+    return baris !== null;
   }
 }
 

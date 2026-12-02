@@ -1,0 +1,92 @@
+// Lencana (T-514, PRD F.4, DESIGN §19.1): 11 lencana statis + 14
+// penguasa topik; diraih = lingkaran hairline navy + glyph trace,
+// terkunci = outline abu + label Terkunci. Tanpa leaderboard.
+import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import { Award } from 'lucide-react-native';
+import {
+  EDUKASI_MASUK_SIMPAN,
+  GAMIFIKASI_LENCANA_KOSONG,
+  GAMIFIKASI_TERKUNCI,
+} from '../../content/strings';
+import type { Topik } from '../../data/repositories/belajar';
+import type { Pengguna } from '../../data/repositories/user';
+import { LENCANA } from '../../engine/gamifikasi';
+import * as layananBelajar from '../../services/belajar';
+import { useTema } from '../useTema';
+
+export function LencanaView({ pengguna }: { pengguna: Pengguna | null }) {
+  const warna = useTema();
+  const [topik, setTopik] = useState<Topik[]>([]);
+  const [diraih, setDiraih] = useState<string[]>([]);
+
+  useEffect(() => {
+    let terpasang = true;
+    void (async () => {
+      const repoTopik = await layananBelajar.buatTopikRepository();
+      const daftar = await repoTopik.daftar();
+      let daftarLencana: string[] = [];
+      if (pengguna) {
+        const repoL = await layananBelajar.buatLencanaRepository();
+        daftarLencana = await repoL.daftar(pengguna.id);
+      }
+      if (terpasang) {
+        setTopik(daftar);
+        setDiraih(daftarLencana);
+      }
+    })();
+    return () => {
+      terpasang = false;
+    };
+  }, [pengguna]);
+
+  const semua = [
+    ...LENCANA.map((l) => ({ id: l.id, nama: l.nama, syarat: l.syarat })),
+    ...topik.map((t) => ({
+      id: `penguasa_${t.id}`,
+      nama: `Penguasa ${t.nama}`,
+      syarat: 'Kuasai topik ini (penguasaan ≥ 85%)',
+    })),
+  ];
+  const punya = new Set(diraih);
+
+  return (
+    <View className="gap-3" testID="lencana-daftar">
+      {!pengguna ? (
+        <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
+          {EDUKASI_MASUK_SIMPAN}
+        </Text>
+      ) : diraih.length === 0 ? (
+        <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
+          {GAMIFIKASI_LENCANA_KOSONG}
+        </Text>
+      ) : null}
+      {semua.map((l) => {
+        const diraihYa = punya.has(l.id);
+        return (
+          <View
+            key={l.id}
+            testID={`lencana-${l.id}`}
+            className={`flex-row items-center gap-3 rounded-card border p-3 ${
+              diraihYa ? 'border-ink bg-surface' : 'border-line bg-surface'
+            }`}
+          >
+            <Award
+              size={22}
+              strokeWidth={1.75}
+              color={diraihYa ? warna.trace : warna.inkMuted}
+            />
+            <View className="flex-1 gap-0.5">
+              <Text className="font-sans-bold text-[15px] leading-[22px] text-ink">
+                {l.nama}
+              </Text>
+              <Text className="font-sans text-[13px] leading-[18px] text-ink-muted">
+                {diraihYa ? l.syarat : `${l.syarat} · ${GAMIFIKASI_TERKUNCI}`}
+              </Text>
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}

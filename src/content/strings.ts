@@ -563,8 +563,8 @@ export const KUIS_PILIH_MODE = 'Pilih mode kuis';
 export const KUIS_PILIH_TOPIK = 'Pilih topik ujian';
 export const KUIS_CEK = 'Cek jawaban';
 export const KUIS_LANJUT = 'Lanjut';
-export const KUIS_BENAR = 'Benar!';
-export const KUIS_SALAH = 'Belum tepat';
+export const KUIS_BENAR = 'Tepat.';
+export const KUIS_SALAH = 'Belum tepat. Yuk lihat penjelasannya.';
 export const KUIS_PENJELASAN = 'Penjelasan';
 export const KUIS_SUMBER = 'Sumber';
 export const KUIS_BACA_ARTIKEL = 'Baca artikel terkait';
@@ -585,6 +585,19 @@ export const KUIS_KOSONG = 'Belum ada soal.';
 export const KUIS_SELESAI = 'Sesi selesai';
 export const KUIS_REKOMENDASI_JUDUL = 'Pelajari lebih lanjut';
 export const KUIS_XP_SEGERA = 'XP dan lencana segera hadir.';
+
+// Gamifikasi (T-514, DESIGN §19.5 — kata-kata kanonik, jangan diubah).
+export const MASTERY_NAIK = 'Penguasaan naik dari {a} ke {b}.';
+export const XP_TAMBAH = '+{n} XP';
+export const STREAK = 'Rangkaian {n} hari';
+export const BELUM_DIKUASAI = 'Belum dikuasai, ayo coba lagi.';
+export const GAMIFIKASI_LEVEL = 'Level';
+export const GAMIFIKASI_LENCANA_JUDUL = 'Lencana';
+export const GAMIFIKASI_LENCANA_KOSONG =
+  'Belum ada lencana. Selesaikan artikel atau kuis untuk meraih lencana pertamamu.';
+export const GAMIFIKASI_LENCANA_BARU = 'Lencana baru';
+export const GAMIFIKASI_TERKUNCI = 'Terkunci';
+export const EDUKASI_LIHAT_LENCANA = 'Lihat semua lencana';
 export const KUIS_PERTANYAAN = 'Pertanyaan';
 export const KUIS_BENAR_SALAH_BENAR = 'Benar';
 export const KUIS_BENAR_SALAH_SALAH = 'Salah';

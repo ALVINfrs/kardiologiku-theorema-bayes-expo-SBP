@@ -3,11 +3,18 @@
 import { describe, expect, it } from 'vitest';
 import { buatDbMemori } from './bantuanNode';
 import { jalankanMigrasi } from '../migrations';
-import { seedKbIfNeeded, seedTopikIfNeeded } from '../seed';
+import {
+  seedBelajarIfNeeded,
+  seedKbIfNeeded,
+  seedKontenIfNeeded,
+  seedTopikIfNeeded,
+} from '../seed';
 import {
   ArtikelRepository,
   GamifikasiRepository,
   KuisJawabanRepository,
+  KuisSkorRepository,
+  LencanaRepository,
   MasteryRepository,
   ProgresBacaRepository,
   SoalRepository,
@@ -183,6 +190,70 @@ describe('TopikRepository (T-502)', () => {
     expect(daftar[0].id).toBe('konduksi_ekg');
     expect(daftar[1].id).toBe('sinus');
     expect(daftar[2].id).toBe('fibrilasi_atrium');
+    tutup();
+  });
+});
+
+describe('repository gamifikasi (T-514)', () => {
+  async function dbLengkap(): Promise<{ executor: SqlExecutor; tutup: () => void }> {
+    const { executor, tutup } = buatDbMemori();
+    await jalankanMigrasi(executor);
+    await seedKbIfNeeded(executor);
+    await seedKontenIfNeeded(executor);
+    await seedTopikIfNeeded(executor);
+    await seedBelajarIfNeeded(executor);
+    await executor.runAsync(PENGGUNA_SQL);
+    return { executor, tutup };
+  }
+
+  it('ProgresBaca: hitungSelesai menghitung artikel selesai', async () => {
+    const { executor, tutup } = await dbLengkap();
+    const repo = new ProgresBacaRepository(executor);
+    await repo.simpan('u1', 'art-sinus-normal', 100, 1);
+    await repo.simpan('u1', 'art-bayes', 45, 0);
+    expect(await repo.hitungSelesai('u1')).toBe(1);
+    await repo.simpan('u1', 'art-bayes', 100, 1);
+    expect(await repo.hitungSelesai('u1')).toBe(2);
+    tutup();
+  });
+
+  it('KuisJawaban: hitungBenarPerTipe + pernahBenar + hitungHariIni', async () => {
+    const { executor, tutup } = await dbLengkap();
+    const repo = new KuisJawabanRepository(executor);
+    // S-fa-01 = bs (bukan ekg); S-ekg-01 = ekg (topik fibrilasi_atrium).
+    await repo.catat({
+      id: 'j1', userId: 'u1', soalId: 'S-ekg-01', topikId: 'fibrilasi_atrium',
+      benar: 1, mode: 'ekg', plSebelum: 0.2, plSesudah: 0.5,
+    });
+    await repo.catat({
+      id: 'j2', userId: 'u1', soalId: 'S-fa-01', topikId: 'fibrilasi_atrium',
+      benar: 1, mode: 'latihan', plSebelum: 0.2, plSesudah: 0.5,
+    });
+    expect(await repo.hitungBenarPerTipe('u1', 'ekg')).toBe(1);
+    expect(await repo.hitungBenarPerTipe('u1', 'bs')).toBe(1);
+    expect(await repo.hitungBenarPerTipe('u1', 'pg')).toBe(0);
+    expect(await repo.pernahBenar('u1', 'S-ekg-01')).toBe(true);
+    expect(await repo.pernahBenar('u1', 'S-sinus-01')).toBe(false);
+    const hari = new Date().toISOString().slice(0, 10);
+    expect(await repo.hitungHariIni('u1', hari)).toBe(2);
+    tutup();
+  });
+
+  it('KuisSkor: simpan lalu daftar; Lencana: simpan idempotent + daftar', async () => {
+    const { executor, tutup } = await dbLengkap();
+    const skor = new KuisSkorRepository(executor);
+    await skor.simpan({ id: 'k1', userId: 'u1', benar: 10, jumlah: 10 });
+    await skor.simpan({ id: 'k2', userId: 'u1', benar: 7, jumlah: 10 });
+    const daftar = await skor.daftar('u1');
+    expect(daftar).toHaveLength(2);
+    expect(daftar.some((s) => s.benar === 10 && s.jumlah === 10)).toBe(true);
+    const lencana = new LencanaRepository(executor);
+    await lencana.simpan('u1', 'pembaca_pertama');
+    await lencana.simpan('u1', 'pembaca_pertama');
+    expect(await lencana.daftar('u1')).toEqual(['pembaca_pertama']);
+    expect(await lencana.sudahPunya('u1', 'pembaca_pertama')).toBe(true);
+    expect(await lencana.sudahPunya('u1', 'kutu_buku')).toBe(false);
+    await expect(lencana.simpan('tamu', 'kutu_buku')).rejects.toThrow();
     tutup();
   });
 });

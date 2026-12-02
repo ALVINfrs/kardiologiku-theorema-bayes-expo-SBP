@@ -62,6 +62,8 @@ function penggunaU1() {
 
 const mockSimpanMastery = jest.fn();
 const mockCatatJawaban = jest.fn();
+const mockSimpanGamifikasi = jest.fn();
+const mockSimpanSkor = jest.fn();
 
 function pasangRepoPalsu() {
   const soalBank = SOAL.filter((s) => s.id === 'S-sinus-01');
@@ -76,6 +78,27 @@ function pasangRepoPalsu() {
   jest.spyOn(layananBelajar, 'buatKuisJawabanRepository').mockResolvedValue({
     catat: mockCatatJawaban,
     daftar: async () => [],
+    hitungBenarPerTipe: async () => 0,
+    pernahBenar: async () => false,
+    hitungHariIni: async () => 0,
+  } as never);
+  jest.spyOn(layananBelajar, 'buatGamifikasiRepository').mockResolvedValue({
+    muat: async () => null,
+    simpan: mockSimpanGamifikasi,
+  } as never);
+  jest.spyOn(layananBelajar, 'buatKuisSkorRepository').mockResolvedValue({
+    simpan: mockSimpanSkor,
+    daftar: async () => [],
+  } as never);
+  jest.spyOn(layananBelajar, 'buatLencanaRepository').mockResolvedValue({
+    daftar: async () => [],
+    simpan: jest.fn(),
+    sudahPunya: async () => false,
+  } as never);
+  jest.spyOn(layananBelajar, 'buatProgresBacaRepository').mockResolvedValue({
+    simpan: jest.fn(),
+    muat: async () => null,
+    hitungSelesai: async () => 0,
   } as never);
   jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
     daftar: async () => [{ id: 'sinus', urutan: 2, nama: 'Sinus' }],
@@ -305,6 +328,13 @@ describe('sesi kuis (latihan, bank 1 soal)', () => {
     await waitFor(() => expect(screen.getByText(KUIS_RINGKASAN_JUDUL)).toBeTruthy());
     expect(screen.getByTestId('ringkasan-skor')).toBeTruthy();
     expect(screen.getByText('1/1')).toBeTruthy();
+    // XP sesi: 1 jawaban benar pertama +10 (latihan tanpa bonus selesai).
+    expect(screen.getByText('+10 XP')).toBeTruthy();
+    await waitFor(() =>
+      expect(mockSimpanSkor).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 'u1', benar: 1, jumlah: 1 }),
+      ),
+    );
   });
 
   it('tamu: jawaban tidak menulis DB, ada catatan tamu', async () => {

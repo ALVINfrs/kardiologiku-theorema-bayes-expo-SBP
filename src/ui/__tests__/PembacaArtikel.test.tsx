@@ -75,17 +75,50 @@ const ARTIKEL_PALSU = {
 };
 
 const mockSimpan = jest.fn();
+const mockSimpanGamifikasi = jest.fn();
 
 function pasangRepoProgres() {
-  return jest
-    .spyOn(layananBelajar, 'buatProgresBacaRepository')
-    .mockResolvedValue({ simpan: mockSimpan, muat: async () => null } as never);
+  jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
+    daftar: async () => [],
+    petaHipotesis: async () => ({}),
+  } as never);
+  jest.spyOn(layananBelajar, 'buatGamifikasiRepository').mockResolvedValue({
+    muat: async () => null,
+    simpan: mockSimpanGamifikasi,
+  } as never);
+  jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
+    daftar: async () => [],
+    muat: async () => null,
+    simpan: jest.fn(),
+  } as never);
+  jest.spyOn(layananBelajar, 'buatKuisJawabanRepository').mockResolvedValue({
+    catat: jest.fn(),
+    daftar: async () => [],
+    hitungBenarPerTipe: async () => 0,
+    pernahBenar: async () => false,
+    hitungHariIni: async () => 0,
+  } as never);
+  jest.spyOn(layananBelajar, 'buatKuisSkorRepository').mockResolvedValue({
+    simpan: jest.fn(),
+    daftar: async () => [],
+  } as never);
+  jest.spyOn(layananBelajar, 'buatLencanaRepository').mockResolvedValue({
+    daftar: async () => [],
+    simpan: jest.fn(),
+    sudahPunya: async () => false,
+  } as never);
+  return jest.spyOn(layananBelajar, 'buatProgresBacaRepository').mockResolvedValue({
+    simpan: mockSimpan,
+    muat: async () => null,
+    hitungSelesai: async () => 1,
+  } as never);
 }
 
 beforeEach(() => {
   jest.restoreAllMocks();
   mockDorong.mockClear();
   mockSimpan.mockClear();
+  mockSimpanGamifikasi.mockClear();
   useSesi.setState({ pengguna: penggunaU1(), tamu: false });
 });
 
@@ -114,13 +147,17 @@ describe('PembacaArtikel (T-509)', () => {
     await waitFor(() => expect(screen.getByText('50%')).toBeTruthy());
   });
 
-  it('"Tandai selesai" menyimpan progres 100%', async () => {
+  it('"Tandai selesai" menyimpan progres 100% + bonus streak hari pertama', async () => {
     pasangRepoProgres();
     await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
     fireEvent.press(screen.getByText(EDUKASI_TANDA_SELESAI));
     await waitFor(() =>
       expect(mockSimpan).toHaveBeenCalledWith('u1', 'a-fa', 100, 1),
     );
+    // Waktu baca ~0 ms di tes ⇒ tanpa +20 XP, tapi bonus streak +5 tampil.
+    await waitFor(() => expect(screen.getByTestId('pembaca-xp')).toBeTruthy());
+    expect(screen.getByText('+5 XP')).toBeTruthy();
+    expect(screen.getByText(/Lencana baru: Pembaca Pertama/)).toBeTruthy();
   });
 
   it('tamu: "Tandai selesai" tanpa tulis DB', async () => {

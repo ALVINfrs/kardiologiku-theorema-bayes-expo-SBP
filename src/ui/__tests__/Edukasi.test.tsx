@@ -17,7 +17,6 @@ import {
   EDUKASI_LANJUTKAN_KOSONG,
   EDUKASI_MASUK_SIMPAN,
   EDUKASI_MITOS_JUDUL,
-  EDUKASI_PETA_SEGERA,
   EDUKASI_REKOMENDASI_KOSONG,
   KUIS_JUDUL,
 } from '../../content/strings';
@@ -104,10 +103,18 @@ function pasangRepoPalsu() {
     .mockResolvedValue({ daftar: async () => ARTIKEL_PALSU } as never);
   jest
     .spyOn(layananBelajar, 'buatTopikRepository')
-    .mockResolvedValue({ daftar: async () => TOPIK_PALSU } as never);
+    .mockResolvedValue({
+      daftar: async () => TOPIK_PALSU,
+      petaHipotesis: async () => ({}),
+    } as never);
   const spyGamifikasi = jest
     .spyOn(layananBelajar, 'buatGamifikasiRepository')
     .mockResolvedValue({ muat: async () => GAMIFIKASI_PALSU } as never);
+  jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
+    daftar: async () => [],
+    muat: async () => null,
+    simpan: jest.fn(),
+  } as never);
   return { spyGamifikasi };
 }
 
@@ -130,7 +137,8 @@ describe('Edukasi (T-502)', () => {
     expect(screen.getByText('Rangkaian 5 hari')).toBeTruthy();
     expect(screen.getByText(EDUKASI_REKOMENDASI_KOSONG)).toBeTruthy();
     expect(screen.getByText(EDUKASI_LANJUTKAN_KOSONG)).toBeTruthy();
-    expect(screen.getByText(EDUKASI_PETA_SEGERA)).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('peta-topik-fibrilasi_atrium')).toBeTruthy());
+    expect(screen.getByText('Level')).toBeTruthy();
   });
 
   it('tamu: hub tetap tampil + ajakan masuk, tanpa baca DB gamifikasi', async () => {
@@ -180,6 +188,11 @@ describe('Edukasi (T-502)', () => {
     jest
       .spyOn(layananBelajar, 'buatGamifikasiRepository')
       .mockResolvedValue({ muat: async () => GAMIFIKASI_PALSU } as never);
+    jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
+      daftar: async () => [],
+      muat: async () => null,
+      simpan: jest.fn(),
+    } as never);
     await render(<LayarEdukasi />);
     fireEvent.press(screen.getByLabelText('segmen-artikel'));
     await waitFor(() => expect(screen.getByText(EDUKASI_ARTIKEL_KOSONG)).toBeTruthy());

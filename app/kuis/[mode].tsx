@@ -3,7 +3,7 @@
 // pL) ⇒ lanjut, lalu RingkasanSesi. Latihan adaptif = 10 soal/sesi;
 // ujian = 10; baca EKG = 10 (dibangkitkan); kasus = 10 (dibangkitkan);
 // harian = 5 dari rekomendasi. Tamu: progres di memori sesi saja.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -29,8 +29,17 @@ import {
   KUIS_SUMBER,
   KUIS_TAMU_CATATAN,
 } from '../../src/content/strings';
-import type { Soal, KuisJawabanRepository, MasteryRepository } from '../../src/data/repositories/belajar';
+import type {
+  GamifikasiRepository,
+  KuisJawabanRepository,
+  KuisSkorRepository,
+  LencanaRepository,
+  MasteryRepository,
+  ProgresBacaRepository,
+  Soal,
+} from '../../src/data/repositories/belajar';
 import { statusPenguasaan } from '../../src/engine/bkt';
+import { hitungXp } from '../../src/engine/gamifikasi';
 import { buatKasus, type KasusPasien } from '../../src/engine/kuis';
 import { pilihBerikutnya } from '../../src/engine/pemilihSoal';
 import type { JawabanSoal } from '../../src/engine/penilaian';
@@ -38,7 +47,13 @@ import { susun, type Rekomendasi } from '../../src/engine/rekomendasi';
 import { formatPersen } from '../../src/lib/format';
 import { mulberry32 } from '../../src/lib/rng';
 import * as layananBelajar from '../../src/services/belajar';
-import { jawabSoal, type HasilJawab } from '../../src/services/belajar';
+import {
+  beriXp,
+  periksaLencana,
+  prosesJawabanKuis,
+  simpanSkorSesi,
+  type HasilJawab,
+} from '../../src/services/belajar';
 import { useSesi } from '../../src/store/sesi';
 import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
@@ -166,6 +181,13 @@ export default function LayarKuisMode() {
   const [mastery, setMastery] = useState<MasteryRingkas[]>([]);
   const [repoMastery, setRepoMastery] = useState<MasteryRepository | null>(null);
   const [repoJawaban, setRepoJawaban] = useState<KuisJawabanRepository | null>(null);
+  const [repoGamifikasi, setRepoGamifikasi] = useState<GamifikasiRepository | null>(null);
+  const [repoSkor, setRepoSkor] = useState<KuisSkorRepository | null>(null);
+  const [repoLencana, setRepoLencana] = useState<LencanaRepository | null>(null);
+  const [repoProgres, setRepoProgres] = useState<ProgresBacaRepository | null>(null);
+  const [xpSesi, setXpSesi] = useState(0);
+  const [lencanaBaru, setLencanaBaru] = useState<string[]>([]);
+  const skorTersimpan = useRef(false);
   const [jawabanLalu, setJawabanLalu] = useState<{ soalId: string; dijawabPada: string }[]>([]);
   const [topik, setTopik] = useState<{ id: string; nama: string }[]>([]);
   const [peta, setPeta] = useState<Record<string, string[]>>({});
@@ -192,10 +214,18 @@ export default function LayarKuisMode() {
       let laluMuatan: { soalId: string; dijawabPada: string }[] = [];
       let repoM: MasteryRepository | null = null;
       let repoJ: KuisJawabanRepository | null = null;
+      let repoG: GamifikasiRepository | null = null;
+      let repoS: KuisSkorRepository | null = null;
+      let repoL: LencanaRepository | null = null;
+      let repoP: ProgresBacaRepository | null = null;
       if (pengguna) {
         bankMuatan = await (await layananBelajar.buatSoalRepository()).daftar();
         repoM = await layananBelajar.buatMasteryRepository();
         repoJ = await layananBelajar.buatKuisJawabanRepository();
+        repoG = await layananBelajar.buatGamifikasiRepository();
+        repoS = await layananBelajar.buatKuisSkorRepository();
+        repoL = await layananBelajar.buatLencanaRepository();
+        repoP = await layananBelajar.buatProgresBacaRepository();
         masteryMuatan = (await repoM.daftar(pengguna.id)).map((m) => ({
           topikId: m.topikId,
           pL: m.pl,
@@ -215,6 +245,10 @@ export default function LayarKuisMode() {
       setJawabanLalu(laluMuatan);
       setRepoMastery(repoM);
       setRepoJawaban(repoJ);
+      setRepoGamifikasi(repoG);
+      setRepoSkor(repoS);
+      setRepoLencana(repoL);
+      setRepoProgres(repoP);
     })();
     return () => {
       terpasang = false;
@@ -269,25 +303,39 @@ export default function LayarKuisMode() {
       : null;
   };
 
-  useEffect(() => {
-    if (bank === null || soal !== null || selesai) return;
+  // Soal pertama: penyesuaian state saat render (pola React untuk
+  // turunan dari state yang baru dimuat) — bukan di effect, agar tidak
+  // memicu render berantai (react-hooks/set-state-in-effect). Kondisi
+  // berhenti sendiri: soal terisi, atau sesi selesai. "Main lagi"
+  // (soal=null, selesai=false) mengambil soal pertama lagi.
+  if (bank !== null && soal === null && !selesai) {
     const pertama = pilihSoalBerikutnya([], mastery, jawabanLalu, []);
     if (pertama) setSoal(pertama);
     else setSelesai(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bank]);
+  }
 
   const cek = async () => {
     if (!soal || jawaban === null) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const h = await jawabSoal({
+    const r = await prosesJawabanKuis({
       pengguna,
       soal,
       jawaban,
       mode,
+      sudahDijawab: sudah,
+      topikIds: topik.map((t) => t.id),
       repoMastery: repoMastery ?? undefined,
       repoJawaban: repoJawaban ?? undefined,
+      repoGamifikasi: repoGamifikasi ?? undefined,
+      repoProgres: repoProgres ?? undefined,
+      repoSkor: repoSkor ?? undefined,
+      repoLencana: repoLencana ?? undefined,
     });
+    const h = r.hasil;
+    setXpSesi((x) => x + r.xp);
+    if (r.lencanaBaru.length > 0) {
+      setLencanaBaru((lama) => [...lama, ...r.lencanaBaru.filter((id) => !lama.includes(id))]);
+    }
     const masteryBaru = mastery.some((m) => m.topikId === soal.topikId)
       ? mastery.map((m) => (m.topikId === soal.topikId ? { ...m, pL: h.plSesudah } : m))
       : [...mastery, { topikId: soal.topikId, pL: h.plSesudah }];
@@ -326,6 +374,53 @@ export default function LayarKuisMode() {
       setSelesai(true);
     }
   };
+
+  // Akhir sesi (T-514): simpan skor + bonus selesai (ujian/harian +15)
+  // + cek lencana, sekali per sesi. Tamu: XP dihitung di memori saja.
+  useEffect(() => {
+    if (!selesai || skorTersimpan.current) return;
+    skorTersimpan.current = true;
+    void (async () => {
+      const topikIds = topik.map((t) => t.id);
+      let tambah = 0;
+      const baru: string[] = [];
+      if (pengguna) {
+        await simpanSkorSesi({
+          pengguna,
+          benar: benarHitung,
+          jumlah: sudah.length,
+          repoSkor: repoSkor ?? undefined,
+        });
+        if (mode === 'ujian' || mode === 'harian') {
+          const hasilXp = await beriXp({
+            pengguna,
+            kejadian: { jenis: mode === 'ujian' ? 'ujian_selesai' : 'harian_selesai' },
+            repoGamifikasi: repoGamifikasi ?? undefined,
+          });
+          tambah += hasilXp.ditambah;
+        }
+        baru.push(
+          ...(await periksaLencana({
+            pengguna,
+            topikIds,
+            repoMastery: repoMastery ?? undefined,
+            repoGamifikasi: repoGamifikasi ?? undefined,
+            repoProgres: repoProgres ?? undefined,
+            repoJawaban: repoJawaban ?? undefined,
+            repoSkor: repoSkor ?? undefined,
+            repoLencana: repoLencana ?? undefined,
+          })),
+        );
+      } else if (mode === 'ujian' || mode === 'harian') {
+        tambah += hitungXp({ jenis: mode === 'ujian' ? 'ujian_selesai' : 'harian_selesai' });
+      }
+      if (tambah > 0) setXpSesi((x) => x + tambah);
+      if (baru.length > 0) {
+        setLencanaBaru((lama) => [...lama, ...baru.filter((id) => !lama.includes(id))]);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selesai]);
 
   const bacaArtikel = async () => {
     if (!soal) return;
@@ -366,11 +461,16 @@ export default function LayarKuisMode() {
             perubahan={Object.values(perubahan)}
             rekomendasi={rekomendasiAkhir}
             namaTopik={namaTopik}
+            xp={xpSesi}
+            lencanaBaru={lencanaBaru}
             onMainLagi={() => {
               setSudah([]);
               setDuaTerakhir([]);
               setBenarHitung(0);
               setPerubahan({});
+              setXpSesi(0);
+              setLencanaBaru([]);
+              skorTersimpan.current = false;
               setSelesai(false);
               setSoal(null);
               setJawaban(null);
