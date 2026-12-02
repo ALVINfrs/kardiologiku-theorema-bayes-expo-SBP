@@ -34,6 +34,13 @@ export const ARTIKEL_TANDA_BAHAYA: ArtikelSeed = {
       gaya: 'peringatan',
       teks: 'Hubungi 119/112 atau segera ke IGD. Jangan menyetir sendiri saat ada tanda bahaya.',
     },
+    {
+      tipe: 'video',
+      sumber: 'bundel',
+      assetId: 'nadi-bahaya',
+      judul: 'Video: Cara raba nadi + tanda bahaya',
+      durasi: '0:30',
+    },
     { tipe: 'cek-paham', soalId: 'S-bahaya-01' },
     { tipe: 'cek-paham', soalId: 'S-bahaya-02' },
     { tipe: 'sumber', sumberIds: ['aturan_aplikasi'] },

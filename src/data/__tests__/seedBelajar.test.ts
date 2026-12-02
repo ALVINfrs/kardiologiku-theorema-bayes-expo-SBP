@@ -62,6 +62,28 @@ describe('seed belajar (T-511)', () => {
     tutup();
   });
 
+  it('artikel tanda bahaya punya blok video bundel nadi-bahaya', async () => {
+    const { executor, tutup } = buatDbMemori();
+    await inisialisasiDb(executor);
+    const baris = await executor.getFirstAsync<{ blok_json: string }>(
+      "SELECT blok_json FROM artikel WHERE id = 'art-tanda-bahaya'",
+    );
+    const blok = JSON.parse(baris?.blok_json ?? '[]') as {
+      tipe: string;
+      sumber?: string;
+      assetId?: string;
+    }[];
+    const video = blok.filter((b) => b.tipe === 'video');
+    expect(video.map((b) => b.assetId)).toEqual(['nadi-bahaya']);
+    for (const b of video) {
+      expect(b.sumber).toBe('bundel');
+      expect(
+        (ID_ASET_VIDEO as readonly string[]).includes(b.assetId as string),
+      ).toBe(true);
+    }
+    tutup();
+  });
+
   it('idempotent: seed kedua tidak menambah baris', async () => {
     const { executor, tutup } = buatDbMemori();
     await inisialisasiDb(executor);

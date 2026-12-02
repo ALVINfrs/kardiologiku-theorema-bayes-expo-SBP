@@ -180,7 +180,7 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 
 
 
-**Catatan 2 Des ~20:0x:** video 1/3 (konduksi) selesai + ter-commit (lihat PROGRESS); Step 3 sebagian (1/3 video, YouTube Q2 masih menunggu). Video 2 + 3 menyusul.
+**Catatan 2 Des ~20:2x:** video generate 3/3 SELESAI + ter-commit (konduksi a562f6f, ekg-dasar 4ee5199, nadi-bahaya — lihat PROGRESS); Step 3 sebagian (video selesai, YouTube Q2 masih menunggu persetujuan daftar).
 ### Task B10: Visual di pilihan jawaban kuis (permintaan Alvin 2 Des 18:29)
 
 **Files:**

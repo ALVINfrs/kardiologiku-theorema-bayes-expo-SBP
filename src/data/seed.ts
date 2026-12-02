@@ -249,9 +249,9 @@ const TOPIK: { id: string; urutan: number; nama: string; hipotesis: string[] }[]
 const KUNCI_VERSI_TOPIK = 'topik_seed_versi';
 const VERSI_TOPIK = '1';
 const KUNCI_VERSI_BELAJAR = 'belajar_seed_versi';
-// DEC-66: '2' saat blok video konduksi ditambahkan, '3' saat blok video
-// ekg-dasar ditambahkan (2 Des 2026).
-const VERSI_BELAJAR = '3';
+// DEC-66: '2' video konduksi, '3' video ekg-dasar, '4' video nadi-bahaya
+// (2 Des 2026).
+const VERSI_BELAJAR = '4';
 
 /** Isi teks (isi_md) dari blok artikel — untuk kolom lama artikel. */
 function isiMdDariBlok(blok: BlokArtikel[]): string {
