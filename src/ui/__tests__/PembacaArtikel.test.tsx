@@ -249,4 +249,12 @@ describe('rute artikel (T-509)', () => {
       screen.queryByText(EDUKASI_ARTIKEL_TAK_DITEMUKAN),
     ).toBeNull();
   });
+
+  it('artikel masih dimuat ⇒ Muatan, bukan View kosong (B4)', async () => {
+    jest
+      .spyOn(layananBelajar, 'buatArtikelRepository')
+      .mockResolvedValue({ detail: () => new Promise(() => {}) } as never);
+    await render(<LayarArtikel />);
+    await waitFor(() => expect(screen.getByTestId('muatan')).toBeTruthy());
+  });
 });

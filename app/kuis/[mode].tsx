@@ -26,6 +26,7 @@ import {
   KUIS_PL_TETAP,
   KUIS_PL_TURUN,
   KUIS_SOAL_KE,
+  MUAT_SOAL,
   KUIS_SUMBER,
   KUIS_TAMU_CATATAN,
 } from '../../src/content/strings';
@@ -69,6 +70,7 @@ import { SoalPg } from '../../src/ui/belajar/soal/SoalPg';
 import { SoalUrut } from '../../src/ui/belajar/soal/SoalUrut';
 import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
 import { BatasGalat } from '../../src/ui/components/BatasGalat';
+import { Muatan } from '../../src/ui/components/Muatan';
 
 type ModeKuis = 'latihan' | 'ujian' | 'ekg' | 'kasus' | 'harian';
 
@@ -180,6 +182,9 @@ export default function LayarKuisMode() {
   const [benih] = useState(() => Date.now() % 2147483647);
 
   const [bank, setBank] = useState<Soal[] | null>(null);
+  // B4: tahap muat yang terukur (repo 25% → bank 50% → mastery 75%);
+  // undefined = belum ada tahap terukur ⇒ Muatan tanpa persen.
+  const [tahap, setTahap] = useState<number | undefined>(undefined);
   const [mastery, setMastery] = useState<MasteryRingkas[]>([]);
   const [repoMastery, setRepoMastery] = useState<MasteryRepository | null>(null);
   const [repoJawaban, setRepoJawaban] = useState<KuisJawabanRepository | null>(null);
@@ -211,6 +216,7 @@ export default function LayarKuisMode() {
         repoTopik.daftar(),
         repoTopik.petaHipotesis(),
       ]);
+      if (terpasang) setTahap(25);
       let bankMuatan: Soal[];
       let masteryMuatan: MasteryRingkas[] = [];
       let laluMuatan: { soalId: string; dijawabPada: string }[] = [];
@@ -229,6 +235,7 @@ export default function LayarKuisMode() {
           );
           bankMuatan = SOAL;
         }
+        if (terpasang) setTahap(50);
         repoM = await layananBelajar.buatMasteryRepository();
         repoJ = await layananBelajar.buatKuisJawabanRepository();
         repoG = await layananBelajar.buatGamifikasiRepository();
@@ -243,8 +250,10 @@ export default function LayarKuisMode() {
           soalId: j.soalId,
           dijawabPada: j.dibuatPada,
         }));
+        if (terpasang) setTahap(75);
       } else {
         bankMuatan = SOAL;
+        if (terpasang) setTahap(50);
       }
       if (!terpasang) return;
       setTopik(daftarTopik);
@@ -487,6 +496,8 @@ export default function LayarKuisMode() {
               setFase('jawab');
             }}
           />
+        ) : bank === null ? (
+          <Muatan label={MUAT_SOAL} persen={tahap} />
         ) : soal === null ? (
           <EmptyState judul={KUIS_JUDUL} isi={KUIS_KOSONG} />
         ) : (

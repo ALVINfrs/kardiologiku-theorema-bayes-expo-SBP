@@ -15,6 +15,7 @@ import {
   EDUKASI_SEGMENT_REFERENSI,
   EDUKASI_SEMUA,
   KUIS_JUDUL,
+  MUAT_EDUKASI,
 } from '../../src/content/strings';
 import type { Artikel, Topik } from '../../src/data/repositories/belajar';
 import * as layananBelajar from '../../src/services/belajar';
@@ -27,6 +28,7 @@ import { Chip } from '../../src/ui/components/Chip';
 import { EmptyState } from '../../src/ui/components/EmptyState';
 import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
 import { BatasGalat } from '../../src/ui/components/BatasGalat';
+import { Muatan } from '../../src/ui/components/Muatan';
 import { ARTIKEL } from '../../src/content/artikel';
 import { artikelSeedKeArtikel } from '../../src/data/seed';
 
@@ -47,16 +49,19 @@ export default function Layar() {
   const [topik, setTopik] = useState<Topik[]>([]);
   const [kueri, setKueri] = useState('');
   const [topikTerpilih, setTopikTerpilih] = useState<string | null>(null);
+  // B4: tahap muat yang terukur (topik 33% → artikel 66%); undefined =
+  // belum ada tahap terukur ⇒ Muatan tanpa persen.
+  const [tahap, setTahap] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     let terpasang = true;
     (async () => {
       const repoArtikel = await layananBelajar.buatArtikelRepository();
       const repoTopik = await layananBelajar.buatTopikRepository();
-      const [daftarArtikel, daftarTopik] = await Promise.all([
-        repoArtikel.daftar(),
-        repoTopik.daftar(),
-      ]);
+      const daftarTopik = await repoTopik.daftar();
+      if (terpasang) setTahap(33);
+      const daftarArtikel = await repoArtikel.daftar();
+      if (terpasang) setTahap(66);
       if (terpasang) {
         if (daftarArtikel.length === 0) {
           // B1: seed belum jalan (DB kosong) — hub tetap menampilkan modul kode.
@@ -129,7 +134,9 @@ export default function Layar() {
                 ))}
               </View>
             </ScrollView>
-            {artikel === null ? null : tersaring.length === 0 ? (
+            {artikel === null ? (
+              <Muatan label={MUAT_EDUKASI} persen={tahap} />
+            ) : tersaring.length === 0 ? (
               <EmptyState judul={EDUKASI_SEGMENT_ARTIKEL} isi={EDUKASI_ARTIKEL_KOSONG} />
             ) : (
               <View className="gap-3">

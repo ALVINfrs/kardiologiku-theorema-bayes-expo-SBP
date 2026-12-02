@@ -3,13 +3,14 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { buatJadwal } from '../../../sim/beatSchedule';
-import { IRAMA, iramaDariId } from '../../../sim/rhythms';
+import { IRAMA } from '../../../sim/rhythms';
 import { KB } from '../../../knowledge/seed';
 import { formatBpm } from '../../../lib/format';
 import {
   EDUKASI_EKG_BPM,
   EDUKASI_EKG_IRAMA,
   EDUKASI_WIDGET_EKG,
+  WIDGET_TIDAK_VALID,
 } from '../../../content/strings';
 import { EkgStrip } from '../../sim/EkgStrip';
 import { Chip } from '../../components/Chip';
@@ -24,14 +25,28 @@ function namaIrama(id: string): string {
 export function EkgSlider() {
   const [iramaId, setIramaId] = useState('normal');
   const [bpm, setBpm] = useState<number | null>(null);
-  const spec = iramaDariId(iramaId);
-  const bpmEfektif = bpm ?? spec.bpm;
+  // B4: cari spesifikasi tanpa melempar — irama tak dikenal ⇒ fallback teks.
+  const spec = IRAMA.find((s) => s.id === iramaId) ?? null;
+  const bpmEfektif = bpm ?? spec?.bpm ?? 60;
   const schedule = useMemo(
-    () => buatJadwal({ ...spec, bpm: bpmEfektif }, DURASI_MS, 1),
+    () => (spec ? buatJadwal({ ...spec, bpm: bpmEfektif }, DURASI_MS, 1) : null),
     [spec, bpmEfektif],
   );
   const [mulai] = useState(() => Date.now());
   const getTime = () => (Date.now() - mulai) / 1000;
+
+  if (!spec) {
+    return (
+      <View className="gap-3">
+        <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
+          {EDUKASI_WIDGET_EKG}
+        </Text>
+        <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
+          {WIDGET_TIDAK_VALID}
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <View className="gap-3">
@@ -67,7 +82,9 @@ export function EkgSlider() {
         onUbah={setBpm}
         testID="ekg-bpm"
       />
-      <EkgStrip schedule={schedule} getTime={getTime} testID="ekg-slider-strip" />
+      {schedule ? (
+        <EkgStrip schedule={schedule} getTime={getTime} testID="ekg-slider-strip" />
+      ) : null}
     </View>
   );
 }

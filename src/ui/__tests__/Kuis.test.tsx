@@ -420,3 +420,22 @@ describe('B1: bank DB kosong ⇒ fallback ke modul SOAL', () => {
     spyPeringat.mockRestore();
   });
 });
+
+describe('B4: bank masih null ⇒ Muatan (bukan EmptyState)', () => {
+  it('daftar() belum selesai ⇒ Muatan, bukan "Belum ada soal."', async () => {
+    jest
+      .spyOn(layananBelajar, 'buatTopikRepository')
+      .mockResolvedValue({
+        daftar: async () => [{ id: 'sinus', urutan: 2, nama: 'Sinus' }],
+        petaHipotesis: async () => ({
+          sinus: ['normal', 'sinus_takikardia', 'sinus_bradikardia'],
+        }),
+      } as never);
+    jest
+      .spyOn(layananBelajar, 'buatSoalRepository')
+      .mockResolvedValue({ daftar: () => new Promise(() => {}) } as never);
+    await render(<LayarKuisMode />);
+    await waitFor(() => expect(screen.getByTestId('muatan')).toBeTruthy());
+    expect(screen.queryByText(KUIS_KOSONG)).toBeNull();
+  });
+});

@@ -608,6 +608,11 @@ export const EDUKASI_WIDGET_NADI = 'Hitung nadimu';
 export const EDUKASI_WIDGET_BANDINGKAN = 'Bandingkan dua irama';
 export const WIDGET_GAGAL_JUDUL = 'Bagian ini tidak bisa ditampilkan';
 export const WIDGET_GAGAL_ISI = 'Ada galat di bagian ini. Bagian lain tetap bisa dipakai.';
+export const WIDGET_TIDAK_VALID =
+  'Widget ini tidak bisa ditampilkan karena datanya tidak valid.';
+export const MUAT_ARTIKEL = 'Memuat artikel…';
+export const MUAT_SOAL = 'Memuat soal…';
+export const MUAT_EDUKASI = 'Memuat konten Edukasi…';
 export const EDUKASI_KONDUKSI_NORMAL = 'Konduksi normal';
 export const EDUKASI_KONDUKSI_WPW = 'Konduksi WPW (jalur tambahan)';
 export const EDUKASI_NORMAL = 'Normal';

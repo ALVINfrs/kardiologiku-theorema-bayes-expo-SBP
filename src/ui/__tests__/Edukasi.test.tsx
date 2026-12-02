@@ -220,6 +220,19 @@ describe('Edukasi (T-502)', () => {
     );
   });
 
+  it('artikel/topik masih null ⇒ Muatan (B4)', async () => {
+    pasangRepoPalsu();
+    jest
+      .spyOn(layananBelajar, 'buatArtikelRepository')
+      .mockResolvedValue({ daftar: () => new Promise(() => {}) } as never);
+    jest
+      .spyOn(layananBelajar, 'buatTopikRepository')
+      .mockResolvedValue({ daftar: () => new Promise(() => {}) } as never);
+    await render(<LayarEdukasi />);
+    fireEvent.press(screen.getByLabelText('segmen-artikel'));
+    await waitFor(() => expect(screen.getByTestId('muatan')).toBeTruthy());
+  });
+
   it('Kuis: segmen membuka pemilih mode (T-513)', async () => {
     pasangRepoPalsu();
     await render(<LayarEdukasi />);

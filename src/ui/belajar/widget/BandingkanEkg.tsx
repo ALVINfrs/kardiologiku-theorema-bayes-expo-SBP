@@ -4,13 +4,14 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { buatJadwal } from '../../../sim/beatSchedule';
-import { IRAMA, iramaDariId } from '../../../sim/rhythms';
+import { IRAMA } from '../../../sim/rhythms';
 import { KB } from '../../../knowledge/seed';
 import {
   EDUKASI_BANDINGKAN_A,
   EDUKASI_BANDINGKAN_B,
   EDUKASI_BANDINGKAN_PEMBANDING,
   EDUKASI_WIDGET_BANDINGKAN,
+  WIDGET_TIDAK_VALID,
 } from '../../../content/strings';
 import { EkgStrip } from '../../sim/EkgStrip';
 import { Chip } from '../../components/Chip';
@@ -58,10 +59,32 @@ export function BandingkanEkg() {
   const [idA, setIdA] = useState('normal');
   const [idB, setIdB] = useState('fibrilasi_atrium');
   const [posisi, setPosisi] = useState(50);
-  const jadwalA = useMemo(() => buatJadwal(iramaDariId(idA), DURASI_MS, 1), [idA]);
-  const jadwalB = useMemo(() => buatJadwal(iramaDariId(idB), DURASI_MS, 1), [idB]);
+  // B4: cari spesifikasi tanpa melempar — irama tak dikenal ⇒ fallback teks.
+  const specA = IRAMA.find((s) => s.id === idA) ?? null;
+  const specB = IRAMA.find((s) => s.id === idB) ?? null;
+  const jadwalA = useMemo(
+    () => (specA ? buatJadwal(specA, DURASI_MS, 1) : null),
+    [specA],
+  );
+  const jadwalB = useMemo(
+    () => (specB ? buatJadwal(specB, DURASI_MS, 1) : null),
+    [specB],
+  );
   const [mulai] = useState(() => Date.now());
   const getTime = () => (Date.now() - mulai) / 1000;
+
+  if (!specA || !specB) {
+    return (
+      <View className="gap-3">
+        <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
+          {EDUKASI_WIDGET_BANDINGKAN}
+        </Text>
+        <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
+          {WIDGET_TIDAK_VALID}
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <View className="gap-3">
@@ -81,12 +104,16 @@ export function BandingkanEkg() {
         onPilih={setIdB}
       />
       <View style={{ width: LEBAR_STRIP }}>
-        <EkgStrip schedule={jadwalB} getTime={getTime} testID="bandingkan-b" />
+        {jadwalB ? (
+          <EkgStrip schedule={jadwalB} getTime={getTime} testID="bandingkan-b" />
+        ) : null}
         <View
           className="absolute left-0 top-0 overflow-hidden"
           style={{ width: `${posisi}%` }}
         >
-          <EkgStrip schedule={jadwalA} getTime={getTime} testID="bandingkan-a" />
+          {jadwalA ? (
+            <EkgStrip schedule={jadwalA} getTime={getTime} testID="bandingkan-a" />
+          ) : null}
         </View>
       </View>
       <Penggeser
