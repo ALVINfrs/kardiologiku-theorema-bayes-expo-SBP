@@ -12,7 +12,6 @@ import {
   AUTH_MASUK_JUDUL,
   AUTH_MASUK_TAMU,
   AUTH_MASUK_TOMBOL,
-  AUTH_SANDI_KUAT,
   AUTH_SEMBUNYI_SANDI,
   AUTH_TAMPIL_SANDI,
   AUTH_TERKUNCI,
@@ -187,13 +186,12 @@ describe('Login (T-203)', () => {
     expect(await screen.findByLabelText(AUTH_SEMBUNYI_SANDI)).toBeTruthy();
   });
 
-  it('meter kekuatan tampil saat mengetik sandi', async () => {
+  it('meter kekuatan TIDAK tampil di Login (B16)', async () => {
     pasangAuthPalsu({});
     await render(<Login />);
-    expect(screen.queryByTestId('meter-kekuatan')).toBeNull();
     fireEvent.changeText(await screen.findByLabelText('masuk-sandi'), 'Rahasia123!');
-    expect(await screen.findByTestId('meter-kekuatan')).toBeTruthy();
-    expect(await screen.findByText(AUTH_SANDI_KUAT)).toBeTruthy();
+    await waitFor(() => expect(screen.getByDisplayValue('Rahasia123!')).toBeTruthy());
+    expect(screen.queryByTestId('meter-kekuatan')).toBeNull();
   });
 });
 

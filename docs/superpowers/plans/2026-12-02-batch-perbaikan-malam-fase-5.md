@@ -343,3 +343,9 @@ mentok. Tidak ada perbaikan kode untuk 3c — buktinya di HP sesudah B2 + B3.
 ### DoD
 - tsc/lint/cek:kelas 0; vitest + jest hijau; expo export OK.
 - Tes: Login ketik sandi ⇒ `meter-kekuatan` tetap null; Daftar ketik sandi ⇒ meter tampil (tes lama).
+
+## Keputusan 2 Des 19:45 WIB — TIDAK ADA lagi yang menunggu jawaban Alvin
+- Menjawab "Masih nunggu jawaban dari gua yang mana?": topik video 3 SUDAH diputuskan (DEC-72, delegasi 19:12 WIB) — jangan ditanya lagi.
+- **Q2 (daftar YouTube) DITUTUP oleh delegasi (DEC-77):** side chat mengkurasi + memverifikasi sendiri (tautan hidup, channel kredibel/edukatif, nyambung 3 topik + artikel; tiap entri: judul + channel + URL + alasan). Tanpa persetujuan Alvin. Syarat persetujuan Q2 di DEC-70 digantikan.
+- **Q3 (GIF) DITUTUP oleh pilihan main chat (DEC-78):** 3 GIF — (1) jantung berdetak, (2) impuls konduksi SA → AV → His → Purkinje, (3) strip EKG berjalan. Metode produksi bebas (Remotion/kode atau generate), bundle offline, tampil di artikel.
+- Urutan eksekusi: B16 commit dulu (verifikasi penuh sedang jalan) → B5 (GIF) → B7 YouTube → laporan status + Gerbang Fase 5.

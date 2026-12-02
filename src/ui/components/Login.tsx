@@ -179,6 +179,7 @@ export function Login() {
             accessibilityLabel="masuk-sandi"
             onFocus={alirPelan}
             returnKeyType="done"
+            tampilkanMeter={false}
           />
 
           {galat.umum ? (
