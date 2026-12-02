@@ -1,6 +1,6 @@
 // T-509: pembaca artikel interaktif (§14.2). Jest + RNTL; render async;
 // layanan belajar di-spyOn (pola T-109); expo-router di-mock.
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import LayarArtikel from '../../../app/edukasi/artikel/[id]';
 import { PembacaArtikel } from '../belajar/PembacaArtikel';
@@ -207,7 +207,10 @@ describe('PembacaArtikel (T-509)', () => {
       ]),
     };
     await render(<PembacaArtikel artikel={artikelGambar} pengguna={penggunaU1()} />);
-    expect(screen.getByTestId('ilustrasi-il_bpm_kategori')).toBeTruthy();
+    // Ilustrasi muncul 2× (thumbnail header B6 follow-up + blok gambar).
+    expect(
+      screen.getAllByTestId('ilustrasi-il_bpm_kategori').length,
+    ).toBeGreaterThan(0);
   });
 });
 
@@ -248,6 +251,23 @@ describe('rute artikel (T-509)', () => {
     expect(
       screen.queryByText(EDUKASI_ARTIKEL_TAK_DITEMUKAN),
     ).toBeNull();
+  });
+
+  it('pembaca menampilkan thumbnail di header (B6 follow-up)', async () => {
+    mockParamsPalsu = { id: ARTIKEL[0].id };
+    pasangRepoProgres();
+    jest
+      .spyOn(layananBelajar, 'buatArtikelRepository')
+      .mockResolvedValue({ detail: async () => null } as never);
+    await render(<LayarArtikel />);
+    const wadah = await waitFor(() =>
+      screen.getByTestId(`artikel-gambar-${ARTIKEL[0].id}`),
+    );
+    // Ilustrasi pertama artikel (il_ekg_normal) ada DI DALAM wadah header,
+    // bukan cuma di badan artikel.
+    expect(
+      within(wadah).getByTestId('ilustrasi-il_ekg_normal'),
+    ).toBeTruthy();
   });
 
   it('artikel masih dimuat ⇒ Muatan, bukan View kosong (B4)', async () => {

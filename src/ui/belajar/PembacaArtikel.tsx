@@ -47,6 +47,7 @@ import { BayesSlider } from './widget/BayesSlider';
 import { NadiHitung } from './widget/NadiHitung';
 import { BandingkanEkg } from './widget/BandingkanEkg';
 import { ILUSTRASI, Ilustrasi } from './ilustrasi';
+import { ilustrasiPertama } from './ilustrasiPertama';
 import { RUANG_TAB_BAWAH } from '../theme';
 import { BatasGalat } from '../components/BatasGalat';
 
@@ -237,21 +238,33 @@ export function PembacaArtikel({
       onMomentumScrollEnd={() => simpanProgres(progresRef.current, selesai)}
       scrollEventThrottle={100}
     >
-      <Text className="font-display text-[28px] leading-[34px] text-ink">{artikel.judul}</Text>
-      <View className="mt-2 flex-row flex-wrap gap-2">
-        <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
-          {`${artikel.menitBaca} ${EDUKASI_MENIT_BACA}`}
-        </Text>
-        {artikel.divalidasi === 1 ? (
-          <Text className="font-sans-bold text-[15px] leading-[22px] text-ink">
-            {EDUKASI_DIVALIDASI}
+      <View className="flex-row gap-3">
+        <View
+          testID={`artikel-gambar-${artikel.id}`}
+          className="h-16 w-16 overflow-hidden rounded-card bg-paper"
+        >
+          <Ilustrasi id={ilustrasiPertama(artikel.blokJson)} />
+        </View>
+        <View className="flex-1">
+          <Text className="font-display text-[28px] leading-[34px] text-ink">
+            {artikel.judul}
           </Text>
-        ) : null}
-        {artikel.status === 'draf' ? (
-          <Text className="font-sans-bold text-[15px] leading-[22px] text-ink">
-            {EDUKASI_DRAF_BELUM_DIVALIDASI}
-          </Text>
-        ) : null}
+          <View className="mt-2 flex-row flex-wrap gap-2">
+            <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
+              {`${artikel.menitBaca} ${EDUKASI_MENIT_BACA}`}
+            </Text>
+            {artikel.divalidasi === 1 ? (
+              <Text className="font-sans-bold text-[15px] leading-[22px] text-ink">
+                {EDUKASI_DIVALIDASI}
+              </Text>
+            ) : null}
+            {artikel.status === 'draf' ? (
+              <Text className="font-sans-bold text-[15px] leading-[22px] text-ink">
+                {EDUKASI_DRAF_BELUM_DIVALIDASI}
+              </Text>
+            ) : null}
+          </View>
+        </View>
       </View>
 
       <View className="mt-4">
