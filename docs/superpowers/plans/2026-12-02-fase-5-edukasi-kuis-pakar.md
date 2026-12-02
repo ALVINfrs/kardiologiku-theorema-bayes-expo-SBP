@@ -620,3 +620,10 @@ Checklist untuk HP Alvin di akhir fase (butir (9) + tambahan khusus):
   menunggu persetujuan Alvin. Merge + tag `fase-5-selesai` hanya atas
   persetujuan Alvin.
 - Ledger progres (bukan di git): `.superpowers/sdd/2026-12-02-fase-5-edukasi-kuis-pakar/progress.md`.
+
+## Batch perbaikan malam (2 Des 2026, perintah Alvin ~18:09)
+
+Plan + DoD batch ada di `docs/superpowers/plans/2026-12-02-batch-perbaikan-malam-fase-5.md`
+(task B1–B7, komit `B<n>: ...`). Gerbang Fase 5 jalan SESUDAH batch.
+Keputusan video berubah: DEC-68 (menggantikan DEC-65). Dashboard (Beranda)
+lebih interaktif/edukatif = backlog SESUDAH Fase 5, bukan batch ini.
