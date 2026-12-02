@@ -381,11 +381,11 @@ mentok. Tidak ada perbaikan kode untuk 3c — buktinya di HP sesudah B2 + B3.
 
 **Temuan terverifikasi dari kode (2 Des 21:3x):** simpan progres SUDAH jalan di PembacaArtikel (onScrollEndDrag/onMomentumScrollEnd + Tandai selesai; `repoRef` di-assign line 240 + guard line 254 — BUKAN null-ref bug). Yang TIDAK ADA: hub TIDAK PERNAH membaca progres — `HubBelajar.tsx:118-120` EmptyState tanpa syarat untuk Rekomendasi + Lanjutkan; effect hub hanya memuat gamifikasi.
 
-- [ ] **Step 1: Write the failing test** — progres tersimpan (artikel A 50%, belum selesai) ⇒ hub tampil kartu "Lanjutkan membaca" (artikel A + persen + ketuk → reader); tanpa progres ⇒ EmptyState `EDUKASI_LANJUTKAN_KOSONG`.
-- [ ] **Step 2: Run test to verify it fails** — FAIL (hub selalu EmptyState).
-- [ ] **Step 3: Implement** — hub effect muat ProgresBaca (belum selesai, urut diperbarui terbaru) + detail artikel; kartu per item (judul + persen + tombol Lanjutkan → `/edukasi/artikel/[id]`); loading Muatan saat memuat; timeout 5 dtk (pola B13/B15).
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP.
-- [ ] **Step 5: Commit** — `B18: Lanjutkan membaca di hub`.
+- [x] **Step 1: Write the failing test** — progres tersimpan (artikel A 50%, belum selesai) ⇒ hub tampil kartu "Lanjutkan membaca" (artikel A + persen + ketuk → reader); tanpa progres ⇒ EmptyState `EDUKASI_LANJUTKAN_KOSONG`.
+- [x] **Step 2: Run test to verify it fails** — FAIL (hub selalu EmptyState).
+- [x] **Step 3: Implement** — hub effect muat ProgresBaca (belum selesai, urut diperbarui terbaru) + detail artikel; kartu per item (judul + persen + tombol Lanjutkan → `/edukasi/artikel/[id]`); loading Muatan saat memuat; timeout 5 dtk (pola B13/B15).
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP.
+- [x] **Step 5: Commit** — `B18: Lanjutkan membaca di hub`.
 
 ### Task B19: Cek-paham bisa dicek + umpan balik tampil (keluhan 20:36 #3)
 

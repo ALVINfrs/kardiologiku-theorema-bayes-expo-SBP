@@ -533,6 +533,8 @@ export const EDUKASI_REKOMENDASI_KOSONG =
   'Rekomendasi muncul setelah kamu melakukan deteksi dan belajar.';
 export const EDUKASI_LANJUTKAN_JUDUL = 'Lanjutkan membaca';
 export const EDUKASI_LANJUTKAN_KOSONG = 'Belum ada artikel yang sedang kamu baca.';
+export const EDUKASI_LANJUTKAN_TOMBOL = 'Lanjutkan';
+export const EDUKASI_LANJUTKAN_PERSEN = '{persen} dibaca';
 export const EDUKASI_KUIS_HARI_INI = 'Kuis hari ini';
 export const EDUKASI_KUIS_HARI_INI_KOSONG = 'Kuis hari ini segera hadir.';
 export const EDUKASI_KUIS_HARI_INI_MULAI = 'Mulai kuis hari ini';

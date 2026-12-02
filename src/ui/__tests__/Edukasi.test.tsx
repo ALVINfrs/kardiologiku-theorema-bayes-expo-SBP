@@ -20,6 +20,8 @@ import {
   EDUKASI_KUIS_HARI_INI_KOSONG,
   EDUKASI_KUIS_HARI_INI_MULAI,
   EDUKASI_LANJUTKAN_KOSONG,
+  EDUKASI_LANJUTKAN_PERSEN,
+  EDUKASI_LANJUTKAN_TOMBOL,
   EDUKASI_MASUK_SIMPAN,
   EDUKASI_MITOS_JUDUL,
   EDUKASI_REKOMENDASI_KOSONG,
@@ -359,5 +361,66 @@ describe('B13: artikel DB lambat/gagal → fallback modul ARTIKEL', () => {
       () => expect(screen.getByTestId('artikel-art-konduksi-ekg')).toBeTruthy(),
       { timeout: 8000 },
     );
+  });
+});
+
+describe('B18: lanjutkan membaca di hub', () => {
+  it('progres tersimpan ⇒ kartu judul + persen + ketuk → pembaca', async () => {
+    pasangRepoPalsu();
+    jest.spyOn(layananBelajar, 'buatArtikelRepository').mockResolvedValue({
+      daftar: async () => ARTIKEL_PALSU,
+      detail: async (id: string) =>
+        ARTIKEL_PALSU.find((a) => a.id === id) ?? null,
+    } as never);
+    jest
+      .spyOn(layananBelajar, 'buatProgresBacaRepository')
+      .mockResolvedValue({
+        daftarBelumSelesai: async () => [
+          {
+            userId: 'u1',
+            artikelId: 'a1',
+            persen: 50,
+            selesai: 0,
+            diperbarui: '2026-12-02',
+          },
+        ],
+      } as never);
+    await render(<LayarEdukasi />);
+    await waitFor(() => expect(screen.getByTestId('lanjutkan-a1')).toBeTruthy());
+    expect(screen.getByText('Mengenal fibrilasi atrium')).toBeTruthy();
+    expect(
+      screen.getByText(EDUKASI_LANJUTKAN_PERSEN.replace('{persen}', '50%')),
+    ).toBeTruthy();
+    expect(screen.queryByText(EDUKASI_LANJUTKAN_KOSONG)).toBeNull();
+    fireEvent.press(screen.getByText(EDUKASI_LANJUTKAN_TOMBOL));
+    await waitFor(() =>
+      expect(mockDorong).toHaveBeenCalledWith('/edukasi/artikel/a1'),
+    );
+  });
+
+  it('tanpa progres ⇒ EmptyState', async () => {
+    pasangRepoPalsu();
+    jest
+      .spyOn(layananBelajar, 'buatProgresBacaRepository')
+      .mockResolvedValue({ daftarBelumSelesai: async () => [] } as never);
+    await render(<LayarEdukasi />);
+    await waitFor(() =>
+      expect(screen.getByText(EDUKASI_LANJUTKAN_KOSONG)).toBeTruthy(),
+    );
+  });
+
+  it('progres menggantung ⇒ EmptyState sesudah batas waktu, bukan Muatan selamanya', async () => {
+    pasangRepoPalsu();
+    jest
+      .spyOn(layananBelajar, 'buatProgresBacaRepository')
+      .mockResolvedValue({
+        daftarBelumSelesai: () => new Promise<never>(() => {}),
+      } as never);
+    await render(<LayarEdukasi />);
+    await waitFor(
+      () => expect(screen.getByText(EDUKASI_LANJUTKAN_KOSONG)).toBeTruthy(),
+      { timeout: 8000 },
+    );
+    expect(screen.queryByTestId('muatan')).toBeNull();
   });
 });

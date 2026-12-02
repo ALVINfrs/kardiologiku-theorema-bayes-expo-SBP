@@ -14,6 +14,8 @@ import {
   EDUKASI_KUIS_HARI_INI_MULAI,
   EDUKASI_LANJUTKAN_JUDUL,
   EDUKASI_LANJUTKAN_KOSONG,
+  EDUKASI_LANJUTKAN_PERSEN,
+  EDUKASI_LANJUTKAN_TOMBOL,
   EDUKASI_LIHAT_LENCANA,
   EDUKASI_MASUK_SIMPAN,
   EDUKASI_RANGKAIAN,
@@ -23,26 +25,65 @@ import {
   EDUKASI_XP,
   EDUKASI_XP_KOSONG,
   GAMIFIKASI_LEVEL,
+  MUAT_EDUKASI,
 } from '../../content/strings';
 import type { Gamifikasi } from '../../data/repositories/belajar';
 import type { Pengguna } from '../../data/repositories/user';
 import { level, xpUntukLevel } from '../../engine/gamifikasi';
+import { BATAS_MUAT_MS, denganBatasWaktu } from '../../lib/batasWaktu';
+import { formatPersen } from '../../lib/format';
 import * as layananBelajar from '../../services/belajar';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { EmptyState } from '../components/EmptyState';
+import { Muatan } from '../components/Muatan';
 import { useTema } from '../useTema';
 import { PetaBelajar } from './PetaBelajar';
+
+/** Satu kartu lanjutkan membaca (B18): artikel + persen terakhir. */
+interface KartuLanjutkan {
+  id: string;
+  judul: string;
+  persen: number;
+}
 
 export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
   const router = useRouter();
   const warna = useTema();
   const [gamifikasi, setGamifikasi] = useState<Gamifikasi | null>(null);
   const [dimuat, setDimuat] = useState(false);
+  // B18: null = belum dimuat; [] = tidak ada yang sedang dibaca.
+  const [lanjutkan, setLanjutkan] = useState<KartuLanjutkan[] | null>(null);
 
   useEffect(() => {
     if (!pengguna) return;
     let terpasang = true;
+    (async () => {
+      // B18: progres baca — gagal/timeout ⇒ EmptyState, bukan Muatan selamanya.
+      try {
+        const daftar = await denganBatasWaktu(
+          (async () => {
+            const repoP = await layananBelajar.buatProgresBacaRepository();
+            const belum = await repoP.daftarBelumSelesai(pengguna.id);
+            const repoA = await layananBelajar.buatArtikelRepository();
+            const kartu = await Promise.all(
+              belum.map(async (p) => {
+                const a = await repoA.detail(p.artikelId);
+                return a
+                  ? { id: p.artikelId, judul: a.judul, persen: p.persen }
+                  : null;
+              }),
+            );
+            return kartu.filter((k): k is KartuLanjutkan => k !== null);
+          })(),
+          BATAS_MUAT_MS,
+        );
+        if (terpasang) setLanjutkan(daftar);
+      } catch {
+        console.warn('[edukasi] progres baca gagal dimuat — lanjutkan kosong');
+        if (terpasang) setLanjutkan([]);
+      }
+    })();
     (async () => {
       const repo = await layananBelajar.buatGamifikasiRepository();
       const baris = await repo.muat(pengguna.id);
@@ -117,7 +158,39 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
 
       <EmptyState judul={EDUKASI_REKOMENDASI_JUDUL} isi={EDUKASI_REKOMENDASI_KOSONG} />
 
-      <EmptyState judul={EDUKASI_LANJUTKAN_JUDUL} isi={EDUKASI_LANJUTKAN_KOSONG} />
+      {!pengguna ? (
+        <EmptyState judul={EDUKASI_LANJUTKAN_JUDUL} isi={EDUKASI_LANJUTKAN_KOSONG} />
+      ) : lanjutkan === null ? (
+        <Muatan label={MUAT_EDUKASI} />
+      ) : lanjutkan.length === 0 ? (
+        <EmptyState judul={EDUKASI_LANJUTKAN_JUDUL} isi={EDUKASI_LANJUTKAN_KOSONG} />
+      ) : (
+        <View className="gap-4">
+          <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
+            {EDUKASI_LANJUTKAN_JUDUL}
+          </Text>
+          {lanjutkan.map((item) => (
+            <Card key={item.id}>
+              <View testID={`lanjutkan-${item.id}`} className="gap-2">
+                <Text className="font-sans-bold text-[15px] leading-[22px] text-ink">
+                  {item.judul}
+                </Text>
+                <Text className="font-sans text-[13px] leading-[18px] text-ink-muted">
+                  {EDUKASI_LANJUTKAN_PERSEN.replace(
+                    '{persen}',
+                    formatPersen(item.persen),
+                  )}
+                </Text>
+                <Button
+                  label={EDUKASI_LANJUTKAN_TOMBOL}
+                  varian="secondary"
+                  onPress={() => router.push(`/edukasi/artikel/${item.id}`)}
+                />
+              </View>
+            </Card>
+          ))}
+        </View>
+      )}
 
       <Card>
         <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">

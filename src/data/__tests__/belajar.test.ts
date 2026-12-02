@@ -217,6 +217,22 @@ describe('repository gamifikasi (T-514)', () => {
     tutup();
   });
 
+  it('ProgresBaca: daftarBelumSelesai hanya yang belum selesai (B18)', async () => {
+    const { executor, tutup } = await dbLengkap();
+    const repo = new ProgresBacaRepository(executor);
+    await repo.simpan('u1', 'art-sinus-normal', 100, 1);
+    await repo.simpan('u1', 'art-bayes', 45, 0);
+    await repo.simpan('u1', 'art-konduksi-ekg', 80, 0);
+    const belum = await repo.daftarBelumSelesai('u1');
+    expect(belum.map((p) => p.artikelId).sort()).toEqual([
+      'art-bayes',
+      'art-konduksi-ekg',
+    ]);
+    expect(belum.find((p) => p.artikelId === 'art-bayes')?.persen).toBe(45);
+    expect(await repo.daftarBelumSelesai('u2')).toEqual([]);
+    tutup();
+  });
+
   it('KuisJawaban: hitungBenarPerTipe + pernahBenar + hitungHariIni', async () => {
     const { executor, tutup } = await dbLengkap();
     const repo = new KuisJawabanRepository(executor);
