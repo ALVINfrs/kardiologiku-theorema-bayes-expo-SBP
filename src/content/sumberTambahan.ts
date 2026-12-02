@@ -49,4 +49,10 @@ export const SUMBER_TAMBAHAN: SumberBaru[] = [
     penulis: 'National Heart, Lung, and Blood Institute (NHLBI), NIH',
     url: 'https://www.nhlbi.nih.gov/health/arrhythmias',
   },
+  {
+    id: 'wiki_bayes',
+    jenis: 'lainnya',
+    judul: "Bayes' theorem",
+    url: 'https://en.wikipedia.org/wiki/Bayes%27s_theorem',
+  },
 ];

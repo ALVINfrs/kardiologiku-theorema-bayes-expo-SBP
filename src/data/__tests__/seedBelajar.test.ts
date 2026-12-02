@@ -1,0 +1,56 @@
+// T-511: seed artikel + soal — DB segar terisi 16 artikel + 70 soal,
+// cek-paham merujuk soal yang ada, dan idempotent. Vitest, adapter
+// node:sqlite.
+import { describe, expect, it } from 'vitest';
+import { buatDbMemori } from './bantuanNode';
+import { inisialisasiDb } from '../init';
+
+describe('seed belajar (T-511)', () => {
+  it('DB segar: 16 artikel + 70 soal', async () => {
+    const { executor, tutup } = buatDbMemori();
+    await inisialisasiDb(executor);
+    const a = await executor.getFirstAsync<{ n: number }>(
+      'SELECT COUNT(*) AS n FROM artikel',
+    );
+    const s = await executor.getFirstAsync<{ n: number }>(
+      'SELECT COUNT(*) AS n FROM soal',
+    );
+    expect(a?.n).toBe(16);
+    expect(s?.n).toBe(70);
+    tutup();
+  });
+
+  it('setiap cek-paham merujuk soal yang ada', async () => {
+    const { executor, tutup } = buatDbMemori();
+    await inisialisasiDb(executor);
+    const baris = await executor.getAllAsync<{ blok_json: string }>(
+      'SELECT blok_json FROM artikel',
+    );
+    const soal = await executor.getAllAsync<{ id: string }>('SELECT id FROM soal');
+    const idSoal = new Set(soal.map((x) => x.id));
+    for (const b of baris) {
+      const blok = JSON.parse(b.blok_json) as { tipe: string; soalId?: string }[];
+      for (const blokSatu of blok) {
+        if (blokSatu.tipe === 'cek-paham') {
+          expect(idSoal.has(blokSatu.soalId as string)).toBe(true);
+        }
+      }
+    }
+    tutup();
+  });
+
+  it('idempotent: seed kedua tidak menambah baris', async () => {
+    const { executor, tutup } = buatDbMemori();
+    await inisialisasiDb(executor);
+    await inisialisasiDb(executor);
+    const a = await executor.getFirstAsync<{ n: number }>(
+      'SELECT COUNT(*) AS n FROM artikel',
+    );
+    const s = await executor.getFirstAsync<{ n: number }>(
+      'SELECT COUNT(*) AS n FROM soal',
+    );
+    expect(a?.n).toBe(16);
+    expect(s?.n).toBe(70);
+    tutup();
+  });
+});

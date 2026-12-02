@@ -8,6 +8,9 @@ import type { SqlExecutor } from './db';
 import { GLOSARIUM } from '../content/glosarium';
 import { MITOS_FAKTA } from '../content/mitos';
 import { SUMBER_TAMBAHAN } from '../content/sumberTambahan';
+import { ARTIKEL } from '../content/artikel';
+import { SOAL } from '../content/soal';
+import type { BlokArtikel } from '../content/artikelSchema';
 
 export interface HasilSeed {
   disisipkan: number;
@@ -239,6 +242,98 @@ const TOPIK: { id: string; urutan: number; nama: string; hipotesis: string[] }[]
 
 const KUNCI_VERSI_TOPIK = 'topik_seed_versi';
 const VERSI_TOPIK = '1';
+const KUNCI_VERSI_BELAJAR = 'belajar_seed_versi';
+const VERSI_BELAJAR = '1';
+
+/** Isi teks (isi_md) dari blok artikel — untuk kolom lama artikel. */
+function isiMdDariBlok(blok: BlokArtikel[]): string {
+  const baris: string[] = [];
+  for (const b of blok) {
+    if (b.tipe === 'judul' || b.tipe === 'paragraf' || b.tipe === 'callout') {
+      baris.push(b.teks);
+    } else if (b.tipe === 'daftar') {
+      baris.push(...b.butir);
+    } else if (b.tipe === 'gambar') {
+      baris.push(b.alt);
+    }
+  }
+  return baris.join('\n\n');
+}
+
+export async function seedBelajarIfNeeded(ex: SqlExecutor): Promise<HasilSeed> {
+  const meta = await ex.getFirstAsync<{ value: string }>(
+    'SELECT value FROM app_meta WHERE key = ?',
+    [KUNCI_VERSI_BELAJAR],
+  );
+  if (meta?.value === VERSI_BELAJAR) {
+    return { disisipkan: 0, dilewati: 0 };
+  }
+
+  let disisipkan = 0;
+  await ex.withTransactionAsync(async () => {
+    for (const a of ARTIKEL) {
+      const topik = TOPIK.find((t) => t.id === a.topikId);
+      const hipotesisId = topik && topik.hipotesis.length === 1 ? topik.hipotesis[0] : null;
+      await ex.runAsync(
+        `INSERT INTO artikel (id, kategori, judul, ringkasan, isi_md, hipotesis_id, sumber_id, divalidasi, bawaan, topik_id, blok_json, menit_baca, status)
+         VALUES (?, ?, ?, NULL, ?, ?, ?, 0, 1, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           kategori = excluded.kategori, judul = excluded.judul, isi_md = excluded.isi_md,
+           hipotesis_id = excluded.hipotesis_id, sumber_id = excluded.sumber_id,
+           topik_id = excluded.topik_id, blok_json = excluded.blok_json,
+           menit_baca = excluded.menit_baca, status = excluded.status`,
+        [
+          a.id,
+          a.topikId,
+          a.judul,
+          isiMdDariBlok(a.blok),
+          hipotesisId,
+          a.sumberId,
+          a.topikId,
+          JSON.stringify(a.blok),
+          a.menitBaca,
+          a.status,
+        ],
+      );
+      disisipkan += 1;
+    }
+
+    for (const s of SOAL) {
+      await ex.runAsync(
+        `INSERT INTO soal (id, topik_id, tipe, tingkat, pertanyaan, ilustrasi_id, opsi_json, kunci_json, toleransi, penjelasan, sumber_id, status, bawaan)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+         ON CONFLICT(id) DO UPDATE SET
+           topik_id = excluded.topik_id, tipe = excluded.tipe, tingkat = excluded.tingkat,
+           pertanyaan = excluded.pertanyaan, ilustrasi_id = excluded.ilustrasi_id,
+           opsi_json = excluded.opsi_json, kunci_json = excluded.kunci_json,
+           toleransi = excluded.toleransi, penjelasan = excluded.penjelasan,
+           sumber_id = excluded.sumber_id, status = excluded.status`,
+        [
+          s.id,
+          s.topikId,
+          s.tipe,
+          s.tingkat,
+          s.pertanyaan,
+          s.ilustrasiId,
+          s.opsiJson,
+          s.kunciJson,
+          s.toleransi,
+          s.penjelasan,
+          s.sumberId,
+          s.status,
+        ],
+      );
+      disisipkan += 1;
+    }
+
+    await ex.runAsync(
+      `INSERT INTO app_meta (key, value) VALUES (?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      [KUNCI_VERSI_BELAJAR, VERSI_BELAJAR],
+    );
+  });
+  return { disisipkan, dilewati: 0 };
+}
 
 export async function seedTopikIfNeeded(ex: SqlExecutor): Promise<HasilSeed> {
   const meta = await ex.getFirstAsync<{ value: string }>(
