@@ -1295,3 +1295,47 @@ describe('Overlay loading tahan sampai frame pertama (T-433)', () => {
   });
 });
 
+// T-434: tombol zoom di luar heart-gesture (tak bisa dicuri PanResponder).
+describe('Tombol zoom di luar heart-gesture (T-434)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('zoom-masuk/zoom-keluar bukan turunan heart-gesture', async () => {
+    mockMuat(DATA_PALSU);
+    await render(
+      <HeartView3D
+        schedule={jadwal('normal')}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel={false}
+        tembusPandang
+      />,
+    );
+    for (const id of ['zoom-masuk', 'zoom-keluar']) {
+      const tombol = await screen.findByTestId(id);
+      // Naik ke leluhur (pola hitSlop T-430): bila ada yang
+      // ber-testID 'heart-gesture', tombol masih anak PanResponder.
+      let leluhur: {
+        props?: Record<string, unknown>;
+        parent?: unknown;
+      } | null = tombol as unknown as {
+        props?: Record<string, unknown>;
+        parent?: unknown;
+      };
+      let diDalamGesture = false;
+      while (leluhur) {
+        if (leluhur.props?.testID === 'heart-gesture') {
+          diDalamGesture = true;
+          break;
+        }
+        leluhur = (leluhur.parent ?? null) as {
+          props?: Record<string, unknown>;
+          parent?: unknown;
+        } | null;
+      }
+      expect(diDalamGesture).toBe(false);
+    }
+  });
+});
+

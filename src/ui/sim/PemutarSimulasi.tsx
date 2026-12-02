@@ -13,6 +13,7 @@ import { KB } from '../../knowledge/seed';
 import { buatJadwal, type BeatKind, type BeatSchedule } from '../../sim/beatSchedule';
 import { infoKetuk, penandaDetak, type GelombangKetuk, type InfoKetuk } from '../../sim/ekgInteraktif';
 import { detakKini, teksFaseImpuls } from '../../sim/konduksi';
+import { targetGulirKartu } from '../../sim/gulirKartu';
 import { iramaDariId, modeDariIrama } from '../../sim/rhythms';
 import { infoDariIdBagian, kunciDariIdBagian, type ModeTampilan } from '../../content/infoBagian';
 import { kaitanIrama } from '../../content/kaitanIrama';
@@ -309,7 +310,10 @@ export function PemutarSimulasi({
     const t = setTimeout(() => setKilauKartu(false), 1200);
     if (kartuY.current !== null) {
       gulirRef.current?.scrollTo({
-        y: Math.max(0, kartuY.current - 8),
+        // T-434: sisakan 128 px panggung di atas kartu (targetGulirKartu)
+        // — dulu kartuY - 8 membuat panggung hilang dari layar sehingga
+        // kontrol 3D tak bisa dipencet abis mencet label.
+        y: targetGulirKartu(kartuY.current),
         animated: !reduceMotion,
       });
     }
@@ -499,7 +503,8 @@ export function PemutarSimulasi({
             // kartu sudah ada).
             if (bagianDipilih) {
               gulirRef.current?.scrollTo({
-                y: Math.max(0, e.nativeEvent.layout.y - 8),
+                // T-434: sama seperti efek di atas — panggung tetap terlihat.
+                y: targetGulirKartu(e.nativeEvent.layout.y),
                 animated: !reduceMotion,
               });
             }

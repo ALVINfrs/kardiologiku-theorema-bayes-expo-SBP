@@ -2225,55 +2225,60 @@ export function HeartView3D({
           onPilihBagian={onPilihBagian}
           bagianDipilih={bagianDipilih}
         />
-        {/* T-420: tombol zoom mockup (`.zoom-btns`) — lingkaran 48×48,
-            border 1,5, latar surface, font 27 bold. Reset pindah ke
-            kontrol pemutar (terakhir di blok mockup). */}
-        <View style={{ position: 'absolute', right: 12, bottom: 12, gap: 8 }}>
-          <Pressable
-            testID="zoom-masuk"
-            accessibilityLabel={SIMULASI_ZOOM_MASUK}
-            onPress={() => {
-              // T-415: tombol zoom rasio (mockup z*0,72) + akhiri
-              // ikuti-impuls (endFollow mockup).
-              setZoom(zoomTombol(putaran.current.z, 'masuk'));
-              onAkhiriIkuti?.();
-            }}
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 24,
-              borderWidth: 1.5,
-              borderColor: warna.line,
-              backgroundColor: warna.surface,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={{ fontSize: 27, fontWeight: '700', color: warna.ink }}>+</Text>
-          </Pressable>
-          <Pressable
-            testID="zoom-keluar"
-            accessibilityLabel={SIMULASI_ZOOM_KELUAR}
-            onPress={() => {
-              // T-415: tombol zoom rasio (mockup z*1,38) + akhiri
-              // ikuti-impuls (endFollow mockup).
-              setZoom(zoomTombol(putaran.current.z, 'keluar'));
-              onAkhiriIkuti?.();
-            }}
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 24,
-              borderWidth: 1.5,
-              borderColor: warna.line,
-              backgroundColor: warna.surface,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={{ fontSize: 27, fontWeight: '700', color: warna.ink }}>−</Text>
-          </Pressable>
-        </View>
+      </View>
+      {/* T-434: tombol zoom DI LUAR heart-gesture — dulu anak View
+          ber-PanResponder: ketuk tombol dengan gerak jari ≥12px dicuri
+          PanResponder (onMoveShouldSetPanResponder) sehingga onPress
+          batal. Sebagai sibling (di atas gesture View), sentuhan tombol
+          tak pernah sampai ke PanResponder. Posisi absolut sama. */}
+      {/* T-420: tombol zoom mockup (`.zoom-btns`) — lingkaran 48×48,
+          border 1,5, latar surface, font 27 bold. Reset pindah ke
+          kontrol pemutar (terakhir di blok mockup). */}
+      <View style={{ position: 'absolute', right: 12, bottom: 12, gap: 8 }}>
+        <Pressable
+          testID="zoom-masuk"
+          accessibilityLabel={SIMULASI_ZOOM_MASUK}
+          onPress={() => {
+            // T-415: tombol zoom rasio (mockup z*0,72) + akhiri
+            // ikuti-impuls (endFollow mockup).
+            setZoom(zoomTombol(putaran.current.z, 'masuk'));
+            onAkhiriIkuti?.();
+          }}
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: 24,
+            borderWidth: 1.5,
+            borderColor: warna.line,
+            backgroundColor: warna.surface,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ fontSize: 27, fontWeight: '700', color: warna.ink }}>+</Text>
+        </Pressable>
+        <Pressable
+          testID="zoom-keluar"
+          accessibilityLabel={SIMULASI_ZOOM_KELUAR}
+          onPress={() => {
+            // T-415: tombol zoom rasio (mockup z*1,38) + akhiri
+            // ikuti-impuls (endFollow mockup).
+            setZoom(zoomTombol(putaran.current.z, 'keluar'));
+            onAkhiriIkuti?.();
+          }}
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: 24,
+            borderWidth: 1.5,
+            borderColor: warna.line,
+            backgroundColor: warna.surface,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ fontSize: 27, fontWeight: '700', color: warna.ink }}>−</Text>
+        </Pressable>
       </View>
       {/* T-433: overlay loading — di atas Canvas + kontrol sampai frame
           pertama keluar; menahan sentuhan selama panggung belum siap. */}

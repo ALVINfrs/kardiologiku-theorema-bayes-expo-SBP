@@ -1,7 +1,7 @@
 // T-406: layar Simulasi — daftar 12 irama + pemutar sinkron (§12.6).
 // Jest + RNTL. R3F di-mock (Canvas → View); GLB lewat useMuatGlb yang di-spyOn.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Dimensions } from 'react-native';
+import { Dimensions, ScrollView } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { KB } from '../../knowledge/seed';
 import { buatJadwal } from '../../sim/beatSchedule';
@@ -430,6 +430,33 @@ describe('Ketuk label terlihat hasilnya + strip mentok tepi (T-427)', () => {
     const kertas = await screen.findByTestId('ekg-strip-simulasi-kertas');
     expect(kertas.props.style.width).toBe(Dimensions.get('window').width);
     expect(screen.getByTestId('strip-penuh').props.style.marginHorizontal).toBe(-16);
+  });
+});
+
+describe('Kartu detail tak menutupi panggung (T-434)', () => {
+  beforeEach(() => {
+    mockIrama.value = 'normal';
+    useSimulasi.setState({ iramaId: 'normal', berjalan: false, kecepatan: 1, haptic: true });
+    jest.spyOn(MuatGlb, 'useMuatGlb').mockReturnValue({ data: DATA_PALSU, gagal: false, progres: 0, fase: 'jantung' });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('ketuk label → gulir ke kartuY-8-128 (panggung 128px tetap terlihat)', async () => {
+    const gulir = jest
+      .spyOn(ScrollView.prototype, 'scrollTo')
+      .mockImplementation(() => {});
+    await render(<PemutarSimulasi />);
+    fireEvent.press(await screen.findByTestId('label-jalur-nodus-av'));
+    await screen.findByTestId('detail-bagian');
+    // Layout kartu di y=454 (di bawah panggung 320) — onLayout
+    // memicu gulir ke targetGulirKartu(454) = 318.
+    fireEvent(screen.getByTestId('detail-bagian'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 454, width: 328, height: 300 } },
+    });
+    expect(gulir).toHaveBeenCalledWith(expect.objectContaining({ y: 318 }));
   });
 });
 
