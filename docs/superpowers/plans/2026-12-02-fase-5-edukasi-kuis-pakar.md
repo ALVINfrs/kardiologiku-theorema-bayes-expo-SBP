@@ -530,20 +530,20 @@ Dipakai kembali tanpa diubah: `src/sim/ekgSynth.ts`,
   `tambahSoal(soal, alasan, userId)` — semua menulis
   `log_perubahan_kb` + menaikkan versi KB + menandai `diubah_pakar`
 
-- [ ] **Step 1: Write the failing test** — `kb.test.ts`: validasi
+- [x] **Step 1: Write the failing test** — `kb.test.ts`: validasi
   0 < p < 1 dan jumlah baris = 1; ubah tanpa alasan ditolak
   (Review Focus 5); log tercatat (siapa, kapan, lama→baru, alasan);
   seed ulang tidak menimpa baris `diubah_pakar = 1`; pakar dapat
   mengubah status artikel dan soal (tercatat di log).
   `ModePakar.test.tsx`: rute terlindungi RequireRole (tamu/user
   dialihkan); editor tampil untuk pakar/admin.
-- [ ] **Step 2: Run test to verify it fails** — FAIL (KbService
+- [x] **Step 2: Run test to verify it fails** — FAIL (KbService
   belum ada).
-- [ ] **Step 3: Implement** — editor hipotesis/variabel + validasi +
+- [x] **Step 3: Implement** — editor hipotesis/variabel + validasi +
   status + sumber + alasan wajib + log + versi naik (PRD T-506);
   perluasan status artikel/soal (setelah T-511).
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau.
-- [ ] **Step 5: Commit** — `T-506: Mode Pakar`.
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau.
+- [x] **Step 5: Commit** — `T-506: Mode Pakar`.
 
 ### Task 14: T-507 Ekspor/impor KB JSON
 

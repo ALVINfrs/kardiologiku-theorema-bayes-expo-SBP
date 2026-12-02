@@ -7,6 +7,8 @@ import LayarPakar from '../../../app/pakar/index';
 import LayarPengguna from '../../../app/admin/pengguna';
 import { RequireRole } from '../components/RequireRole';
 import * as layananAdmin from '../../services/admin';
+import * as layananKb from '../../services/kb';
+import * as layananBelajar from '../../services/belajar';
 import { ADMIN_JUDUL } from '../../content/strings';
 import type { Pengguna } from '../../data/repositories/user';
 import type { Role } from '../../engine/types';
@@ -121,7 +123,26 @@ describe('RequireRole (T-204)', () => {
     await waitFor(() => expect(mockRedirect).toHaveBeenCalledWith('/(auth)/login'));
   });
 
-  it('guard pakar: user dialihkan, pakar melihat placeholder', async () => {
+  it('guard pakar: user dialihkan, pakar melihat hub Mode Pakar', async () => {
+    // Layar pakar kini layar nyata (T-506), bukan placeholder: pabrik
+    // layanan di-spy supaya tes guard tidak membuka DB asli (dynamic
+    // import expo-sqlite tidak jalan di Jest — pelajaran T-513).
+    jest.spyOn(layananKb, 'muatKb').mockResolvedValue({
+      versi: '0.1.0',
+      status: 'estimasi',
+      catatan: '',
+      acuan: {},
+      hipotesis: [],
+      variabel: [],
+    });
+    jest.spyOn(layananKb, 'versiKb').mockResolvedValue('0.1.0');
+    jest.spyOn(layananKb, 'daftarLog').mockResolvedValue([]);
+    jest
+      .spyOn(layananBelajar, 'buatArtikelRepository')
+      .mockResolvedValue({ daftar: async () => [] } as never);
+    jest
+      .spyOn(layananBelajar, 'buatSoalRepository')
+      .mockResolvedValue({ daftar: async () => [] } as never);
     aturSesi('user');
     await render(<LayarPakar />);
     await waitFor(() => expect(mockRedirect).toHaveBeenCalledWith('/(tabs)'));

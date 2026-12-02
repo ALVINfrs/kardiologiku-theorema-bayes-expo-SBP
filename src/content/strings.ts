@@ -447,6 +447,41 @@ export const PROFIL_HAPUS_ISI =
 export const PROFIL_KELUAR = 'Keluar';
 export const PROFIL_TAMU = 'Anda masuk sebagai tamu. Daftar untuk menyimpan riwayat.';
 export const PROFIL_MODE_PAKAR = 'Mode Pakar';
+
+// Mode Pakar (T-506).
+export const PAKAR_JUDUL = 'Mode Pakar';
+export const PAKAR_HIPOTESIS = 'Hipotesis';
+export const PAKAR_VARIABEL = 'Variabel';
+export const PAKAR_ARTIKEL = 'Artikel';
+export const PAKAR_SOAL = 'Soal';
+export const PAKAR_RIWAYAT = 'Riwayat perubahan';
+export const PAKAR_VERSI = 'Versi KB';
+export const PAKAR_ALASAN_LABEL = 'Alasan perubahan (wajib)';
+export const PAKAR_ALASAN_WAJIB = 'Alasan wajib diisi.';
+export const PAKAR_P_TIDAK_VALID = 'Nilai peluang harus di antara 0 dan 1 (tidak termasuk 0 dan 1).';
+export const PAKAR_TIDAK_BOLEH_KB = 'Hanya Pakar atau Admin yang boleh mengubah basis pengetahuan.';
+export const PAKAR_TIDAK_BOLEH_KONTEN = 'Hanya Pakar atau Admin yang boleh mengelola konten.';
+export const PAKAR_TIDAK_DITEMUKAN = 'Data tidak ditemukan.';
+export const PAKAR_SUMBER_TIDAK_ADA = 'Sumber tidak ditemukan.';
+export const PAKAR_STATUS_TIDAK_VALID = 'Status tidak valid.';
+export const PAKAR_TIDAK_ADA_PERUBAHAN = 'Tidak ada perubahan yang disimpan.';
+export const PAKAR_SOAL_TIDAK_VALID =
+  'Soal tidak valid: pertanyaan, penjelasan, dan kunci jawaban wajib diisi.';
+export const PAKAR_PRIOR_LABEL = 'Prior';
+export const PAKAR_NAMA_LABEL = 'Nama';
+export const PAKAR_RINGKAS_LABEL = 'Ringkasan';
+export const PAKAR_DESKRIPSI_LABEL = 'Deskripsi';
+export const PAKAR_SARAN_LABEL = 'Saran';
+export const PAKAR_KEPARAHAN_LABEL = 'Keparahan';
+export const PAKAR_STATUS_LABEL = 'Status';
+export const PAKAR_ACUAN_LABEL = 'Sumber acuan';
+export const PAKAR_PERTANYAAN_LABEL = 'Pertanyaan';
+export const PAKAR_BANTUAN_LABEL = 'Bantuan';
+export const PAKAR_SIMPAN = 'Simpan perubahan';
+export const PAKAR_BERHASIL = 'Perubahan tersimpan. Versi KB naik.';
+export const PAKAR_TAMBAH_SOAL = 'Tambah soal';
+export const PAKAR_SOAL_BARU_JUDUL = 'Soal baru';
+
 export const PROFIL_KELOLA_PENGGUNA = 'Kelola Pengguna';
 
 // Riwayat (T-205).

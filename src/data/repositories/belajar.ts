@@ -165,6 +165,15 @@ export class ArtikelRepository {
     }
     return hasil;
   }
+
+  /** Ubah status + divalidasi (T-506). Mengembalikan jumlah baris. */
+  async ubahStatus(id: string, status: string, divalidasi: number): Promise<number> {
+    const hasil = await this.ex.runAsync(
+      'UPDATE artikel SET status = ?, divalidasi = ? WHERE id = ?',
+      [status, divalidasi, id],
+    );
+    return hasil.changes;
+  }
 }
 
 export class SoalRepository {
@@ -237,6 +246,15 @@ export class SoalRepository {
       if (s) hasil.push(s);
     }
     return hasil;
+  }
+
+  /** Ubah status (T-506). Mengembalikan jumlah baris. */
+  async ubahStatus(id: string, status: string): Promise<number> {
+    const hasil = await this.ex.runAsync('UPDATE soal SET status = ? WHERE id = ?', [
+      status,
+      id,
+    ]);
+    return hasil.changes;
   }
 }
 

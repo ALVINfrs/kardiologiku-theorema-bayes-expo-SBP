@@ -1,0 +1,108 @@
+// Editor status soal Mode Pakar (T-506, perluasan): estimasi/draf/
+// tervalidasi, alasan wajib. Hanya pakar/admin.
+import { useEffect, useState } from 'react';
+import { ScrollView, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { RequireRole } from '../../../src/ui/components/RequireRole';
+import { SectionTitle } from '../../../src/ui/components/SectionTitle';
+import { Button } from '../../../src/ui/components/Button';
+import { Chip } from '../../../src/ui/components/Chip';
+import { useSesi } from '../../../src/store/sesi';
+import { ubahStatusSoal, type StatusSoal } from '../../../src/services/kb';
+import { buatSoalRepository } from '../../../src/services/belajar';
+import type { Soal } from '../../../src/data/repositories/belajar';
+import {
+  PAKAR_ALASAN_LABEL,
+  PAKAR_BERHASIL,
+  PAKAR_SIMPAN,
+  PAKAR_STATUS_LABEL,
+} from '../../../src/content/strings';
+
+const STATUS: StatusSoal[] = ['estimasi', 'draf', 'tervalidasi'];
+
+const KE_INPUT_BESAR =
+  'rounded-card border-[1.5px] border-line bg-surface px-4 py-3 font-sans text-[15px] text-ink';
+
+export default function Layar() {
+  return (
+    <RequireRole peran={['pakar', 'admin']}>
+      <LayarDalam />
+    </RequireRole>
+  );
+}
+
+function LayarDalam() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const pengguna = useSesi((s) => s.pengguna);
+  const [soal, setSoal] = useState<Soal | null>(null);
+  const [status, setStatus] = useState<StatusSoal>('estimasi');
+  const [alasan, setAlasan] = useState('');
+  const [galat, setGalat] = useState('');
+  const [berhasil, setBerhasil] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+    void (async () => {
+      const repo = await buatSoalRepository();
+      const s = await repo.detail(id);
+      if (!s) return;
+      setSoal(s);
+      setStatus(s.status as StatusSoal);
+    })();
+  }, [id]);
+
+  if (!soal) return null;
+
+  const simpan = async () => {
+    if (!pengguna) return;
+    setGalat('');
+    setBerhasil(false);
+    try {
+      await ubahStatusSoal(pengguna.role, id ?? '', status, alasan, pengguna.id);
+      setBerhasil(true);
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  return (
+    <ScrollView className="flex-1 bg-paper px-6 pb-8 pt-14">
+      <Text className="font-display text-[28px] text-ink">{soal.pertanyaan}</Text>
+      <Text className="mt-1 font-sans text-[15px] text-ink-muted">
+        {soal.tipe} · tingkat {soal.tingkat} · status: {soal.status}
+      </Text>
+
+      <View className="mt-6 gap-4">
+        <View>
+          <SectionTitle judul={PAKAR_STATUS_LABEL} />
+          <View className="flex-row flex-wrap gap-2">
+            {STATUS.map((s) => (
+              <Chip key={s} label={s} aktif={status === s} onPress={() => setStatus(s)} />
+            ))}
+          </View>
+        </View>
+        <View>
+          <SectionTitle judul={PAKAR_ALASAN_LABEL} />
+          <TextInput
+            testID="pakar-alasan"
+            value={alasan}
+            onChangeText={setAlasan}
+            multiline
+            className={KE_INPUT_BESAR}
+          />
+        </View>
+        {galat !== '' && (
+          <Text testID="pakar-galat" className="font-sans text-[15px] text-warn">
+            {galat}
+          </Text>
+        )}
+        {berhasil && (
+          <Text testID="pakar-berhasil" className="font-sans text-[15px] text-ink">
+            {PAKAR_BERHASIL}
+          </Text>
+        )}
+        <Button label={PAKAR_SIMPAN} onPress={() => void simpan()} />
+      </View>
+    </ScrollView>
+  );
+}

@@ -1,0 +1,358 @@
+// T-506: layar Mode Pakar. Layanan di-mock (asli teruji di vitest);
+// sesi via useSesi; router + SecureStore di-mock (pola T-504).
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import LayarPakar from '../../../app/pakar/index';
+import LayarHipotesis from '../../../app/pakar/hipotesis/[id]';
+import LayarVariabel from '../../../app/pakar/variabel/[id]';
+import LayarArtikel from '../../../app/pakar/artikel/[id]';
+import {
+  PAKAR_BERHASIL,
+  PAKAR_SIMPAN,
+} from '../../content/strings';
+import { useSesi } from '../../store/sesi';
+import type { BasisPengetahuan } from '../../engine/types';
+import type { DetailHipotesis, DetailVariabel } from '../../data/repositories/kb';
+
+const KB_PALSU: BasisPengetahuan = {
+  versi: '0.1.0',
+  status: 'estimasi',
+  catatan: '',
+  acuan: { esc_af_2020: 'ESC AF 2020' },
+  hipotesis: [
+    {
+      id: 'normal',
+      urutan: 0,
+      nama: 'Normal',
+      ringkas: 'Irama normal.',
+      deskripsi: 'Deskripsi normal.',
+      saran: 'Saran normal.',
+      keparahan: 'rendah',
+      prior: 0.3,
+      acuan: [],
+    },
+    {
+      id: 'svt',
+      urutan: 5,
+      nama: 'SVT',
+      ringkas: 'Takikardia supraventrikel.',
+      deskripsi: 'Deskripsi SVT.',
+      saran: 'Saran SVT.',
+      keparahan: 'sedang',
+      prior: 0.09,
+      acuan: [],
+    },
+  ],
+  variabel: [
+    {
+      id: 'onset_mendadak',
+      kelompok: 'denyut',
+      tipe: 'biner',
+      pertanyaan: 'Apakah debarannya mulai dan berhenti secara mendadak?',
+      bantuan: 'Bantuan onset.',
+      pYa: [0.03, 0.9],
+    },
+  ],
+};
+
+const DETAIL_HIPOTESIS: DetailHipotesis = {
+  id: 'normal',
+  urutan: 0,
+  nama: 'Normal',
+  ringkas: 'Irama normal.',
+  deskripsi: 'Deskripsi normal.',
+  saran: 'Saran normal.',
+  keparahan: 'rendah',
+  prior: 0.3,
+  status: 'estimasi',
+  acuan: [],
+};
+
+const DETAIL_VARIABEL: DetailVariabel = {
+  id: 'onset_mendadak',
+  kelompok: 'denyut',
+  tipe: 'biner',
+  pertanyaan: 'Apakah debarannya mulai dan berhenti secara mendadak?',
+  bantuan: 'Bantuan onset.',
+  nilai: [
+    { id: 'ya', label: 'Ya' },
+    { id: 'tidak', label: 'Tidak' },
+  ],
+  likelihood: [
+    { hipotesisId: 'normal', nilaiId: 'ya', p: 0.03, sumberId: null, status: 'estimasi' },
+    { hipotesisId: 'normal', nilaiId: 'tidak', p: 0.97, sumberId: null, status: 'estimasi' },
+    { hipotesisId: 'svt', nilaiId: 'ya', p: 0.9, sumberId: null, status: 'estimasi' },
+    { hipotesisId: 'svt', nilaiId: 'tidak', p: 0.1, sumberId: null, status: 'estimasi' },
+  ],
+};
+
+const mockMuatKb = jest.fn(async (): Promise<BasisPengetahuan> => KB_PALSU);
+const mockVersiKb = jest.fn(async (): Promise<string> => '0.1.0');
+const mockDaftarLog = jest.fn(async () => [
+  {
+    id: 1,
+    userId: 'u1',
+    waktu: '2026-12-02T10:00:00.000Z',
+    entitas: 'hipotesis',
+    entitasRef: 'normal',
+    nilaiLama: '{"prior":0.3}',
+    nilaiBaru: '{"prior":0.35}',
+    alasan: 'Koreksi prior',
+  },
+]);
+const mockDetailHipotesis = jest.fn(
+  async (..._args: unknown[]): Promise<DetailHipotesis | null> => DETAIL_HIPOTESIS,
+);
+const mockDetailVariabel = jest.fn(
+  async (..._args: unknown[]): Promise<DetailVariabel | null> => DETAIL_VARIABEL,
+);
+const mockUbahHipotesis = jest.fn(async (..._args: unknown[]): Promise<void> => undefined);
+const mockUbahVariabel = jest.fn(async (..._args: unknown[]): Promise<void> => undefined);
+const mockUbahStatusArtikel = jest.fn(
+  async (..._args: unknown[]): Promise<void> => undefined,
+);
+const mockUbahStatusSoal = jest.fn(async (..._args: unknown[]): Promise<void> => undefined);
+const mockTambahSoal = jest.fn(async (..._args: unknown[]): Promise<string> => 'S-baru-1');
+
+jest.mock('../../services/kb', () => ({
+  muatKb: () => mockMuatKb(),
+  versiKb: () => mockVersiKb(),
+  daftarLog: () => mockDaftarLog(),
+  detailHipotesis: (...args: unknown[]) => mockDetailHipotesis(...args),
+  detailVariabel: (...args: unknown[]) => mockDetailVariabel(...args),
+  ubahHipotesis: (...args: unknown[]) => mockUbahHipotesis(...args),
+  ubahVariabel: (...args: unknown[]) => mockUbahVariabel(...args),
+  ubahStatusArtikel: (...args: unknown[]) => mockUbahStatusArtikel(...args),
+  ubahStatusSoal: (...args: unknown[]) => mockUbahStatusSoal(...args),
+  tambahSoal: (...args: unknown[]) => mockTambahSoal(...args),
+}));
+
+const mockDaftarArtikel = jest.fn(async () => [
+  {
+    id: 'art-bayes',
+    kategori: 'bayes',
+    judul: 'Teorema Bayes',
+    ringkasan: null,
+    isiMd: '',
+    hipotesisId: null,
+    sumberId: 'wiki_bayes',
+    divalidasi: 0,
+    bawaan: 1,
+    topikId: 'bayes',
+    blokJson: null,
+    menitBaca: 5,
+    status: 'draf',
+  },
+]);
+const mockDetailArtikel = jest.fn(async () => ({
+  id: 'art-bayes',
+  kategori: 'bayes',
+  judul: 'Teorema Bayes',
+  ringkasan: null,
+  isiMd: '',
+  hipotesisId: null,
+  sumberId: 'wiki_bayes',
+  divalidasi: 0,
+  bawaan: 1,
+  topikId: 'bayes',
+  blokJson: null,
+  menitBaca: 5,
+  status: 'draf',
+}));
+const mockDaftarSoal = jest.fn(async () => []);
+const mockDetailSoal = jest.fn(async () => null);
+const mockDaftarTopik = jest.fn(async () => []);
+const mockBuatArtikelRepository = jest.fn(async () => ({
+  daftar: () => mockDaftarArtikel(),
+  detail: () => mockDetailArtikel(),
+}));
+const mockBuatSoalRepository = jest.fn(async () => ({
+  daftar: () => mockDaftarSoal(),
+  detail: () => mockDetailSoal(),
+}));
+const mockBuatTopikRepository = jest.fn(async () => ({
+  daftar: () => mockDaftarTopik(),
+}));
+
+jest.mock('../../services/belajar', () => ({
+  buatArtikelRepository: () => mockBuatArtikelRepository(),
+  buatSoalRepository: () => mockBuatSoalRepository(),
+  buatTopikRepository: () => mockBuatTopikRepository(),
+}));
+
+let mockParamsPalsu: Record<string, string> = {};
+const mockDorong = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: jest.fn(), push: mockDorong, back: jest.fn() }),
+  useLocalSearchParams: () => mockParamsPalsu,
+  Redirect: () => null,
+}));
+
+jest.mock('expo-secure-store', () => ({
+  __esModule: true,
+  getItemAsync: jest.fn(async () => null),
+  setItemAsync: jest.fn(async () => undefined),
+  deleteItemAsync: jest.fn(async () => undefined),
+}));
+
+function penggunaPakar() {
+  return {
+    id: 'u1',
+    nama: 'Alvin',
+    email: 'a@contoh.id',
+    passwordHash: 'hash',
+    salt: 'garam',
+    kdf: 'pbkdf2',
+    role: 'pakar' as const,
+    createdAt: '2026-12-02',
+    lastLoginAt: null,
+    disabled: false,
+  };
+}
+
+function penggunaUser() {
+  return { ...penggunaPakar(), id: 'u2', role: 'user' as const };
+}
+
+beforeEach(() => {
+  useSesi.setState({ pengguna: penggunaPakar(), tamu: false });
+  mockParamsPalsu = {};
+  mockDorong.mockClear();
+  mockUbahHipotesis.mockClear();
+  mockUbahVariabel.mockClear();
+  mockUbahStatusArtikel.mockClear();
+});
+
+describe('Hub Mode Pakar (T-506)', () => {
+  it('pakar melihat daftar hipotesis/variabel/artikel + riwayat', async () => {
+    await render(<LayarPakar />);
+    await waitFor(() => expect(screen.getByText('Normal')).toBeTruthy());
+    expect(screen.getByText('SVT')).toBeTruthy();
+    expect(screen.getByText('Apakah debarannya mulai dan berhenti secara mendadak?')).toBeTruthy();
+    expect(screen.getByText('Teorema Bayes')).toBeTruthy();
+    expect(screen.getByText('hipotesis normal')).toBeTruthy();
+    expect(screen.getByText('Koreksi prior · 2026-12-02')).toBeTruthy();
+  });
+
+  it('ketuk hipotesis ⇒ editor hipotesis', async () => {
+    await render(<LayarPakar />);
+    await waitFor(() => expect(screen.getByText('Normal')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('pakar-hipotesis-normal'));
+    expect(mockDorong).toHaveBeenCalledWith('/pakar/hipotesis/normal');
+  });
+
+  it('user biasa dialihkan (RequireRole)', async () => {
+    useSesi.setState({ pengguna: penggunaUser(), tamu: false });
+    await render(<LayarPakar />);
+    await waitFor(() => expect(screen.queryByText('Mode Pakar')).toBeNull());
+  });
+
+  it('tamu dialihkan (RequireRole)', async () => {
+    useSesi.setState({ pengguna: null, tamu: true });
+    await render(<LayarPakar />);
+    await waitFor(() => expect(screen.queryByText('Mode Pakar')).toBeNull());
+  });
+});
+
+describe('Editor hipotesis (T-506)', () => {
+  it('pakar ubah prior + alasan ⇒ ubahHipotesis dipanggil + berhasil', async () => {
+    mockParamsPalsu = { id: 'normal' };
+    await render(<LayarHipotesis />);
+    await waitFor(() =>
+      expect(screen.getByTestId('pakar-prior')).toHaveDisplayValue('0,3'),
+    );
+    fireEvent.changeText(screen.getByTestId('pakar-prior'), '0,35');
+    await waitFor(() =>
+      expect(screen.getByTestId('pakar-prior')).toHaveDisplayValue('0,35'),
+    );
+    fireEvent.changeText(screen.getByTestId('pakar-alasan'), 'Koreksi');
+    await waitFor(() =>
+      expect(screen.getByTestId('pakar-alasan')).toHaveDisplayValue('Koreksi'),
+    );
+    fireEvent.press(screen.getByText(PAKAR_SIMPAN));
+    await waitFor(() =>
+      expect(mockUbahHipotesis).toHaveBeenCalledWith(
+        'pakar',
+        'normal',
+        {
+          prior: 0.35,
+          nama: 'Normal',
+          ringkas: 'Irama normal.',
+          deskripsi: 'Deskripsi normal.',
+          saran: 'Saran normal.',
+          keparahan: 'rendah',
+          status: 'estimasi',
+          acuan: [],
+        },
+        'Koreksi',
+        'u1',
+      ),
+    );
+    await waitFor(() => expect(screen.getByText(PAKAR_BERHASIL)).toBeTruthy());
+  });
+
+  it('user biasa dialihkan dari editor', async () => {
+    useSesi.setState({ pengguna: penggunaUser(), tamu: false });
+    mockParamsPalsu = { id: 'normal' };
+    await render(<LayarHipotesis />);
+    await waitFor(() => expect(screen.queryByTestId('pakar-prior')).toBeNull());
+  });
+});
+
+describe('Editor variabel (T-506)', () => {
+  it('pakar ubah p ⇒ ubahVariabel dipanggil', async () => {
+    mockParamsPalsu = { id: 'onset_mendadak' };
+    await render(<LayarVariabel />);
+    await waitFor(() =>
+      expect(screen.getByTestId('pakar-p-ya')).toHaveDisplayValue('0,03'),
+    );
+    fireEvent.changeText(screen.getByTestId('pakar-p-ya'), '0,1');
+    await waitFor(() =>
+      expect(screen.getByTestId('pakar-p-ya')).toHaveDisplayValue('0,1'),
+    );
+    fireEvent.changeText(screen.getByTestId('pakar-alasan'), 'Koreksi');
+    await waitFor(() =>
+      expect(screen.getByTestId('pakar-alasan')).toHaveDisplayValue('Koreksi'),
+    );
+    fireEvent.press(screen.getByText(PAKAR_SIMPAN));
+    await waitFor(() =>
+      expect(mockUbahVariabel).toHaveBeenCalledWith(
+        'pakar',
+        'onset_mendadak',
+        {
+          pertanyaan: 'Apakah debarannya mulai dan berhenti secara mendadak?',
+          bantuan: 'Bantuan onset.',
+          likelihood: [
+            { hipotesisId: 'normal', nilaiId: 'ya', p: 0.1 },
+            { hipotesisId: 'normal', nilaiId: 'tidak', p: 0.97 },
+          ],
+        },
+        'Koreksi',
+        'u1',
+      ),
+    );
+  });
+});
+
+describe('Editor status artikel (T-506)', () => {
+  it('pakar ubah status ke siap ⇒ ubahStatusArtikel dipanggil', async () => {
+    mockParamsPalsu = { id: 'art-bayes' };
+    await render(<LayarArtikel />);
+    await waitFor(() => expect(screen.getByText('Teorema Bayes')).toBeTruthy());
+    fireEvent.press(screen.getByText('siap'));
+    fireEvent.changeText(screen.getByTestId('pakar-alasan'), 'Sudah dicek');
+    await waitFor(() =>
+      expect(screen.getByTestId('pakar-alasan')).toHaveDisplayValue('Sudah dicek'),
+    );
+    fireEvent.press(screen.getByText(PAKAR_SIMPAN));
+    await waitFor(() =>
+      expect(mockUbahStatusArtikel).toHaveBeenCalledWith(
+        'pakar',
+        'art-bayes',
+        'siap',
+        'Sudah dicek',
+        'u1',
+      ),
+    );
+  });
+});

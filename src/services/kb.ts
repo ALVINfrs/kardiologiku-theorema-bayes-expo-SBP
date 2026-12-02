@@ -1,0 +1,550 @@
+// Layanan Mode Pakar (T-506, PRD T-506): editor hipotesis/variabel +
+// kurasi artikel/soal. Tiap perubahan: alasan wajib, validasi
+// (0<p<1, jumlah baris = 1), log ke log_perubahan_kb, versi KB naik,
+// baris KB ditandai diubah_pakar (seed ulang tidak menimpanya).
+// Modul ini meng-import expo-crypto — dites di Vitest dengan mock
+// (rantai impornya merujuk __DEV__ — lihat pelajaran T-513).
+import * as Crypto from 'expo-crypto';
+import { buatExecutor, dapatkanDb, type SqlExecutor } from '../data/db';
+import {
+  KbRepository,
+  type EntriLog,
+  type PatchHipotesisDb,
+} from '../data/repositories/kb';
+import {
+  ArtikelRepository,
+  SoalRepository,
+  type SoalBaru,
+} from '../data/repositories/belajar';
+import type { BasisPengetahuan, Keparahan, StatusData } from '../engine/types';
+import { can, type Peran } from '../lib/rbac';
+import {
+  PAKAR_ALASAN_WAJIB,
+  PAKAR_P_TIDAK_VALID,
+  PAKAR_SOAL_TIDAK_VALID,
+  PAKAR_STATUS_TIDAK_VALID,
+  PAKAR_SUMBER_TIDAK_ADA,
+  PAKAR_TIDAK_ADA_PERUBAHAN,
+  PAKAR_TIDAK_BOLEH_KB,
+  PAKAR_TIDAK_BOLEH_KONTEN,
+  PAKAR_TIDAK_DITEMUKAN,
+} from '../content/strings';
+import { keHex } from './kataSandi';
+
+export type { EntriLog };
+
+export interface DepsKb {
+  ex?: SqlExecutor;
+  repoKb?: KbRepository;
+  repoArtikel?: ArtikelRepository;
+  repoSoal?: SoalRepository;
+}
+
+export interface PatchHipotesis {
+  prior?: number;
+  nama?: string;
+  ringkas?: string;
+  deskripsi?: string;
+  saran?: string;
+  keparahan?: Keparahan;
+  status?: StatusData;
+  acuan?: string[];
+}
+
+export interface PerubahanLikelihood {
+  hipotesisId: string;
+  nilaiId: string;
+  p: number;
+  sumberId?: string | null;
+}
+
+export interface PatchVariabel {
+  pertanyaan?: string;
+  bantuan?: string | null;
+  likelihood?: PerubahanLikelihood[];
+}
+
+export type StatusArtikel = 'draf' | 'siap';
+export type StatusSoal = 'estimasi' | 'draf' | 'tervalidasi';
+
+/** Soal baru dari pakar: id dibuat layanan, status default 'draf'. */
+export type SoalPakarBaru = Omit<SoalBaru, 'id' | 'bawaan' | 'status'> & {
+  status?: StatusSoal;
+};
+
+const STATUS_ARTIKEL: StatusArtikel[] = ['draf', 'siap'];
+const STATUS_SOAL: StatusSoal[] = ['estimasi', 'draf', 'tervalidasi'];
+const TIPE_SOAL: SoalBaru['tipe'][] = ['pg', 'bs', 'urut', 'cocok', 'ekg', 'hitung', 'kasus'];
+
+interface Konteks {
+  ex: SqlExecutor;
+  repoKb: KbRepository;
+  repoArtikel: ArtikelRepository;
+  repoSoal: SoalRepository;
+}
+
+async function konteks(deps: DepsKb): Promise<Konteks> {
+  const ex = deps.ex ?? buatExecutor(await dapatkanDb());
+  return {
+    ex,
+    repoKb: deps.repoKb ?? new KbRepository(ex),
+    repoArtikel: deps.repoArtikel ?? new ArtikelRepository(ex),
+    repoSoal: deps.repoSoal ?? new SoalRepository(ex),
+  };
+}
+
+function pastikanAlasan(alasan: string): string {
+  const bersih = alasan.trim();
+  if (bersih === '') throw new Error(PAKAR_ALASAN_WAJIB);
+  return bersih;
+}
+
+function pastikanPeluang(p: number): void {
+  if (typeof p !== 'number' || !Number.isFinite(p) || p <= 0 || p >= 1) {
+    throw new Error(PAKAR_P_TIDAK_VALID);
+  }
+}
+
+function pastikanBolehKb(peran: Peran): void {
+  if (!can(peran, 'ubahKb')) throw new Error(PAKAR_TIDAK_BOLEH_KB);
+}
+
+function pastikanBolehKonten(peran: Peran): void {
+  if (!can(peran, 'validasiKonten')) throw new Error(PAKAR_TIDAK_BOLEH_KONTEN);
+}
+
+async function pastikanSumberAda(ex: SqlExecutor, sumberId: string): Promise<void> {
+  const baris = await ex.getFirstAsync<{ id: string }>(
+    'SELECT id FROM sumber WHERE id = ?',
+    [sumberId],
+  );
+  if (!baris) throw new Error(PAKAR_SUMBER_TIDAK_ADA);
+}
+
+async function pastikanAda(
+  ex: SqlExecutor,
+  tabel: string,
+  id: string,
+): Promise<void> {
+  const baris = await ex.getFirstAsync<{ id: string }>(
+    `SELECT id FROM ${tabel} WHERE id = ?`,
+    [id],
+  );
+  if (!baris) throw new Error(PAKAR_TIDAK_DITEMUKAN);
+}
+
+function sekarang(): string {
+  return new Date().toISOString();
+}
+
+export async function muatKb(deps: DepsKb = {}): Promise<BasisPengetahuan> {
+  const { repoKb } = await konteks(deps);
+  return repoKb.muat();
+}
+
+export async function detailHipotesis(
+  id: string,
+  deps: DepsKb = {},
+): Promise<import('../data/repositories/kb').DetailHipotesis | null> {
+  const { repoKb } = await konteks(deps);
+  return repoKb.detailHipotesis(id);
+}
+
+export async function detailVariabel(
+  id: string,
+  deps: DepsKb = {},
+): Promise<import('../data/repositories/kb').DetailVariabel | null> {
+  const { repoKb } = await konteks(deps);
+  return repoKb.detailVariabel(id);
+}
+
+export async function versiKb(deps: DepsKb = {}): Promise<string> {
+  const { repoKb } = await konteks(deps);
+  return (await repoKb.versiTerbaru()).versi;
+}
+
+export async function daftarLog(deps: DepsKb = {}): Promise<EntriLog[]> {
+  const { repoKb } = await konteks(deps);
+  return repoKb.daftarLog();
+}
+
+export async function ubahHipotesis(
+  peran: Peran,
+  id: string,
+  patch: PatchHipotesis,
+  alasan: string,
+  userId: string,
+  deps: DepsKb = {},
+): Promise<void> {
+  pastikanBolehKb(peran);
+  const alasanBersih = pastikanAlasan(alasan);
+  if (patch.prior !== undefined) pastikanPeluang(patch.prior);
+  if (
+    patch.keparahan !== undefined &&
+    !(['rendah', 'sedang', 'tinggi', 'darurat'] as const).includes(patch.keparahan)
+  ) {
+    throw new Error(PAKAR_STATUS_TIDAK_VALID);
+  }
+  if (
+    patch.status !== undefined &&
+    !(['estimasi', 'literatur', 'tervalidasi'] as const).includes(patch.status)
+  ) {
+    throw new Error(PAKAR_STATUS_TIDAK_VALID);
+  }
+  const { ex, repoKb } = await konteks(deps);
+  if (patch.acuan !== undefined) {
+    for (const sumberId of patch.acuan) {
+      await pastikanSumberAda(ex, sumberId);
+    }
+  }
+  const lama = await repoKb.detailHipotesis(id);
+  if (!lama) throw new Error(PAKAR_TIDAK_DITEMUKAN);
+  // Diff hanya field yang disediakan + benar-benar berubah.
+  const lamaJson: Record<string, unknown> = {};
+  const baruJson: Record<string, unknown> = {};
+  const dbPatch: PatchHipotesisDb = {};
+  const bandingkan = <K extends keyof PatchHipotesisDb>(
+    kunci: K,
+    nilaiBaru: PatchHipotesisDb[K] | undefined,
+    nilaiLama: PatchHipotesisDb[K],
+  ): void => {
+    if (nilaiBaru === undefined || nilaiBaru === nilaiLama) return;
+    lamaJson[kunci] = nilaiLama;
+    baruJson[kunci] = nilaiBaru;
+    dbPatch[kunci] = nilaiBaru;
+  };
+  bandingkan('prior', patch.prior, lama.prior);
+  bandingkan('nama', patch.nama, lama.nama);
+  bandingkan('ringkas', patch.ringkas, lama.ringkas);
+  bandingkan('deskripsi', patch.deskripsi, lama.deskripsi);
+  bandingkan('saran', patch.saran, lama.saran);
+  bandingkan('keparahan', patch.keparahan, lama.keparahan);
+  bandingkan('status', patch.status, lama.status);
+  const acuanBerubah =
+    patch.acuan !== undefined &&
+    JSON.stringify([...patch.acuan].sort()) !== JSON.stringify([...lama.acuan].sort());
+  if (acuanBerubah) {
+    lamaJson.acuan = lama.acuan;
+    baruJson.acuan = patch.acuan;
+  }
+  if (Object.keys(baruJson).length === 0) throw new Error(PAKAR_TIDAK_ADA_PERUBAHAN);
+  await ex.withTransactionAsync(async () => {
+    const berubah = await repoKb.ubahHipotesis(id, dbPatch);
+    if (berubah !== 1) throw new Error(PAKAR_TIDAK_DITEMUKAN);
+    if (acuanBerubah && patch.acuan !== undefined) {
+      await repoKb.gantiAcuan(id, patch.acuan);
+    }
+    await repoKb.catatLog({
+      userId,
+      waktu: sekarang(),
+      entitas: 'hipotesis',
+      entitasRef: id,
+      nilaiLama: JSON.stringify(lamaJson),
+      nilaiBaru: JSON.stringify(baruJson),
+      alasan: alasanBersih,
+    });
+    await repoKb.naikkanVersi(`Pakar: hipotesis ${id}`);
+  });
+}
+
+export async function ubahVariabel(
+  peran: Peran,
+  id: string,
+  patch: PatchVariabel,
+  alasan: string,
+  userId: string,
+  deps: DepsKb = {},
+): Promise<void> {
+  pastikanBolehKb(peran);
+  const alasanBersih = pastikanAlasan(alasan);
+  if (patch.pertanyaan !== undefined && patch.pertanyaan.trim() === '') {
+    throw new Error(PAKAR_SOAL_TIDAK_VALID);
+  }
+  for (const ubah of patch.likelihood ?? []) {
+    pastikanPeluang(ubah.p);
+  }
+  const { ex, repoKb } = await konteks(deps);
+  for (const ubah of patch.likelihood ?? []) {
+    if (ubah.sumberId !== undefined && ubah.sumberId !== null) {
+      await pastikanSumberAda(ex, ubah.sumberId);
+    }
+  }
+  const lama = await repoKb.detailVariabel(id);
+  if (!lama) throw new Error(PAKAR_TIDAK_DITEMUKAN);
+  const adaPerubahanTeks =
+    (patch.pertanyaan !== undefined && patch.pertanyaan !== lama.pertanyaan) ||
+    (patch.bantuan !== undefined && patch.bantuan !== lama.bantuan);
+  // Validasi tiap baris likelihood ada + benar-benar berubah.
+  const perubahan: {
+    hipotesisId: string;
+    nilaiId: string;
+    p: number;
+    sumberId?: string | null;
+    pLama: number;
+    sumberLama: string | null;
+  }[] = [];
+  for (const ubah of patch.likelihood ?? []) {
+    const baris = lama.likelihood.find(
+      (l) => l.hipotesisId === ubah.hipotesisId && l.nilaiId === ubah.nilaiId,
+    );
+    if (!baris) throw new Error(PAKAR_TIDAK_DITEMUKAN);
+    if (
+      ubah.p === baris.p &&
+      (ubah.sumberId === undefined || ubah.sumberId === baris.sumberId)
+    ) {
+      continue;
+    }
+    perubahan.push({
+      ...ubah,
+      pLama: baris.p,
+      sumberLama: baris.sumberId,
+    });
+  }
+  if (!adaPerubahanTeks && perubahan.length === 0) {
+    throw new Error(PAKAR_TIDAK_ADA_PERUBAHAN);
+  }
+  await ex.withTransactionAsync(async () => {
+    if (adaPerubahanTeks) {
+      const berubah = await repoKb.ubahVariabel(id, {
+        pertanyaan: patch.pertanyaan,
+        bantuan: patch.bantuan,
+      });
+      if (berubah !== 1) throw new Error(PAKAR_TIDAK_DITEMUKAN);
+      await repoKb.catatLog({
+        userId,
+        waktu: sekarang(),
+        entitas: 'variabel',
+        entitasRef: id,
+        nilaiLama: JSON.stringify({
+          pertanyaan: lama.pertanyaan,
+          bantuan: lama.bantuan,
+        }),
+        nilaiBaru: JSON.stringify({
+          pertanyaan: patch.pertanyaan ?? lama.pertanyaan,
+          bantuan: patch.bantuan ?? lama.bantuan,
+        }),
+        alasan: alasanBersih,
+      });
+    }
+    for (const ubah of perubahan) {
+      const berubah = await repoKb.ubahLikelihood(ubah.hipotesisId, id, ubah.nilaiId, {
+        p: ubah.p,
+        sumberId: ubah.sumberId,
+      });
+      if (berubah !== 1) throw new Error(PAKAR_TIDAK_DITEMUKAN);
+      // Variabel biner: jaga invarian p(tidak) = 1 - p(ya) (seed).
+      const cermin =
+        lama.tipe === 'biner'
+          ? ubah.nilaiId === 'ya'
+            ? 'tidak'
+            : ubah.nilaiId === 'tidak'
+              ? 'ya'
+              : null
+          : null;
+      let pCermin: number | null = null;
+      if (cermin) {
+        pCermin = 1 - ubah.p;
+        const berubahCermin = await repoKb.ubahLikelihood(
+          ubah.hipotesisId,
+          id,
+          cermin,
+          { p: pCermin },
+        );
+        if (berubahCermin !== 1) throw new Error(PAKAR_TIDAK_DITEMUKAN);
+      }
+      await repoKb.catatLog({
+        userId,
+        waktu: sekarang(),
+        entitas: 'likelihood',
+        entitasRef: `${id}|${ubah.hipotesisId}|${ubah.nilaiId}`,
+        nilaiLama: JSON.stringify({ p: ubah.pLama, sumberId: ubah.sumberLama }),
+        nilaiBaru: JSON.stringify({
+          p: ubah.p,
+          sumberId: ubah.sumberId ?? ubah.sumberLama,
+          ...(pCermin === null ? {} : { [`p_${cermin}`]: pCermin }),
+        }),
+        alasan: alasanBersih,
+      });
+    }
+    await repoKb.naikkanVersi(`Pakar: variabel ${id}`);
+  });
+}
+
+export async function ubahStatusArtikel(
+  peran: Peran,
+  id: string,
+  status: StatusArtikel,
+  alasan: string,
+  userId: string,
+  deps: DepsKb = {},
+): Promise<void> {
+  pastikanBolehKonten(peran);
+  const alasanBersih = pastikanAlasan(alasan);
+  if (!STATUS_ARTIKEL.includes(status)) throw new Error(PAKAR_STATUS_TIDAK_VALID);
+  const { ex, repoKb, repoArtikel } = await konteks(deps);
+  const lama = await repoArtikel.detail(id);
+  if (!lama) throw new Error(PAKAR_TIDAK_DITEMUKAN);
+  // 'siap' = pakar memvalidasi artikel (PRD T-506: draf → siap, divalidasi).
+  const divalidasi = status === 'siap' ? 1 : 0;
+  await ex.withTransactionAsync(async () => {
+    const berubah = await repoArtikel.ubahStatus(id, status, divalidasi);
+    if (berubah !== 1) throw new Error(PAKAR_TIDAK_DITEMUKAN);
+    await repoKb.catatLog({
+      userId,
+      waktu: sekarang(),
+      entitas: 'artikel',
+      entitasRef: id,
+      nilaiLama: JSON.stringify({ status: lama.status, divalidasi: lama.divalidasi }),
+      nilaiBaru: JSON.stringify({ status, divalidasi }),
+      alasan: alasanBersih,
+    });
+    await repoKb.naikkanVersi(`Pakar: artikel ${id}`);
+  });
+}
+
+export async function ubahStatusSoal(
+  peran: Peran,
+  id: string,
+  status: StatusSoal,
+  alasan: string,
+  userId: string,
+  deps: DepsKb = {},
+): Promise<void> {
+  pastikanBolehKonten(peran);
+  const alasanBersih = pastikanAlasan(alasan);
+  if (!STATUS_SOAL.includes(status)) throw new Error(PAKAR_STATUS_TIDAK_VALID);
+  const { ex, repoKb, repoSoal } = await konteks(deps);
+  const lama = await repoSoal.detail(id);
+  if (!lama) throw new Error(PAKAR_TIDAK_DITEMUKAN);
+  await ex.withTransactionAsync(async () => {
+    const berubah = await repoSoal.ubahStatus(id, status);
+    if (berubah !== 1) throw new Error(PAKAR_TIDAK_DITEMUKAN);
+    await repoKb.catatLog({
+      userId,
+      waktu: sekarang(),
+      entitas: 'soal',
+      entitasRef: id,
+      nilaiLama: JSON.stringify({ status: lama.status }),
+      nilaiBaru: JSON.stringify({ status }),
+      alasan: alasanBersih,
+    });
+    await repoKb.naikkanVersi(`Pakar: soal ${id}`);
+  });
+}
+
+function validasiIsiSoal(soal: SoalPakarBaru): void {
+  // Format opsi/kunci per tipe (soal.ts): pg/ekg/kasus = daftar + teks benar;
+  // bs = null + boolean; urut = dua daftar berisi butir yang sama;
+  // cocok = {kiri, kanan} + pasangan; hitung = null + angka.
+  const opsi = soal.opsiJson === null ? null : cobaJson(soal.opsiJson);
+  const kunci = cobaJson(soal.kunciJson);
+  switch (soal.tipe) {
+    case 'pg':
+    case 'ekg':
+    case 'kasus': {
+      if (!Array.isArray(opsi) || opsi.length === 0) {
+        throw new Error(PAKAR_SOAL_TIDAK_VALID);
+      }
+      if (typeof kunci !== 'string' || !(opsi as unknown[]).includes(kunci)) {
+        throw new Error(PAKAR_SOAL_TIDAK_VALID);
+      }
+      break;
+    }
+    case 'bs': {
+      if (soal.opsiJson !== null || typeof kunci !== 'boolean') {
+        throw new Error(PAKAR_SOAL_TIDAK_VALID);
+      }
+      break;
+    }
+    case 'urut': {
+      if (!Array.isArray(opsi) || !Array.isArray(kunci)) {
+        throw new Error(PAKAR_SOAL_TIDAK_VALID);
+      }
+      const a = [...(opsi as string[])].sort();
+      const b = [...(kunci as string[])].sort();
+      if (a.length === 0 || JSON.stringify(a) !== JSON.stringify(b)) {
+        throw new Error(PAKAR_SOAL_TIDAK_VALID);
+      }
+      break;
+    }
+    case 'cocok': {
+      const o = opsi as { kiri?: unknown; kanan?: unknown } | null;
+      if (
+        !o ||
+        !Array.isArray(o.kiri) ||
+        !Array.isArray(o.kanan) ||
+        o.kiri.length === 0 ||
+        typeof kunci !== 'object' ||
+        kunci === null ||
+        Array.isArray(kunci)
+      ) {
+        throw new Error(PAKAR_SOAL_TIDAK_VALID);
+      }
+      for (const [k, v] of Object.entries(kunci as Record<string, unknown>)) {
+        if (!o.kiri.includes(k) || !o.kanan.includes(v)) {
+          throw new Error(PAKAR_SOAL_TIDAK_VALID);
+        }
+      }
+      break;
+    }
+    case 'hitung': {
+      if (soal.opsiJson !== null || typeof kunci !== 'number' || !Number.isFinite(kunci)) {
+        throw new Error(PAKAR_SOAL_TIDAK_VALID);
+      }
+      break;
+    }
+  }
+}
+
+function cobaJson(teks: string): unknown {
+  try {
+    return JSON.parse(teks);
+  } catch {
+    throw new Error(PAKAR_SOAL_TIDAK_VALID);
+  }
+}
+
+export async function tambahSoal(
+  peran: Peran,
+  soal: SoalPakarBaru,
+  alasan: string,
+  userId: string,
+  deps: DepsKb = {},
+): Promise<string> {
+  pastikanBolehKonten(peran);
+  const alasanBersih = pastikanAlasan(alasan);
+  if (
+    soal.pertanyaan.trim() === '' ||
+    soal.penjelasan.trim() === '' ||
+    soal.kunciJson.trim() === '' ||
+    !TIPE_SOAL.includes(soal.tipe) ||
+    ![1, 2, 3].includes(soal.tingkat)
+  ) {
+    throw new Error(PAKAR_SOAL_TIDAK_VALID);
+  }
+  validasiIsiSoal(soal);
+  const { ex, repoKb, repoSoal } = await konteks(deps);
+  await pastikanAda(ex, 'topik', soal.topikId);
+  await pastikanSumberAda(ex, soal.sumberId);
+  const id = keHex(Crypto.getRandomBytes(12));
+  const status = soal.status ?? 'draf';
+  await ex.withTransactionAsync(async () => {
+    await repoSoal.simpan({ ...soal, id, status, bawaan: 0 });
+    await repoKb.catatLog({
+      userId,
+      waktu: sekarang(),
+      entitas: 'soal',
+      entitasRef: id,
+      nilaiLama: null,
+      nilaiBaru: JSON.stringify({
+        topikId: soal.topikId,
+        tipe: soal.tipe,
+        pertanyaan: soal.pertanyaan,
+        status,
+      }),
+      alasan: alasanBersih,
+    });
+    await repoKb.naikkanVersi(`Pakar: soal baru ${id}`);
+  });
+  return id;
+}
