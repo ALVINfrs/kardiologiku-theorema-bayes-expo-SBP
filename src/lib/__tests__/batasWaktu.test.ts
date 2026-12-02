@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { BATAS_MUAT_MS, denganBatasWaktu } from '../batasWaktu';
 
 describe('denganBatasWaktu (B13)', () => {
-  it('BATAS_MUAT_MS = 5000 (standar loading ≤5 detik)', () => {
-    expect(BATAS_MUAT_MS).toBe(5000);
+  it('BATAS_MUAT_MS = 10000 (DEC-83: jaring pengaman — muat DB di HP Alvin ~5 dtk)', () => {
+    expect(BATAS_MUAT_MS).toBe(10000);
   });
 
   it('janji cepat → nilainya', async () => {

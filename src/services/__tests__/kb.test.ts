@@ -20,6 +20,7 @@ import {
 } from '../../content/strings';
 import { parseBasisPengetahuan } from '../../knowledge/validate';
 import {
+  batalkanCacheKb,
   daftarLog,
   eksporKb,
   imporKb,
@@ -37,6 +38,16 @@ import {
 vi.mock('expo-crypto', () => ({
   getRandomBytes: (n: number) => new Uint8Array(n).map((_, i) => i + 1),
 }));
+
+// E2E-1: jalur default muatKb() memanggil dapatkanDb() (dynamic import
+// expo-sqlite — tidak ada di Node); mock agar cache bisa dites tanpa modul
+// native. Tes yang ada memakai DI ({ ex }) sehingga tidak tersentuh mock ini.
+// vi.hoisted: pabrik vi.mock di-hoist di atas deklarasi const biasa.
+const mockDapatkanDb = vi.hoisted(() => vi.fn());
+vi.mock('../../data/db', async (imporAsli) => {
+  const asli = await imporAsli<typeof import('../../data/db')>();
+  return { ...asli, dapatkanDb: mockDapatkanDb };
+});
 
 let tutupDb: () => void = () => undefined;
 
@@ -415,5 +426,53 @@ describe('KbService — ekspor/impor KB JSON (T-507)', () => {
     const tanpaAlasan = await imporKb('pakar', json, '   ', 'u1', { ex });
     expect(tanpaAlasan.ok).toBe(false);
     expect(await versiKb({ ex })).toBe('0.1.0');
+  });
+});
+
+describe('KbService — cache KB di memori (E2E-1: Mode Pakar ≤5 dtk)', () => {
+  let ex: SqlExecutor;
+  let spyMuat: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(async () => {
+    ex = await dbSiap();
+    batalkanCacheKb();
+    mockDapatkanDb.mockReset();
+    mockDapatkanDb.mockResolvedValue(ex as never);
+    const { KbRepository } = await import('../../data/repositories/kb');
+    spyMuat = vi.spyOn(KbRepository.prototype, 'muat');
+  });
+
+  afterEach(() => {
+    batalkanCacheKb();
+    mockDapatkanDb.mockReset();
+  });
+
+  it('muatKb() 2x jalur default ⇒ repo.muat 1x (cache)', async () => {
+    const a = await muatKb();
+    const b = await muatKb();
+    expect(a.versi).toBe(b.versi);
+    expect(a.hipotesis).toHaveLength(12);
+    expect(spyMuat).toHaveBeenCalledTimes(1);
+  });
+
+  it('muatKb() jalur DI tidak memakai cache (2x ⇒ repo 2x)', async () => {
+    await muatKb({ ex });
+    await muatKb({ ex });
+    expect(spyMuat).toHaveBeenCalledTimes(2);
+  });
+
+  it('ubahHipotesis membatalkan cache ⇒ muatKb() baca ulang', async () => {
+    await muatKb();
+    expect(spyMuat).toHaveBeenCalledTimes(1);
+    await ubahHipotesis('pakar', 'normal', { prior: 0.35 }, 'Koreksi', 'u1', { ex });
+    await muatKb();
+    expect(spyMuat).toHaveBeenCalledTimes(2);
+  });
+
+  it('ubahStatusArtikel membatalkan cache ⇒ muatKb() baca ulang', async () => {
+    await muatKb();
+    await ubahStatusArtikel('pakar', 'art-bayes', 'siap', 'Validasi', 'u1', { ex });
+    await muatKb();
+    expect(spyMuat).toHaveBeenCalledTimes(2);
   });
 });

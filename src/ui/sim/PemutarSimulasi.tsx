@@ -238,6 +238,13 @@ export function PemutarSimulasi({
   const lebarStrip = width;
 
   const waktu = useSharedValue(0);
+  // E2E-1: cermin waktu sebagai ref biasa. getTime() dipakai EkgStrip +
+  // HeartView3D SAAT RENDER — membaca shared value di render memicu
+  // peringatan Reanimated tiap tick (4964x di log Metro) + membebani thread
+  // JS (tiap peringatan diserialisasi ke Metro). Ref tidak memicu render
+  // dan tidak diperingatkan; nilainya dijaga sama dengan `waktu` di tiap
+  // tempat yang menulisnya (langkahDetak, pindahKe, reset, jam).
+  const waktuRef = useRef(0);
   const jadwal = useMemo(
     () => buatJadwal(iramaDariId(hipotesis?.id ?? 'normal'), DURASI_MS, 1),
     [hipotesis?.id],
@@ -249,11 +256,12 @@ export function PemutarSimulasi({
   // getTime/langkahDetak DITULIS SEBELUM useEffect (aturan
   // react-hooks/immutability: nilai yang dipakai effect tidak boleh diubah
   // oleh kode setelah effect).
-  const getTime = () => waktu.value / 1000;
+  const getTime = () => waktuRef.current / 1000;
   const langkahDetak = (): void => {
     const tMs = waktu.value;
     const berikut = jadwal.events.find((e) => e.kind === 'VENT_START' && e.tMs > tMs);
     waktu.value = berikut ? berikut.tMs : 0;
+    waktuRef.current = waktu.value;
   };
 
   // T-408: langkah manual = lompat ke detak berikut + paksa render ulang.
@@ -342,6 +350,7 @@ export function PemutarSimulasi({
   };
   const pindahKe = (tMs: number): void => {
     waktu.value = tMs;
+    waktuRef.current = tMs;
     setLangkah((n) => n + 1);
   };
 
@@ -394,6 +403,7 @@ export function PemutarSimulasi({
   /* eslint-disable react-hooks/exhaustive-deps */
   useEffect(() => {
     waktu.value = 0;
+    waktuRef.current = 0;
     if (reduceMotion) setBerjalan(false);
   }, [iramaId, setBerjalan, reduceMotion]);
   /* eslint-enable react-hooks/exhaustive-deps */
@@ -417,6 +427,7 @@ export function PemutarSimulasi({
         setFaseKini(teksFaseImpuls(jadwal, baru));
       }
       waktu.value = baru;
+      waktuRef.current = baru;
     }, INTERVAL_MS);
     return () => clearInterval(timer);
   }, [berjalan, kecepatan, reduceMotion, haptic]);
@@ -428,6 +439,7 @@ export function PemutarSimulasi({
   const infoBagian = bagianDipilih ? infoDariIdBagian(bagianDipilih) : undefined;
   // Saat jeda, fase dihitung langsung dari jam (bukan state) — akurat
   // setelah ganti irama / lompat detak tanpa render interval.
+  // eslint-disable-next-line react-hooks/refs -- fase jeda dibaca dari cermin jam (ref) saat render; nilainya selalu terkini karena ditulis di tiap kemajuan jam (E2E-1: baca shared value di render memicu peringatan Reanimated).
   const faseTampil = berjalan ? faseKini : teksFaseImpuls(jadwal, getTime() * 1000);
 
   const ubahLabel = (kunci: keyof LabelStrip) => (): void => {

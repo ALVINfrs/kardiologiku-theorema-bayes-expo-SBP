@@ -191,10 +191,12 @@ const mockDetailSoal = jest.fn(async () => null);
 const mockDaftarTopik = jest.fn(async () => []);
 const mockBuatArtikelRepository = jest.fn(async () => ({
   daftar: () => mockDaftarArtikel(),
+  daftarRingkasan: () => mockDaftarArtikel(),
   detail: () => mockDetailArtikel(),
 }));
 const mockBuatSoalRepository = jest.fn(async () => ({
   daftar: () => mockDaftarSoal(),
+  daftarRingkasan: () => mockDaftarSoal(),
   detail: () => mockDetailSoal(),
 }));
 const mockBuatTopikRepository = jest.fn(async () => ({

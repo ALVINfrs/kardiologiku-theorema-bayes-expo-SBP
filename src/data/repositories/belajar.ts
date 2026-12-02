@@ -23,6 +23,24 @@ export interface ArtikelBaru {
 
 export type Artikel = ArtikelBaru;
 
+/** Artikel ringkas untuk daftar (E2E-1): Artikel tanpa `isiMd`. */
+export interface ArtikelRingkasan {
+  id: string;
+  kategori: string;
+  judul: string;
+  ringkasan: string | null;
+  hipotesisId: string | null;
+  sumberId: string | null;
+  divalidasi: number;
+  bawaan: number;
+  topikId: string | null;
+  blokJson: string | null;
+  menitBaca: number | null;
+  status: 'draf' | 'siap';
+}
+
+type BarisArtikelRingkasan = Omit<BarisArtikel, 'isi_md'>;
+
 type BarisArtikel = {
   id: string;
   kategori: string;
@@ -75,6 +93,20 @@ export interface SoalBaru {
 }
 
 export type Soal = SoalBaru;
+
+/** Soal ringkas untuk daftar (E2E-1): Soal tanpa opsi/kunci/penjelasan. */
+export interface SoalRingkasan {
+  id: string;
+  topikId: string;
+  tipe: SoalBaru['tipe'];
+  tingkat: 1 | 2 | 3;
+  pertanyaan: string;
+  ilustrasiId: string | null;
+  toleransi: number | null;
+  sumberId: string;
+  status: string;
+  bawaan: number;
+}
 
 type BarisSoal = {
   id: string;
@@ -205,6 +237,35 @@ export class ArtikelRepository {
     return baris.map(barisKeArtikel);
   }
 
+  /**
+   * Daftar ringkas untuk LIST (E2E-1): tanpa `isi_md` (markdown utuh —
+   * daftar hanya butuh blok_json untuk thumbnail + ringkasan). Di HP Alvin
+   * daftar 16 artikel butuh 5052ms (log Metro); kolom TEXT besar yang tak
+   * dipakai adalah beban yang bisa dihapus. `detail()` tetap penuh.
+   */
+  async daftarRingkasan(topikId?: string): Promise<ArtikelRingkasan[]> {
+    const baris = await this.ex.getAllAsync<BarisArtikelRingkasan>(
+      topikId
+        ? 'SELECT id, kategori, judul, ringkasan, hipotesis_id, sumber_id, divalidasi, bawaan, topik_id, blok_json, menit_baca, status FROM artikel WHERE topik_id = ? ORDER BY judul'
+        : 'SELECT id, kategori, judul, ringkasan, hipotesis_id, sumber_id, divalidasi, bawaan, topik_id, blok_json, menit_baca, status FROM artikel ORDER BY judul',
+      topikId ? [topikId] : [],
+    );
+    return baris.map((b) => ({
+      id: b.id,
+      kategori: b.kategori,
+      judul: b.judul,
+      ringkasan: b.ringkasan,
+      hipotesisId: b.hipotesis_id,
+      sumberId: b.sumber_id,
+      divalidasi: b.divalidasi,
+      bawaan: b.bawaan,
+      topikId: b.topik_id,
+      blokJson: b.blok_json,
+      menitBaca: b.menit_baca,
+      status: b.status as 'draf' | 'siap',
+    }));
+  }
+
   /** Ubah status + divalidasi (T-506). Mengembalikan jumlah baris. */
   async ubahStatus(id: string, status: string, divalidasi: number): Promise<number> {
     const hasil = await this.ex.runAsync(
@@ -254,6 +315,44 @@ export class SoalRepository {
       topikId ? [topikId] : [],
     );
     return baris.map(barisKeSoal);
+  }
+
+  /**
+   * Daftar ringkas untuk LIST (E2E-1): tanpa `opsi_json`, `kunci_json`,
+   * `penjelasan` (kolom TEXT besar — daftar hub Pakar hanya butuh
+   * pertanyaan/tipe/tingkat/status). Bank kuis tetap memakai `daftar()`
+   * penuh (butuh opsi + kunci). `detail()` tetap penuh.
+   */
+  async daftarRingkasan(topikId?: string): Promise<SoalRingkasan[]> {
+    const baris = await this.ex.getAllAsync<{
+      id: string;
+      topik_id: string;
+      tipe: string;
+      tingkat: number;
+      pertanyaan: string;
+      ilustrasi_id: string | null;
+      toleransi: number | null;
+      sumber_id: string;
+      status: string;
+      bawaan: number;
+    }>(
+      topikId
+        ? 'SELECT id, topik_id, tipe, tingkat, pertanyaan, ilustrasi_id, toleransi, sumber_id, status, bawaan FROM soal WHERE topik_id = ? ORDER BY id'
+        : 'SELECT id, topik_id, tipe, tingkat, pertanyaan, ilustrasi_id, toleransi, sumber_id, status, bawaan FROM soal ORDER BY id',
+      topikId ? [topikId] : [],
+    );
+    return baris.map((b) => ({
+      id: b.id,
+      topikId: b.topik_id,
+      tipe: b.tipe as SoalBaru['tipe'],
+      tingkat: b.tingkat as 1 | 2 | 3,
+      pertanyaan: b.pertanyaan,
+      ilustrasiId: b.ilustrasi_id,
+      toleransi: b.toleransi,
+      sumberId: b.sumber_id,
+      status: b.status,
+      bawaan: b.bawaan,
+    }));
   }
 
   /** Ubah status (T-506). Mengembalikan jumlah baris. */

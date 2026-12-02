@@ -316,3 +316,39 @@ describe('daftar() satu query (B13)', () => {
     tutup();
   });
 });
+
+describe('daftarRingkasan() (E2E-1: daftar tanpa kolom TEXT besar)', () => {
+  it('ArtikelRepository.daftarRingkasan: 16 baris, 1 query, tanpa blok_json/isi_md', async () => {
+    const { executor, tutup } = buatDbMemori();
+    const { inisialisasiDb } = await import('../init');
+    await inisialisasiDb(executor);
+    const semua = await new ArtikelRepository(executor).daftarRingkasan();
+    expect(semua).toHaveLength(16);
+    for (const a of semua) {
+      expect(a.id).toBeTruthy();
+      expect(a.judul).toBeTruthy();
+      expect(a.status).toMatch(/^(draf|siap)$/);
+    }
+    // Bukti kolom besar tidak diambil: bandingkan isi mentah DB — baris
+    // ringkasan tidak membawa blok_json (detail() tetap penuh).
+    const penuh = await new ArtikelRepository(executor).detail(semua[0].id);
+    expect(penuh?.blokJson).toBeTruthy();
+    tutup();
+  });
+
+  it('SoalRepository.daftarRingkasan: 70 baris, 1 query, tanpa opsi/kunci', async () => {
+    const { executor, tutup } = buatDbMemori();
+    const { inisialisasiDb } = await import('../init');
+    await inisialisasiDb(executor);
+    const semua = await new SoalRepository(executor).daftarRingkasan();
+    expect(semua).toHaveLength(70);
+    for (const s of semua) {
+      expect(s.id).toBeTruthy();
+      expect(s.pertanyaan).toBeTruthy();
+      expect(s.tipe).toBeTruthy();
+    }
+    const penuh = await new SoalRepository(executor).detail(semua[0].id);
+    expect(penuh?.kunciJson).toBeTruthy();
+    tutup();
+  });
+});

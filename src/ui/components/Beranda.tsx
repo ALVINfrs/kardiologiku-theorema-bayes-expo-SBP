@@ -1,9 +1,8 @@
 // Beranda (T-111): sapaan, strip EKG, aksi utama, hasil terakhir, darurat.
 // "Hasil terakhir" hanya tampil bila sudah ada jawaban deteksi; tampilannya
 // saja (tanpa tekan) — mengetuk hasil terakhir adalah Fase 3.
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
-import { useSharedValue } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { Settings } from 'lucide-react-native';
 import { bukaDarurat } from '../../lib/tautan';
@@ -38,17 +37,20 @@ export function Beranda() {
   const teratas = hasil.hasil.daftar[0];
 
   // Strip hero (T-402): irama normal 10 detik, jam berjalan lokal halaman
-  // (putar terus, bukan dari store simulasi). Jam berupa shared value agar
-  // tidak me-render ulang Beranda; EkgStrip membaca getTime tiap tick.
+  // (putar terus, bukan dari store simulasi). Jam berupa ref biasa (bukan
+  // shared value): getTimeHero dipakai EkgStrip SAAT RENDER, dan membaca
+  // shared value di render memicu peringatan Reanimated tiap tick 32ms
+  // (E2E-1: 4964 peringatan di log Metro — Beranda adalah tab utama dan
+  // tetap ter-mount). Ref tidak memicu render dan tidak diperingatkan.
   const jadwalHero = useMemo(() => buatJadwal(iramaDariId('normal'), 10000, 1), []);
-  const waktuHero = useSharedValue(0);
+  const waktuHeroRef = useRef(0);
   useEffect(() => {
     const id = setInterval(() => {
-      waktuHero.value += 32;
+      waktuHeroRef.current += 32;
     }, 32);
     return () => clearInterval(id);
-  }, [waktuHero]);
-  const getTimeHero = (): number => (waktuHero.value % 10000) / 1000;
+  }, []);
+  const getTimeHero = (): number => (waktuHeroRef.current % 10000) / 1000;
 
   return (
     <ScrollView className="flex-1 bg-paper px-6 pt-14" contentContainerStyle={{ paddingBottom: RUANG_TAB_BAWAH }}>

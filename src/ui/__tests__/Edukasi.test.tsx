@@ -117,7 +117,10 @@ const GAMIFIKASI_PALSU = {
 function pasangRepoPalsu() {
   jest
     .spyOn(layananBelajar, 'buatArtikelRepository')
-    .mockResolvedValue({ daftar: async () => ARTIKEL_PALSU } as never);
+    .mockResolvedValue({
+      daftar: async () => ARTIKEL_PALSU,
+      daftarRingkasan: async () => ARTIKEL_PALSU,
+    } as never);
   jest
     .spyOn(layananBelajar, 'buatTopikRepository')
     .mockResolvedValue({
@@ -198,7 +201,10 @@ describe('Edukasi (T-502)', () => {
   it('Artikel DB kosong ⇒ fallback ke modul ARTIKEL (B1)', async () => {
     jest
       .spyOn(layananBelajar, 'buatArtikelRepository')
-      .mockResolvedValue({ daftar: async () => [] } as never);
+      .mockResolvedValue({
+        daftar: async () => [],
+        daftarRingkasan: async () => [],
+      } as never);
     jest
       .spyOn(layananBelajar, 'buatTopikRepository')
       .mockResolvedValue({ daftar: async () => TOPIK_PALSU } as never);
@@ -249,7 +255,10 @@ describe('Edukasi (T-502)', () => {
   it('Artikel modul: thumbnail dari gambar pertama (B6)', async () => {
     jest
       .spyOn(layananBelajar, 'buatArtikelRepository')
-      .mockResolvedValue({ daftar: async () => [] } as never);
+      .mockResolvedValue({
+        daftar: async () => [],
+        daftarRingkasan: async () => [],
+      } as never);
     jest
       .spyOn(layananBelajar, 'buatTopikRepository')
       .mockResolvedValue({ daftar: async () => TOPIK_PALSU } as never);
@@ -291,7 +300,10 @@ describe('Edukasi (T-502)', () => {
     pasangRepoPalsu();
     jest
       .spyOn(layananBelajar, 'buatArtikelRepository')
-      .mockResolvedValue({ daftar: () => new Promise(() => {}) } as never);
+      .mockResolvedValue({
+        daftar: () => new Promise(() => {}),
+        daftarRingkasan: () => new Promise(() => {}),
+      } as never);
     jest
       .spyOn(layananBelajar, 'buatTopikRepository')
       .mockResolvedValue({ daftar: () => new Promise(() => {}) } as never);
@@ -343,6 +355,9 @@ describe('B13: artikel DB lambat/gagal → fallback modul ARTIKEL', () => {
       daftar: async () => {
         throw new Error('database is locked');
       },
+      daftarRingkasan: async () => {
+        throw new Error('database is locked');
+      },
     } as never);
     const spyPeringat = jest.spyOn(console, 'warn').mockImplementation(() => {});
     await render(<LayarEdukasi />);
@@ -358,6 +373,7 @@ describe('B13: artikel DB lambat/gagal → fallback modul ARTIKEL', () => {
     pasangRepoPalsu();
     jest.spyOn(layananBelajar, 'buatArtikelRepository').mockResolvedValue({
       daftar: () => new Promise<never>(() => {}),
+      daftarRingkasan: () => new Promise<never>(() => {}),
     } as never);
     await render(<LayarEdukasi />);
     fireEvent.press(screen.getByLabelText('segmen-artikel'));
@@ -373,6 +389,7 @@ describe('B18: lanjutkan membaca di hub', () => {
     pasangRepoPalsu();
     jest.spyOn(layananBelajar, 'buatArtikelRepository').mockResolvedValue({
       daftar: async () => ARTIKEL_PALSU,
+      daftarRingkasan: async () => ARTIKEL_PALSU,
       detail: async (id: string) =>
         ARTIKEL_PALSU.find((a) => a.id === id) ?? null,
     } as never);

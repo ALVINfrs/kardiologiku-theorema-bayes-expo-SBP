@@ -516,3 +516,128 @@ mentok. Tidak ada perbaikan kode untuk 3c — buktinya di HP sesudah B2 + B3.
 - [x] **Step 5: Commit** — `B25: Mode Pakar tidak lagi stuck di "Memuat"`.
 
 **Implementasi B25 (2 Des ~23:5x):** hub — KB dibungkus sendiri (gagal ⇒ galat + coba lagi), 4 tahap lain fallback kosong; 4 editor (hipotesis/variabel/artikel/soal) — seluruh muat dibungkus + try/catch + galat/coba lagi, detail null ⇒ `PAKAR_TIDAK_DITEMUKAN`; string baru `PAKAR_GAGAL_MUAT`; log `[pakar]` + `[pakar] muat <layar> <n>ms`.
+
+---
+
+## Verdict E2E Alvin (3 Des 04:40 WIB) — 5 butir GAGAL, Gerbang Fase 5 TETAP TERBUKA
+
+**Bukti (bukan dugaan): log Metro** `/home/hatch/workspace/.tmp/expo-tunnel-8082-restart28.log`
+— baris 30 `[db] dapatkanDb 5742ms` (seed semua 0 sisipan, ~28ms — jadi
+5,7 dtk BUKAN seed); baris 1127+1960 `[pakar] muat KB gagal — hub tidak
+tampil batas-waktu`; baris 2841-2842 `[edukasi] progres baca gagal dimuat`
++ `[edukasi] riwayat gagal dimuat — rekomendasi kosong`; baris 3285
+`[edukasi] artikel 16 5052ms`; baris 10922 `[pembaca] simpan
+tandai-selesai gagal [Error: batas-waktu]`; baris 14041 `[kuis] bank 70
+5011ms`; `[db-lambat]` x7 (topik/artikel/soal/mastery timeout); `[belajar]`
+x4 (pernahBenar/mastery/simpan jawaban/XP-lencana gagal).
+**Akar bersama: SEMUA operasi DB di HP Alvin butuh ~5,0–5,7 dtk**
+(operasi yang "berhasil" pun 5011–5052ms — tripwire 5 dtk menembak 50ms
+terlalu dini). JS HP-nya 50–80x lebih lambat dari Node (terbukti PBKDF2:
+186ms Node vs 10–15 dtk HP, DEC-82). Penyebab per-butir di bawah.
+
+**DEC-83 (baru): BATAS_MUAT_MS 5000 → 10000.** Batas 5 dtk menembak
+operasi yang selesai di 5,05 dtk — pengguna melihat GALAT padahal data
+tiba 50ms kemudian. Batas baru 10 dtk = jaring pengaman; perbaikan nyata
+(cache KB, daftar ringkas, tanpa banjir log) yang membawa muat ke arah
+<5 dtk. Perilaku terlihat pengguna jadi "konten muncul ~5 dtk" bukan
+"galat di 5 dtk". Standar ≤5 dtk tetap target; batas 10 dtk hanya tripwire.
+Tes `batasWaktu.test.ts` (assert 5000) diperbarui.
+
+### E2E-1: Mode Pakar "Coba lagi" (bukan Muatan lagi — B25 membuat galatnya terlihat)
+
+**Akar:** `muatKb()` >5 dtk di HP (8 query berurutan + rakit ulang seluruh
+KB dari nol — 600 baris likelihood → Map + 24 objek variabel — di tiap
+panggilan: hub + tiap editor + deteksi + ekspor). Bukan penolakan — log
+membuktikan `batas-waktu` x2 (retry pun timeout).
+**Perbaiki:**
+1. Cache KB di memori di `src/services/kb.ts` (`muatKb` jalur default;
+   jalur DI `deps.repoKb` TIDAK di-cache supaya tes tidak bocor).
+   Invalidasi di tiap tulis yang berhasil: ubahHipotesis, ubahVariabel,
+   ubahStatusArtikel, ubahStatusSoal, tambahSoal, imporKb.
+2. `BATAS_MUAT_MS` 5000 → 10000 (DEC-83).
+3. Banjir Reanimated (4964 peringatan di log!): investigasi menemukan
+   sumbernya BUKAN `EkgStrip` sendiri, melainkan PROVIDER `getTime`-nya
+   yang membaca shared value SAAT RENDER: (a) `PemutarSimulasi` —
+   `getTime = () => waktu.value / 1000` dibaca `faseTampil` saat jeda +
+   `HeartView3D` saat render; (b) `Beranda` — `getTimeHero` membaca
+   `waktuHero.value` tiap tick 32ms, tab utama tetap ter-mount.
+   Perbaiki di sumber: cermin ref (`waktuRef`, ditulis di tiap tempat
+   yang menulis `waktu`: langkahDetak, pindahKe, reset, jam), `getTime`
+   membaca ref; Beranda memakai ref saja (shared value dihapus). Perilaku
+   tidak berubah — strip tetap berdetak tiap 32ms. (Catatan: baca ref saat
+   render di `faseTampil` diberi eslint-disable `react-hooks/refs`
+   beralasan — nilai selalu terkini karena ditulis di tiap kemajuan jam.)
+4. `daftarRingkasan()` baru di ArtikelRepository + SoalRepository (SELECT
+   tanpa kolom TEXT besar: artikel tanpa blok_json/isi_md, soal tanpa
+   opsi_json/kunci_json) — dipakai daftar LIST (hub Edukasi, hub Pakar).
+   Bank kuis tetap `daftar()` penuh (butuh opsi/kunci).
+   Paralelisasi 8 query `muat()` DITOLAK: expo-sqlite menyerikan pada satu
+   koneksi (gain ≈ 0, risiko > 0).
+**DoD:** tes cache (muat 2x ⇒ repo 1x; tulis ⇒ muat ulang); tes
+daftarRingkasan (tanpa blok/opsi, detail tetap penuh); tes batasWaktu
+(10000); tes EkgStrip (tanpa peringatan baca-during-render — path tetap
+berulang B24); ModePakar hijau; verifikasi penuh; cek HP: hub Pakar buka
+≤~5 dtk, editor hipotesis/variabel/artikel/soal buka.
+**SELESAI 3 Des ~05:00 WIB — komit 0c26d54.** Verifikasi penuh hijau:
+typecheck 0, lint 0/0, cek:kelas OK, total 1097 (vitest 570 + jest 527),
+expo export OK (dist 26M, 3 GIF + 3 MP4 byte-exact). DEC-83 ditulis.
+
+### E2E-2: "Tandai selesai dibaca" tidak tersimpan
+
+**Akar:** `PembacaArtikel.tandaiSelesai` memuat 6 repo + daftar topik
+DULU (tiap tahap dibatasi 5 dtk) — di HP, `repoTopik.daftar()` saja
+timeout (`[db-lambat] topik`) ⇒ `selesaikanArtikel` TIDAK PERNAH jalan ⇒
+baris progres tidak pernah ditulis. `selesaikanArtikel` sendiri SUDAH
+benar (simpan progres DULU, baru XP/lencana). `simpanProgres` (scroll)
+tanpa try/catch.
+**Perbaiki:** (1) simpan progres (selesai=1) DULU, jalur minimal sendiri
++ baca-balik verifikasi, SEBELUM muat topik/XP; (2) XP/lencana/topik
+tetap best-effort sesudahnya; (3) `simpanProgres` + try/catch + warn.
+**DoD:** tes PembacaArtikel — topik timeout ⇒ progres TETAP tersimpan
+(selesai=1) + dibuka ulang tampil selesai; scroll-save gagal ⇒ warn,
+tanpa unhandled rejection; verifikasi penuh; cek HP: tandai selesai →
+tutup → buka lagi → tampil selesai + lanjutkan-baca hilang dari hub.
+
+### E2E-3: kartu kuis harian tidak bisa diklik
+
+**Akar:** kartu-nya sehat (Pressable → push harian). Sesi harian:
+`pilihSoalBerikutnya` → `susun(null, mastery, topik, peta)` → topik
+KOSONG (muat topik timeout — log `[db-lambat] topik ... tanpa peta`) ⇒
+top3 kosong ⇒ layak kosong ⇒ `setSelesai(true)` langsung (layar selesai
+0/5). Dari sisi Alvin: ketuk → tidak ada kuis.
+**Perbaiki:** harian tidak boleh bergantung pada state `topik` saja —
+bila kosong, pakai topik dari BANK (`[...new Set(bank.map(s => s.topikId))]`);
+bila layak tetap kosong, pakai seluruh bank. Sesi harian SELALU punya 5 soal.
+**DoD:** tes Kuis — topik kosong + bank ada ⇒ 5 soal jalan; bank kosong ⇒
+modul SOAL; verifikasi penuh; cek HP: kartu harian → 5 soal bisa dijawab.
+
+### E2E-4: rekomendasi kosong padahal sudah belajar + simulasi
+
+**Akar (2 lapis):** (1) muat riwayat timeout (`[edukasi] riwayat gagal`)
+⇒ EmptyState; (2) desain: HubBelajar HANYA dari deteksi terakhir —
+Alvin belum pernah deteksi (baru belajar + simulasi) ⇒ `[]` ⇒ EmptyState,
+padahal `susun()` SUDAH mendukung tanpa deteksi (mastery saja:
+`0,15·(1−pL)`, alasan "Topik ini belum kamu kuasai.") dan salinan
+empty-state-nya sendiri berkata "setelah kamu melakukan deteksi DAN
+belajar" — Alvin SUDAH belajar. Simulasi tidak menulis apa pun ke DB,
+jadi belum bisa jadi sumber (dicatat, bukan dikerjakan).
+**Perbaiki:** HubBelajar render `<KartuRekomendasi daftar={...} />` begitu
+muat selesai (bukan null), walau `[]` — rekomendasi berbasis mastery
+muncul. EmptyState hanya bila muat kartu sendiri gagal (KartuRekomendasi
+mengembalikan null → hub tampilkan EmptyState jujur).
+**DoD:** tes Edukasi — tanpa deteksi + ada mastery ⇒ 3 rekomendasi tampil;
+tanpa deteksi + tanpa mastery ⇒ 3 topik awal tampil; muat kartu gagal ⇒
+EmptyState; verifikasi penuh; cek HP: hub tampil "Rekomendasi untukmu"
+dari aktivitas belajar nyata.
+
+### E2E-5: layar lencana stuck "Memuat"
+
+**Akar:** `LencanaView` effect await tanpa try/catch/timeout
+(`buatTopikRepository` → `daftar` → `buatLencanaRepository` → `daftar`) —
+satu tahap lambat/gagal ⇒ `topik`/`diraih` tetap null ⇒ Muatan selamanya.
+Keluarga hang yang sama seperti B25.
+**Perbaiki:** pola B25 — `denganBatasWaktu` + try/catch + `gagalMuat` +
+pesan galat + tombol "Coba lagi" (muatUlang) + log waktu `[lencana]`.
+**DoD:** tes LencanaView — topik/lencana menggantung ⇒ galat + coba lagi
+(≤5 dtk tampil, bukan Muatan selamanya); retry berhasil ⇒ daftar tampil;
+verifikasi penuh; cek HP: lencana buka ≤~5 dtk atau galat + coba lagi.

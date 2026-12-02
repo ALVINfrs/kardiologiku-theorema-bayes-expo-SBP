@@ -140,9 +140,29 @@ function sekarang(): string {
   return new Date().toISOString();
 }
 
+/** Cache KB di memori (E2E-1). Dipanggil tiap tulis KB berhasil; tes memakai
+ * ini untuk mengosongkan cache antar tes (satu proses = satu DB di aplikasi). */
+let kbCache: BasisPengetahuan | null = null;
+
+export function batalkanCacheKb(): void {
+  kbCache = null;
+}
+
 export async function muatKb(deps: DepsKb = {}): Promise<BasisPengetahuan> {
+  // E2E-1: cache KB di memori (jalur default saja). Di HP Alvin muatKb()
+  // >5 dtk (8 query + rakit 600 baris likelihood di JS yang 50–80x lebih
+  // lambat dari Node) — hub + tiap editor + deteksi + ekspor masing-masing
+  // memanggilnya, jadi tanpa cache tiap buka Mode Pakar = muat penuh lagi.
+  // Jalur DI (deps.repoKb/ex) TIDAK di-cache: tes memakai DB segar per tes.
+  if (deps.repoKb === undefined && deps.ex === undefined && kbCache !== null) {
+    return kbCache;
+  }
   const { repoKb } = await konteks(deps);
-  return repoKb.muat();
+  const kb = await repoKb.muat();
+  if (deps.repoKb === undefined && deps.ex === undefined) {
+    kbCache = kb;
+  }
+  return kb;
 }
 
 export async function detailHipotesis(
@@ -248,6 +268,7 @@ export async function ubahHipotesis(
     });
     await repoKb.naikkanVersi(`Pakar: hipotesis ${id}`);
   });
+  batalkanCacheKb();
 }
 
 export async function ubahVariabel(
@@ -371,6 +392,7 @@ export async function ubahVariabel(
     }
     await repoKb.naikkanVersi(`Pakar: variabel ${id}`);
   });
+  batalkanCacheKb();
 }
 
 export async function ubahStatusArtikel(
@@ -403,6 +425,7 @@ export async function ubahStatusArtikel(
     });
     await repoKb.naikkanVersi(`Pakar: artikel ${id}`);
   });
+  batalkanCacheKb();
 }
 
 export async function ubahStatusSoal(
@@ -433,6 +456,7 @@ export async function ubahStatusSoal(
     });
     await repoKb.naikkanVersi(`Pakar: soal ${id}`);
   });
+  batalkanCacheKb();
 }
 
 function validasiIsiSoal(soal: SoalPakarBaru): void {
@@ -549,6 +573,7 @@ export async function tambahSoal(
     });
     await repoKb.naikkanVersi(`Pakar: soal baru ${id}`);
   });
+  batalkanCacheKb();
   return id;
 }
 
@@ -657,6 +682,7 @@ export async function imporKb(
       });
       return versi;
     });
+    batalkanCacheKb();
     return { ok: true, versi: versiBaru };
   } catch (e) {
     return { ok: false, galat: e instanceof Error ? e.message : String(e) };

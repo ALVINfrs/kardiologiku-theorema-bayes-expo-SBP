@@ -25,7 +25,7 @@ import {
   buatSoalRepository,
 } from '../../src/services/belajar';
 import type { BasisPengetahuan } from '../../src/engine/types';
-import type { Artikel, Soal } from '../../src/data/repositories/belajar';
+import type { ArtikelRingkasan, SoalRingkasan } from '../../src/data/repositories/belajar';
 import {
   PAKAR_ALASAN_LABEL,
   PAKAR_ARTIKEL,
@@ -84,8 +84,8 @@ function LayarDalam() {
   const pengguna = useSesi((s) => s.pengguna);
   const [kb, setKb] = useState<BasisPengetahuan | null>(null);
   const [versi, setVersi] = useState('');
-  const [artikel, setArtikel] = useState<Artikel[]>([]);
-  const [soal, setSoal] = useState<Soal[]>([]);
+  const [artikel, setArtikel] = useState<ArtikelRingkasan[]>([]);
+  const [soal, setSoal] = useState<SoalRingkasan[]>([]);
   const [log, setLog] = useState<EntriLog[]>([]);
   const [cariSoal, setCariSoal] = useState('');
   const [jsonImpor, setJsonImpor] = useState('');
@@ -123,7 +123,7 @@ function LayarDalam() {
       const [versiBaru, daftarArtikel, daftarSoal, logBaru] = await Promise.all([
         denganBatasWaktu(versiKb(), BATAS_MUAT_MS).catch(() => ''),
         denganBatasWaktu(
-          buatArtikelRepository().then((r) => r.daftar()),
+          buatArtikelRepository().then((r) => r.daftarRingkasan()),
           BATAS_MUAT_MS,
         ).catch((e: unknown) => {
           console.warn(
@@ -133,7 +133,7 @@ function LayarDalam() {
           return [];
         }),
         denganBatasWaktu(
-          buatSoalRepository().then((r) => r.daftar()),
+          buatSoalRepository().then((r) => r.daftarRingkasan()),
           BATAS_MUAT_MS,
         ).catch((e: unknown) => {
           console.warn(

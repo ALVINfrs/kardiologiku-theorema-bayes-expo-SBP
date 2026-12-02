@@ -17,7 +17,7 @@ import {
   KUIS_JUDUL,
   MUAT_EDUKASI,
 } from '../../src/content/strings';
-import type { Artikel, Topik } from '../../src/data/repositories/belajar';
+import type { ArtikelRingkasan, Topik } from '../../src/data/repositories/belajar';
 import * as layananBelajar from '../../src/services/belajar';
 import { useSesi } from '../../src/store/sesi';
 import { HubBelajar } from '../../src/ui/belajar/HubBelajar';
@@ -48,7 +48,7 @@ export default function Layar() {
   const pengguna = useSesi((s) => s.pengguna);
   const router = useRouter();
   const [segmen, setSegmen] = useState<Segmen>('belajar');
-  const [artikel, setArtikel] = useState<Artikel[] | null>(null);
+  const [artikel, setArtikel] = useState<ArtikelRingkasan[] | null>(null);
   const [topik, setTopik] = useState<Topik[]>([]);
   const [kueri, setKueri] = useState('');
   const [topikTerpilih, setTopikTerpilih] = useState<string | null>(null);
@@ -72,10 +72,12 @@ export default function Layar() {
       }
       if (terpasang) setTahap(33);
       const mulaiArtikel = Date.now();
-      let daftarArtikel: Artikel[] = [];
+      let daftarArtikel: ArtikelRingkasan[] = [];
       try {
         daftarArtikel = await denganBatasWaktu(
-          layananBelajar.buatArtikelRepository().then((repo) => repo.daftar()),
+          layananBelajar
+            .buatArtikelRepository()
+            .then((repo) => repo.daftarRingkasan()),
           BATAS_MUAT_MS,
         );
       } catch {
