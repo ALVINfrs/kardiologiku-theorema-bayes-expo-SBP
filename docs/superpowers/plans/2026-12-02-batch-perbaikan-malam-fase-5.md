@@ -433,11 +433,13 @@ mentok. Tidak ada perbaikan kode untuk 3c — buktinya di HP sesudah B2 + B3.
 
 **Temuan terverifikasi dari kode (2 Des 21:3x):** hub TIDAK PERNAH memuat rekomendasi (EmptyState tanpa syarat, `HubBelajar.tsx:118`). `susun` + `KartuRekomendasi` sudah dipakai LayarHasil (deteksi) + layar kuis (posterior null) — hub tinggal memakai ulang dengan posterior riwayat terakhir.
 
-- [ ] **Step 1: Write the failing test** — riwayat deteksi ada + mastery ada ⇒ hub tampil KartuRekomendasi (top 3); tanpa riwayat ⇒ EmptyState `EDUKASI_REKOMENDASI_KOSONG` (dengan penjelasan, bukan diam).
-- [ ] **Step 2: Run test to verify it fails** — FAIL (hub selalu EmptyState).
-- [ ] **Step 3: Implement** — hub effect muat riwayat terakhir + mastery + peta ⇒ `susun` ⇒ KartuRekomendasi; Muatan saat memuat; timeout 5 dtk; kosong hanya bila benar-benar belum ada deteksi.
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP (Alvin: deteksi + baca artikel ⇒ rekomendasi muncul).
-- [ ] **Step 5: Commit** — `B21: rekomendasi di hub`.
+**Verifikasi bentuk simpanan riwayat (2 Des ~23:4x, menutup catatan VERIFIKASI di atas):** `RiwayatRepository.daftar` mengembalikan `ORDER BY dibuat_pada DESC` (baris pertama = deteksi terakhir); `petakan` memulihkan `hasil` sebagai `HasilInferensi` JSON lengkap — `hasil.daftar` (BarisHasil: id/nama/posterior, urut posterior terbesar) dipakai apa adanya oleh KartuRekomendasi (sama persis dengan `LayarHasil.tsx:91`). Bonus B21: effect KartuRekomendasi dulu IIFE tanpa try/catch/timeout — kini `denganBatasWaktu` 5 dtk + catch + warn `[rekomendasi]`.
+
+- [x] **Step 1: Write the failing test** — riwayat deteksi ada + mastery ada ⇒ hub tampil KartuRekomendasi (top 3); tanpa riwayat ⇒ EmptyState `EDUKASI_REKOMENDASI_KOSONG` (dengan penjelasan, bukan diam).
+- [x] **Step 2: Run test to verify it fails** — FAIL (hub selalu EmptyState; + tes pengerasan KartuRekomendasi FAIL — unhandled rejection).
+- [x] **Step 3: Implement** — hub effect muat riwayat terakhir + mastery + peta ⇒ `susun` ⇒ KartuRekomendasi; Muatan saat memuat; timeout 5 dtk; kosong hanya bila benar-benar belum ada deteksi.
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP (Alvin: deteksi + baca artikel ⇒ rekomendasi muncul).
+- [x] **Step 5: Commit** — `B21: rekomendasi di hub`.
 
 ### Task B22: CRASH startup — modul native hilang tidak boleh me-redbox app (laporan Alvin 2 Des 21:26 WIB)
 

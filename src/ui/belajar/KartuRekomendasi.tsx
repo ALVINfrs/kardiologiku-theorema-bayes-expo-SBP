@@ -8,6 +8,7 @@ import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { SectionTitle } from '../components/SectionTitle';
 import { susun, type Rekomendasi } from '../../engine/rekomendasi';
+import { BATAS_MUAT_MS, denganBatasWaktu } from '../../lib/batasWaktu';
 import * as layananBelajar from '../../services/belajar';
 import { useSesi } from '../../store/sesi';
 import {
@@ -31,26 +32,41 @@ export function KartuRekomendasi({ daftar }: { daftar: BarisHasil[] }) {
   useEffect(() => {
     let terpasang = true;
     void (async () => {
-      const repoTopik = await layananBelajar.buatTopikRepository();
-      const topik = await repoTopik.daftar();
-      const peta = await repoTopik.petaHipotesis();
-      const mastery = pengguna
-        ? await (await layananBelajar.buatMasteryRepository()).daftar(pengguna.id)
-        : [];
-      if (!terpasang) return;
-      setNamaTopik(Object.fromEntries(topik.map((t) => [t.id, t.nama])));
-      setRekomendasi(
-        susun(
-          daftar.map((d) => ({
-            hipotesisId: d.id,
-            nama: d.nama,
-            posterior: d.posterior,
-          })),
-          mastery.map((m) => ({ topikId: m.topikId, pL: m.pl })),
-          topik.map((t) => t.id),
-          peta,
-        ),
-      );
+      // B21: muat dibatasi 5 dtk + try/catch — kartu ini kini dipakai hub
+      // juga; pabrik menggantung/menolak tidak boleh jadi unhandled
+      // rejection (dulu: IIFE tanpa tangkapan) atau kartu hilang diam-diam.
+      try {
+        const [topik, peta, mastery] = await denganBatasWaktu(
+          (async () => {
+            const repoTopik = await layananBelajar.buatTopikRepository();
+            const topik = await repoTopik.daftar();
+            const peta = await repoTopik.petaHipotesis();
+            const mastery = pengguna
+              ? await (
+                  await layananBelajar.buatMasteryRepository()
+                ).daftar(pengguna.id)
+              : [];
+            return [topik, peta, mastery] as const;
+          })(),
+          BATAS_MUAT_MS,
+        );
+        if (!terpasang) return;
+        setNamaTopik(Object.fromEntries(topik.map((t) => [t.id, t.nama])));
+        setRekomendasi(
+          susun(
+            daftar.map((d) => ({
+              hipotesisId: d.id,
+              nama: d.nama,
+              posterior: d.posterior,
+            })),
+            mastery.map((m) => ({ topikId: m.topikId, pL: m.pl })),
+            topik.map((t) => t.id),
+            peta,
+          ),
+        );
+      } catch (e) {
+        console.warn('[rekomendasi] rekomendasi gagal dimuat', e);
+      }
     })();
     return () => {
       terpasang = false;

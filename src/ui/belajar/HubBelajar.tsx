@@ -1,7 +1,7 @@
 // Segmen Belajar hub Edukasi (T-502, PRD §14.1, DESIGN §18.4): sapaan,
-// kartu XP/level/rangkaian (T-514), rekomendasi, lanjutkan membaca,
-// kuis hari ini, Peta Belajar (T-514). Rekomendasi (T-512) dan
-// "Lanjutkan membaca" belum ada datanya: tampil EmptyState, bukan mock.
+// kartu XP/level/rangkaian (T-514), rekomendasi (T-512, B21), lanjutkan
+// membaca (B18), kuis hari ini, Peta Belajar (T-514). Segmen yang datanya
+// belum ada tampil EmptyState, bukan mock.
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -33,11 +33,13 @@ import { level, xpUntukLevel } from '../../engine/gamifikasi';
 import { BATAS_MUAT_MS, denganBatasWaktu } from '../../lib/batasWaktu';
 import { formatPersen } from '../../lib/format';
 import * as layananBelajar from '../../services/belajar';
+import * as layananRiwayat from '../../services/riwayat';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { EmptyState } from '../components/EmptyState';
 import { Muatan } from '../components/Muatan';
 import { useTema } from '../useTema';
+import { KartuRekomendasi, type BarisHasil } from './KartuRekomendasi';
 import { PetaBelajar } from './PetaBelajar';
 
 /** Satu kartu lanjutkan membaca (B18): artikel + persen terakhir. */
@@ -54,6 +56,11 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
   const [dimuat, setDimuat] = useState(false);
   // B18: null = belum dimuat; [] = tidak ada yang sedang dibaca.
   const [lanjutkan, setLanjutkan] = useState<KartuLanjutkan[] | null>(null);
+  // B21: null = belum dimuat; [] = belum ada deteksi (bukan rekomendasi
+  // dari mastery saja — EmptyState hanya bila benar-benar belum ada deteksi).
+  const [daftarRekomendasi, setDaftarRekomendasi] = useState<BarisHasil[] | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!pengguna) return;
@@ -90,6 +97,36 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
       if (terpasang) {
         setGamifikasi(baris);
         setDimuat(true);
+      }
+    })();
+    (async () => {
+      // B21: deteksi terakhir (riwayat terurut terbaru dulu) — gagal/timeout
+      // ⇒ EmptyState, bukan Muatan selamanya. Hasil lengkap tersimpan
+      // sebagai JSON, jadi hasil.daftar (posterior per hipotesis) dipakai
+      // apa adanya oleh KartuRekomendasi (T-513).
+      try {
+        const terbaru = await denganBatasWaktu(
+          (async () => {
+            const repo = await layananRiwayat.buatRiwayatRepository();
+            const semua = await repo.daftar(pengguna.id);
+            return semua[0] ?? null;
+          })(),
+          BATAS_MUAT_MS,
+        );
+        if (terpasang) {
+          setDaftarRekomendasi(
+            terbaru
+              ? terbaru.hasil.daftar.map((d) => ({
+                  id: d.id,
+                  nama: d.nama,
+                  posterior: d.posterior,
+                }))
+              : [],
+          );
+        }
+      } catch {
+        console.warn('[edukasi] riwayat gagal dimuat — rekomendasi kosong');
+        if (terpasang) setDaftarRekomendasi([]);
       }
     })();
     return () => {
@@ -156,7 +193,15 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
         </Card>
       )}
 
-      <EmptyState judul={EDUKASI_REKOMENDASI_JUDUL} isi={EDUKASI_REKOMENDASI_KOSONG} />
+      {!pengguna ? (
+        <EmptyState judul={EDUKASI_REKOMENDASI_JUDUL} isi={EDUKASI_REKOMENDASI_KOSONG} />
+      ) : daftarRekomendasi === null ? (
+        <Muatan label={MUAT_EDUKASI} />
+      ) : daftarRekomendasi.length === 0 ? (
+        <EmptyState judul={EDUKASI_REKOMENDASI_JUDUL} isi={EDUKASI_REKOMENDASI_KOSONG} />
+      ) : (
+        <KartuRekomendasi daftar={daftarRekomendasi} />
+      )}
 
       {!pengguna ? (
         <EmptyState judul={EDUKASI_LANJUTKAN_JUDUL} isi={EDUKASI_LANJUTKAN_KOSONG} />

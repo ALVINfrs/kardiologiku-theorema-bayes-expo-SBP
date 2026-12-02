@@ -263,3 +263,17 @@ describe('B20: ekspor PDF ⇒ tombol sibuk seketika', () => {
     );
   });
 });
+
+describe('B21: KartuRekomendasi tahan gagal', () => {
+  it('topik gagal dimuat ⇒ layar hasil tetap tampil, tanpa crash', async () => {
+    jest
+      .spyOn(layananBelajar, 'buatTopikRepository')
+      .mockRejectedValue(new Error('db rusak'));
+    await render(<LayarHasil />);
+    expect(await screen.findByText('FIBRILASI ATRIUM')).toBeTruthy();
+    // Beri waktu effect KartuRekomendasi berjalan — tanpa try/catch,
+    // penolakan ini jadi unhandled rejection dan menggagalkan suite.
+    await new Promise((r) => setTimeout(r, 100));
+    expect(screen.getByText('FIBRILASI ATRIUM')).toBeTruthy();
+  });
+});

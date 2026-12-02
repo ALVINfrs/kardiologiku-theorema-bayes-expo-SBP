@@ -7,6 +7,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import LayarEdukasi from '../../../app/(tabs)/edukasi';
 import * as layananBelajar from '../../services/belajar';
+import * as layananRiwayat from '../../services/riwayat';
+import { DeteksiService } from '../../services/deteksi';
 import { useSesi } from '../../store/sesi';
 import { GLOSARIUM } from '../../content/glosarium';
 import { MITOS_FAKTA } from '../../content/mitos';
@@ -25,7 +27,9 @@ import {
   EDUKASI_MASUK_SIMPAN,
   EDUKASI_MITOS_JUDUL,
   EDUKASI_REKOMENDASI_KOSONG,
+  KUIS_BACA_ARTIKEL,
   KUIS_JUDUL,
+  KUIS_REKOMENDASI_JUDUL,
 } from '../../content/strings';
 
 const mockDorong = jest.fn();
@@ -422,5 +426,91 @@ describe('B18: lanjutkan membaca di hub', () => {
       { timeout: 8000 },
     );
     expect(screen.queryByTestId('muatan')).toBeNull();
+  });
+});
+
+describe('B21: rekomendasi di hub', () => {
+  // Baris riwayat deteksi terakhir (G01 ⇒ FA 81,9%): hasil lengkap
+  // tersimpan sebagai JSON — hub memakai hasil.daftar apa adanya.
+  function barisRiwayatTerakhir() {
+    const hasil = DeteksiService.hitung({
+      bpm: 'lebih_100',
+      ritme: 'tidak_teratur',
+      berdebar: true,
+    });
+    return {
+      id: 'r1',
+      userId: 'u1',
+      mode: 'awam',
+      bukti: { bpm: 'lebih_100', ritme: 'tidak_teratur', berdebar: true },
+      hasil: hasil.hasil,
+      topHipotesisId: 'fibrilasi_atrium',
+      topPosterior: 0.819,
+      flags: hasil.flags,
+      kbVersi: '0.1.0',
+      statusData: 'estimasi',
+      dibuatPada: '2026-12-02T10:00:00.000Z',
+    };
+  }
+
+  function pasangRiwayat(daftar: unknown) {
+    jest.spyOn(layananRiwayat, 'buatRiwayatRepository').mockResolvedValue({
+      daftar: async () => daftar,
+    } as never);
+  }
+
+  function pasangLanjutkanKosong() {
+    jest
+      .spyOn(layananBelajar, 'buatProgresBacaRepository')
+      .mockResolvedValue({ daftarBelumSelesai: async () => [] } as never);
+  }
+
+  it('riwayat deteksi ada ⇒ KartuRekomendasi tampil (top 3)', async () => {
+    pasangRepoPalsu();
+    pasangLanjutkanKosong();
+    pasangRiwayat([barisRiwayatTerakhir()]);
+    await render(<LayarEdukasi />);
+    await waitFor(() =>
+      expect(screen.getByText(KUIS_REKOMENDASI_JUDUL)).toBeTruthy(),
+    );
+    // 'Fibrilasi atrium' juga tampil di Peta Belajar — hitung kartu lewat
+    // tombolnya: 2 topik palsu ⇒ 2 kartu rekomendasi.
+    expect(screen.getAllByText(KUIS_BACA_ARTIKEL)).toHaveLength(2);
+    expect(screen.queryByText(EDUKASI_REKOMENDASI_KOSONG)).toBeNull();
+  });
+
+  it('tanpa riwayat ⇒ EmptyState', async () => {
+    pasangRepoPalsu();
+    pasangLanjutkanKosong();
+    pasangRiwayat([]);
+    await render(<LayarEdukasi />);
+    await waitFor(() =>
+      expect(screen.getByText(EDUKASI_REKOMENDASI_KOSONG)).toBeTruthy(),
+    );
+    expect(screen.queryByText(KUIS_REKOMENDASI_JUDUL)).toBeNull();
+  });
+
+  it('riwayat menggantung ⇒ EmptyState sesudah batas waktu, bukan Muatan selamanya', async () => {
+    pasangRepoPalsu();
+    pasangLanjutkanKosong();
+    jest.spyOn(layananRiwayat, 'buatRiwayatRepository').mockResolvedValue({
+      daftar: () => new Promise<never>(() => {}),
+    } as never);
+    await render(<LayarEdukasi />);
+    await waitFor(
+      () => expect(screen.getByText(EDUKASI_REKOMENDASI_KOSONG)).toBeTruthy(),
+      { timeout: 8000 },
+    );
+    expect(screen.queryByTestId('muatan')).toBeNull();
+  });
+
+  it('tamu ⇒ EmptyState (tanpa riwayat)', async () => {
+    pasangRepoPalsu();
+    pasangLanjutkanKosong();
+    useSesi.setState({ pengguna: null, tamu: true });
+    await render(<LayarEdukasi />);
+    await waitFor(() =>
+      expect(screen.getByText(EDUKASI_REKOMENDASI_KOSONG)).toBeTruthy(),
+    );
   });
 });
