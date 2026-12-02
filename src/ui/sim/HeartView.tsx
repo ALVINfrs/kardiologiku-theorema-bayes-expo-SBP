@@ -6,14 +6,25 @@
 // tampilan 3D di Pengaturan (transisi false→true mereset fpsRendah).
 // T-423: GL tak tersedia (boundary BatasGalatGl menangkap throw Canvas)
 // → 2D + banner SIMULASI_2D_GL; pulih dengan cara yang sama (toggle).
+// T-432: Debug Remote JS aktif → GLView tidak pernah di-mount (throw
+// "GL is currently not available" terjadi di callback event _onSurfaceCreate,
+// bukan saat render, jadi boundary tidak menangkapnya — redbox) → 2D +
+// banner SIMULASI_DEBUG_JARAK_JAUH.
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { usePengaturanGerak } from '../../store/pengaturan';
 import { HeartView2D } from './HeartView2D';
 import { HeartView3D } from './HeartView3D';
 import { BatasGalatGl } from './BatasGalatGl';
+import { debugJarakJauhAktif, type GlobalMesinJs } from '../../lib/debugJarakJauh';
 import type { HeartView3DProps } from './HeartView3D';
-import { SIMULASI_2D_GAGAL_SUB, SIMULASI_2D_GL, SIMULASI_2D_OTOMATIS } from '../../content/strings';
+import {
+  SIMULASI_2D_GAGAL_SUB,
+  SIMULASI_2D_GL,
+  SIMULASI_2D_OTOMATIS,
+  SIMULASI_DEBUG_JARAK_JAUH,
+  SIMULASI_DEBUG_JARAK_JAUH_SUB,
+} from '../../content/strings';
 
 export const USE_3D = true;
 
@@ -38,7 +49,15 @@ export function HeartView({
     tampilan3dSebelum.current = tampilan3d;
   }, [tampilan3d]);
 
-  if (!pakai3d || !tampilan3d || fpsRendah || glGagal) {
+  // T-432: dihitung tiap render (bukan state) — mesin JS tidak berubah
+  // selama app jalan; mematikan Debug Remote JS me-reload app, jadi
+  // nilai ini pulih sendiri ke false pada load berikutnya.
+  const debugJarakJauh = debugJarakJauhAktif(
+    globalThis as unknown as GlobalMesinJs,
+    __DEV__,
+  );
+
+  if (!pakai3d || !tampilan3d || fpsRendah || glGagal || debugJarakJauh) {
     return (
       <View testID="heart-view-2d" style={{ flex: 1 }}>
         {fpsRendah ? <Text>{SIMULASI_2D_OTOMATIS}</Text> : null}
@@ -46,6 +65,12 @@ export function HeartView({
           <View testID="banner-2d-gl">
             <Text>{SIMULASI_2D_GL}</Text>
             <Text>{SIMULASI_2D_GAGAL_SUB}</Text>
+          </View>
+        ) : null}
+        {debugJarakJauh ? (
+          <View testID="banner-debug-jarak-jauh">
+            <Text>{SIMULASI_DEBUG_JARAK_JAUH}</Text>
+            <Text>{SIMULASI_DEBUG_JARAK_JAUH_SUB}</Text>
           </View>
         ) : null}
         <HeartView2D

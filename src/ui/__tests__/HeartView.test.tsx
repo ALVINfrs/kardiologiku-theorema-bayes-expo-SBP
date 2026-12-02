@@ -178,3 +178,57 @@ describe('GL tak tersedia → 2D + banner (T-423)', () => {
     ).toBeTruthy();
   });
 });
+
+describe('Debug Remote JS aktif → 2D + banner ramah (T-432)', () => {
+  beforeEach(() => {
+    usePengaturanGerak.setState({ tampilan3d: true });
+    // Simulasikan JS di Chrome (bukan Hermes): hapus penanda Hermes.
+    delete (globalThis as unknown as { HermesInternal?: unknown }).HermesInternal;
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    usePengaturanGerak.setState({ tampilan3d: true });
+    // Kembalikan model perangkat Hermes normal untuk tes lain.
+    (globalThis as unknown as { HermesInternal?: unknown }).HermesInternal = {};
+  });
+
+  it('tanpa HermesInternal → 2D + banner, HeartView3D tidak di-mount', async () => {
+    jest.spyOn(HeartView3DModule, 'HeartView3D').mockImplementation(() => (
+      <View testID="heart-view-3d" />
+    ));
+    await render(
+      <HeartView
+        schedule={jadwalNormal()}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel
+        tembusPandang
+      />,
+    );
+    expect(await screen.findByTestId('heart-view-2d')).toBeTruthy();
+    expect(await screen.findByTestId('banner-debug-jarak-jauh')).toBeTruthy();
+    expect(
+      await screen.findByText('Debug Remote JS sedang aktif — jantung 3D tidak bisa tampil.'),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('heart-view-3d')).toBeNull();
+  });
+
+  it('dengan HermesInternal → 3D tetap di-mount (bukan remote debugging)', async () => {
+    (globalThis as unknown as { HermesInternal?: unknown }).HermesInternal = {};
+    jest.spyOn(HeartView3DModule, 'HeartView3D').mockImplementation(() => (
+      <View testID="heart-view-3d" />
+    ));
+    await render(
+      <HeartView
+        schedule={jadwalNormal()}
+        getTime={() => 0.1}
+        mode="normal"
+        tampilkanLabel
+        tembusPandang
+      />,
+    );
+    expect(await screen.findByTestId('heart-view-3d')).toBeTruthy();
+    expect(screen.queryByTestId('banner-debug-jarak-jauh')).toBeNull();
+  });
+});

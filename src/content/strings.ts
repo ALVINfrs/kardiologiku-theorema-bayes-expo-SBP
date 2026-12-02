@@ -98,6 +98,12 @@ export const SIMULASI_2D_GL = 'WebGL tidak tersedia di perangkat ini — menampi
 // T-418: penjelasan banner gagal (2D tetap fungsional).
 export const SIMULASI_2D_GAGAL_SUB =
   'Tampilan 2D menampilkan irama yang sama dan tetap bisa diketuk untuk info.';
+// T-432: Debug Remote JS aktif — GL tak tersedia, 3D tidak dirender
+// (redbox "GL is currently not available" di HP Alvin 2 Des 2026).
+export const SIMULASI_DEBUG_JARAK_JAUH =
+  'Debug Remote JS sedang aktif — jantung 3D tidak bisa tampil.';
+export const SIMULASI_DEBUG_JARAK_JAUH_SUB =
+  'Matikan Debug Remote JS di menu developer (goyang HP), tutup Expo Go sepenuhnya, lalu buka lagi tautannya.';
 export const SIMULASI_KETUK_INFO = 'Ketuk bagian jantung untuk melihat info';
 export const SIMULASI_BAGIAN_TUTUP = 'Tutup detail';
 // T-425: heading seksi kartu detail — Apa itu / Fungsinya / kaitan irama.
