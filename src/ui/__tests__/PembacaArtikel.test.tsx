@@ -1,0 +1,184 @@
+// T-509: pembaca artikel interaktif (§14.2). Jest + RNTL; render async;
+// layanan belajar di-spyOn (pola T-109); expo-router di-mock.
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import LayarArtikel from '../../../app/edukasi/artikel/[id]';
+import { PembacaArtikel } from '../belajar/PembacaArtikel';
+import * as layananBelajar from '../../services/belajar';
+import { useSesi } from '../../store/sesi';
+import { GLOSARIUM } from '../../content/glosarium';
+import {
+  EDUKASI_ARTIKEL_TAK_DITEMUKAN,
+  EDUKASI_BLOK_TAK_DIKENAL,
+  EDUKASI_KUIS_TOPIK_INI,
+  EDUKASI_TANDA_SELESAI,
+  EDUKASI_VIDEO_OFFLINE,
+} from '../../content/strings';
+
+const mockDorong = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: jest.fn(), push: mockDorong, back: jest.fn() }),
+  useLocalSearchParams: () => ({ id: 'a-fa' }),
+  Redirect: () => null,
+}));
+
+jest.mock('expo-secure-store', () => ({
+  __esModule: true,
+  getItemAsync: jest.fn(async () => null),
+  setItemAsync: jest.fn(async () => undefined),
+  deleteItemAsync: jest.fn(async () => undefined),
+}));
+
+function penggunaU1() {
+  return {
+    id: 'u1',
+    nama: 'Alvin',
+    email: 'a@contoh.id',
+    passwordHash: 'hash',
+    salt: 'salt',
+    kdf: 'pbkdf2-sha256:100000:32',
+    role: 'user' as const,
+    createdAt: new Date().toISOString(),
+    lastLoginAt: null,
+    disabled: false,
+  };
+}
+
+const ARTIKEL_PALSU = {
+  id: 'a-fa',
+  kategori: 'aritmia',
+  judul: 'Mengenal fibrilasi atrium',
+  ringkasan: 'Ringkasan FA',
+  isiMd: '',
+  hipotesisId: 'fibrilasi_atrium',
+  sumberId: 'esc_af_2020',
+  divalidasi: 0,
+  bawaan: 1,
+  topikId: 'fibrilasi_atrium',
+  blokJson: JSON.stringify([
+    { tipe: 'judul', teks: 'Apa itu fibrilasi atrium?', level: 2 },
+    {
+      tipe: 'paragraf',
+      teks: 'Gelombang [[istilah:qrs]] sempit menandakan depolarisasi ventrikel.',
+    },
+    {
+      tipe: 'video',
+      sumber: 'youtube',
+      url: 'https://www.youtube.com/watch?v=contoh',
+      judul: 'Video FA',
+      durasi: '5:00',
+    },
+    { tipe: 'tak-dikenal', teks: 'blok rusak' },
+  ]),
+  menitBaca: 3,
+  status: 'siap' as const,
+};
+
+const mockSimpan = jest.fn();
+
+function pasangRepoProgres() {
+  return jest
+    .spyOn(layananBelajar, 'buatProgresBacaRepository')
+    .mockResolvedValue({ simpan: mockSimpan, muat: async () => null } as never);
+}
+
+beforeEach(() => {
+  jest.restoreAllMocks();
+  mockDorong.mockClear();
+  mockSimpan.mockClear();
+  useSesi.setState({ pengguna: penggunaU1(), tamu: false });
+});
+
+describe('PembacaArtikel (T-509)', () => {
+  it('render artikel + ketuk [[istilah:qrs]] ⇒ bottom sheet definisi', async () => {
+    pasangRepoProgres();
+    await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
+    expect(screen.getByText('Mengenal fibrilasi atrium')).toBeTruthy();
+    expect(screen.getByText('Apa itu fibrilasi atrium?')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('istilah-qrs'));
+    const qrs = GLOSARIUM.find((g) => g.id === 'qrs');
+    await waitFor(() => expect(screen.getByText(qrs?.definisi ?? '')).toBeTruthy());
+    expect(screen.getByTestId('lembar-glosarium')).toBeTruthy();
+  });
+
+  it('progres baca naik saat gulir', async () => {
+    pasangRepoProgres();
+    await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
+    fireEvent.scroll(screen.getByTestId('pembaca-gulir'), {
+      nativeEvent: {
+        contentOffset: { y: 400 },
+        contentSize: { height: 1200 },
+        layoutMeasurement: { height: 400 },
+      },
+    });
+    await waitFor(() => expect(screen.getByText('50%')).toBeTruthy());
+  });
+
+  it('"Tandai selesai" menyimpan progres 100%', async () => {
+    pasangRepoProgres();
+    await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
+    fireEvent.press(screen.getByText(EDUKASI_TANDA_SELESAI));
+    await waitFor(() =>
+      expect(mockSimpan).toHaveBeenCalledWith('u1', 'a-fa', 100, 1),
+    );
+  });
+
+  it('tamu: "Tandai selesai" tanpa tulis DB', async () => {
+    const spy = pasangRepoProgres();
+    await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={null} />);
+    fireEvent.press(screen.getByText(EDUKASI_TANDA_SELESAI));
+    await waitFor(() => expect(screen.getByText(EDUKASI_TANDA_SELESAI)).toBeTruthy());
+    expect(spy).not.toHaveBeenCalled();
+    expect(mockSimpan).not.toHaveBeenCalled();
+  });
+
+  it('video offline ⇒ pesan offline + artikel tetap tampil', async () => {
+    pasangRepoProgres();
+    await render(
+      <PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} offline />,
+    );
+    expect(screen.getByText(EDUKASI_VIDEO_OFFLINE)).toBeTruthy();
+    expect(screen.getByText('Mengenal fibrilasi atrium')).toBeTruthy();
+  });
+
+  it('blok tak dikenal ⇒ notice + artikel tetap tampil', async () => {
+    pasangRepoProgres();
+    await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
+    expect(screen.getByText(EDUKASI_BLOK_TAK_DIKENAL)).toBeTruthy();
+    expect(screen.getByText('Mengenal fibrilasi atrium')).toBeTruthy();
+  });
+
+  it('"Kuis topik ini" ⇒ pindah ke kuis topik artikel', async () => {
+    pasangRepoProgres();
+    await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
+    fireEvent.press(screen.getByText(EDUKASI_KUIS_TOPIK_INI));
+    expect(mockDorong).toHaveBeenCalledWith({
+      pathname: '/kuis',
+      params: { topik: 'fibrilasi_atrium' },
+    });
+  });
+});
+
+describe('rute artikel (T-509)', () => {
+  it('memuat artikel dari repository', async () => {
+    pasangRepoProgres();
+    jest
+      .spyOn(layananBelajar, 'buatArtikelRepository')
+      .mockResolvedValue({ detail: async () => ARTIKEL_PALSU } as never);
+    await render(<LayarArtikel />);
+    await waitFor(() =>
+      expect(screen.getByText('Mengenal fibrilasi atrium')).toBeTruthy(),
+    );
+  });
+
+  it('artikel tak ditemukan ⇒ EmptyState', async () => {
+    pasangRepoProgres();
+    jest
+      .spyOn(layananBelajar, 'buatArtikelRepository')
+      .mockResolvedValue({ detail: async () => null } as never);
+    await render(<LayarArtikel />);
+    await waitFor(() =>
+      expect(screen.getByText(EDUKASI_ARTIKEL_TAK_DITEMUKAN)).toBeTruthy(),
+    );
+  });
+});
