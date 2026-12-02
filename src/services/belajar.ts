@@ -2,6 +2,7 @@
 // Pola src/services/riwayat.ts: layar memanggil factory, bukan
 // dapatkanDb langsung.
 import { acakByte } from '../lib/acak';
+import { BATAS_MUAT_MS, denganBatasWaktu } from '../lib/batasWaktu';
 import { buatExecutor, dapatkanDb } from '../data/db';
 import {
   ArtikelRepository,
@@ -54,26 +55,51 @@ export async function jawabSoal(args: {
   let plSebelum = PL_AWAL;
   let jumlahJawab = 0;
   if (pengguna) {
-    const repoM = repoMastery ?? (await buatMasteryRepository());
-    const lama = await repoM.muat(pengguna.id, soal.topikId);
-    plSebelum = lama?.pl ?? PL_AWAL;
-    jumlahJawab = lama?.jumlahJawab ?? 0;
+    // B17: muat mastery best-effort — gagal/timeout ⇒ lanjut dari PL_AWAL.
+    try {
+      const repoM =
+        repoMastery ??
+        (await denganBatasWaktu(buatMasteryRepository(), BATAS_MUAT_MS));
+      const lama = await denganBatasWaktu(
+        repoM.muat(pengguna.id, soal.topikId),
+        BATAS_MUAT_MS,
+      );
+      plSebelum = lama?.pl ?? PL_AWAL;
+      jumlahJawab = lama?.jumlahJawab ?? 0;
+    } catch {
+      console.warn('[belajar] mastery gagal dimuat — lanjut tanpa riwayat');
+    }
   }
   const plSesudah = perbarui(plSebelum, benar, PARAM_BKT[soal.tipe]);
   if (pengguna) {
-    const repoM = repoMastery ?? (await buatMasteryRepository());
-    await repoM.simpan(pengguna.id, soal.topikId, plSesudah, jumlahJawab + 1);
-    const repoJ = repoJawaban ?? (await buatKuisJawabanRepository());
-    await repoJ.catat({
-      id: keHex(acakByte(12)),
-      userId: pengguna.id,
-      soalId: soal.id,
-      topikId: soal.topikId,
-      benar: benar ? 1 : 0,
-      mode,
-      plSebelum,
-      plSesudah,
-    });
+    // B17: simpan best-effort — gagal/timeout ⇒ hasil tetap dikembalikan.
+    try {
+      const repoM =
+        repoMastery ??
+        (await denganBatasWaktu(buatMasteryRepository(), BATAS_MUAT_MS));
+      await denganBatasWaktu(
+        repoM.simpan(pengguna.id, soal.topikId, plSesudah, jumlahJawab + 1),
+        BATAS_MUAT_MS,
+      );
+      const repoJ =
+        repoJawaban ??
+        (await denganBatasWaktu(buatKuisJawabanRepository(), BATAS_MUAT_MS));
+      await denganBatasWaktu(
+        repoJ.catat({
+          id: keHex(acakByte(12)),
+          userId: pengguna.id,
+          soalId: soal.id,
+          topikId: soal.topikId,
+          benar: benar ? 1 : 0,
+          mode,
+          plSebelum,
+          plSesudah,
+        }),
+        BATAS_MUAT_MS,
+      );
+    } catch {
+      console.warn('[belajar] simpan jawaban gagal — hasil tetap dikembalikan');
+    }
   }
   return { benar, plSebelum, plSesudah };
 }
@@ -335,9 +361,24 @@ export async function prosesJawabanKuis(args: {
   const { pengguna, soal, jawaban, mode } = args;
   // Tamu tidak menyentuh DB: repo jawaban hanya dibuat bila ada pengguna.
   const repoJ = args.repoJawaban ?? undefined;
-  const pernahBenarSebelumnya = pengguna
-    ? await (repoJ ?? (await buatKuisJawabanRepository())).pernahBenar(pengguna.id, soal.id)
-    : (args.sudahDijawab ?? []).includes(soal.id);
+  // B17: pernahBenar best-effort — gagal/timeout ⇒ anggap belum pernah benar.
+  let pernahBenarSebelumnya = false;
+  if (pengguna) {
+    try {
+      const repo =
+        repoJ ??
+        (await denganBatasWaktu(buatKuisJawabanRepository(), BATAS_MUAT_MS));
+      pernahBenarSebelumnya = await denganBatasWaktu(
+        repo.pernahBenar(pengguna.id, soal.id),
+        BATAS_MUAT_MS,
+      );
+    } catch {
+      console.warn('[belajar] pernahBenar gagal — anggap belum pernah benar');
+      pernahBenarSebelumnya = false;
+    }
+  } else {
+    pernahBenarSebelumnya = (args.sudahDijawab ?? []).includes(soal.id);
+  }
   const hasil = await jawabSoal({
     pengguna,
     soal,
@@ -354,34 +395,62 @@ export async function prosesJawabanKuis(args: {
   if (!pengguna) {
     return { hasil, xp: hitungXp(kejadian), lencanaBaru: [], streak: 0 };
   }
-  const repoG = args.repoGamifikasi ?? (await buatGamifikasiRepository());
-  const tambah = await beriXp({
-    pengguna,
-    kejadian,
-    repoGamifikasi: repoG,
-  });
-  let xp = tambah.ditambah;
-  let streak = (await repoG.muat(pengguna.id))?.streak ?? 0;
-  const hari = args.hari ?? hariIni();
-  const repoJawaban = repoJ ?? (await buatKuisJawabanRepository());
-  if ((await repoJawaban.hitungHariIni(pengguna.id, hari)) >= 5) {
-    const aktif = await tandaiHariAktif({
-      pengguna,
-      hari,
-      repoGamifikasi: repoG,
-    });
-    xp += aktif.bonus;
-    streak = aktif.streak;
+  // B17: blok XP/streak/lencana best-effort — tidak pernah throw karena DB.
+  try {
+    const repoG =
+      args.repoGamifikasi ??
+      (await denganBatasWaktu(buatGamifikasiRepository(), BATAS_MUAT_MS));
+    const tambah = await denganBatasWaktu(
+      beriXp({
+        pengguna,
+        kejadian,
+        repoGamifikasi: repoG,
+      }),
+      BATAS_MUAT_MS,
+    );
+    let xp = tambah.ditambah;
+    let streak =
+      (await denganBatasWaktu(repoG.muat(pengguna.id), BATAS_MUAT_MS))
+        ?.streak ?? 0;
+    const hari = args.hari ?? hariIni();
+    const repoJawaban =
+      repoJ ??
+      (await denganBatasWaktu(buatKuisJawabanRepository(), BATAS_MUAT_MS));
+    if (
+      (await denganBatasWaktu(
+        repoJawaban.hitungHariIni(pengguna.id, hari),
+        BATAS_MUAT_MS,
+      )) >= 5
+    ) {
+      const aktif = await denganBatasWaktu(
+        tandaiHariAktif({
+          pengguna,
+          hari,
+          repoGamifikasi: repoG,
+        }),
+        BATAS_MUAT_MS,
+      );
+      xp += aktif.bonus;
+      streak = aktif.streak;
+    }
+    const lencanaBaru = await denganBatasWaktu(
+      periksaLencana({
+        pengguna,
+        topikIds: args.topikIds ?? [],
+        repoMastery: args.repoMastery,
+        repoGamifikasi: repoG,
+        repoJawaban,
+        repoProgres: args.repoProgres,
+        repoSkor: args.repoSkor,
+        repoLencana: args.repoLencana,
+      }),
+      BATAS_MUAT_MS,
+    );
+    return { hasil, xp, lencanaBaru, streak };
+  } catch {
+    console.warn(
+      '[belajar] XP/lencana gagal disimpan — hasil tetap dikembalikan',
+    );
+    return { hasil, xp: 0, lencanaBaru: [], streak: 0 };
   }
-  const lencanaBaru = await periksaLencana({
-    pengguna,
-    topikIds: args.topikIds ?? [],
-    repoMastery: args.repoMastery,
-    repoGamifikasi: repoG,
-    repoJawaban,
-    repoProgres: args.repoProgres,
-    repoSkor: args.repoSkor,
-    repoLencana: args.repoLencana,
-  });
-  return { hasil, xp, lencanaBaru, streak };
 }

@@ -662,6 +662,7 @@ export const KUIS_MODE_HARIAN_DESKRIPSI = '5 soal dari rekomendasi belajarmu.';
 export const KUIS_PILIH_MODE = 'Pilih mode kuis';
 export const KUIS_PILIH_TOPIK = 'Pilih topik ujian';
 export const KUIS_CEK = 'Cek jawaban';
+export const KUIS_PILIH_JAWABAN_DULU = 'Pilih jawaban dulu yuk.';
 export const KUIS_LANJUT = 'Lanjut';
 export const KUIS_BENAR = 'Tepat.';
 export const KUIS_SALAH = 'Belum tepat. Yuk lihat penjelasannya.';

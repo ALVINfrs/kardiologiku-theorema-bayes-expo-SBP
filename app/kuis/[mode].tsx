@@ -23,6 +23,7 @@ import {
   KUIS_MODE_LATIHAN,
   KUIS_MODE_UJIAN,
   KUIS_PENJELASAN,
+  KUIS_PILIH_JAWABAN_DULU,
   KUIS_PL_NAIK,
   KUIS_PL_TETAP,
   KUIS_PL_TURUN,
@@ -40,11 +41,11 @@ import type {
   ProgresBacaRepository,
   Soal,
 } from '../../src/data/repositories/belajar';
-import { statusPenguasaan } from '../../src/engine/bkt';
+import { PARAM_BKT, PL_AWAL, perbarui, statusPenguasaan } from '../../src/engine/bkt';
 import { hitungXp } from '../../src/engine/gamifikasi';
 import { buatKasus, type KasusPasien } from '../../src/engine/kuis';
 import { pilihBerikutnya } from '../../src/engine/pemilihSoal';
-import type { JawabanSoal } from '../../src/engine/penilaian';
+import { benarUntuk, type JawabanSoal } from '../../src/engine/penilaian';
 import { susun, type Rekomendasi } from '../../src/engine/rekomendasi';
 import { formatPersen } from '../../src/lib/format';
 import { mulberry32 } from '../../src/lib/rng';
@@ -203,6 +204,9 @@ export default function LayarKuisMode() {
   const [jawaban, setJawaban] = useState<JawabanSoal | null>(null);
   const [fase, setFase] = useState<'jawab' | 'umpan'>('jawab');
   const [hasil, setHasil] = useState<HasilJawab | null>(null);
+  // B17: loading Cek + pesan bila Cek tanpa jawaban.
+  const [memeriksa, setMemeriksa] = useState(false);
+  const [peringatanCek, setPeringatanCek] = useState<string | null>(null);
   const [sudah, setSudah] = useState<string[]>([]);
   const [duaTerakhir, setDuaTerakhir] = useState<string[]>([]);
   const [benarHitung, setBenarHitung] = useState(0);
@@ -400,22 +404,59 @@ export default function LayarKuisMode() {
   }
 
   const cek = async () => {
-    if (!soal || jawaban === null) return;
+    if (!soal || memeriksa) return;
+    // B17: Cek tanpa jawaban ⇒ pesan terlihat, bukan diam.
+    if (jawaban === null) {
+      setPeringatanCek(KUIS_PILIH_JAWABAN_DULU);
+      return;
+    }
+    setPeringatanCek(null);
+    setMemeriksa(true);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const r = await prosesJawabanKuis({
-      pengguna,
-      soal,
-      jawaban,
-      mode,
-      sudahDijawab: sudah,
-      topikIds: topik.map((t) => t.id),
-      repoMastery: repoMastery ?? undefined,
-      repoJawaban: repoJawaban ?? undefined,
-      repoGamifikasi: repoGamifikasi ?? undefined,
-      repoProgres: repoProgres ?? undefined,
-      repoSkor: repoSkor ?? undefined,
-      repoLencana: repoLencana ?? undefined,
-    });
+    let r: {
+      hasil: HasilJawab;
+      xp: number;
+      lencanaBaru: string[];
+      streak: number;
+    };
+    try {
+      // B17: proses jawaban dibatasi 5 detik; timeout/gagal ⇒ fallback
+      // lokal (murni) di bawah — umpan balik tidak boleh hilang.
+      r = await denganBatasWaktu(
+        prosesJawabanKuis({
+          pengguna,
+          soal,
+          jawaban,
+          mode,
+          sudahDijawab: sudah,
+          topikIds: topik.map((t) => t.id),
+          repoMastery: repoMastery ?? undefined,
+          repoJawaban: repoJawaban ?? undefined,
+          repoGamifikasi: repoGamifikasi ?? undefined,
+          repoProgres: repoProgres ?? undefined,
+          repoSkor: repoSkor ?? undefined,
+          repoLencana: repoLencana ?? undefined,
+        }),
+        BATAS_MUAT_MS,
+      );
+    } catch {
+      console.warn('[kuis] proses jawaban gagal/timeout — umpan balik lokal');
+      const plSebelum =
+        mastery.find((m) => m.topikId === soal.topikId)?.pL ?? PL_AWAL;
+      const benar = benarUntuk(soal, jawaban);
+      r = {
+        hasil: {
+          benar,
+          plSebelum,
+          plSesudah: perbarui(plSebelum, benar, PARAM_BKT[soal.tipe]),
+        },
+        xp: 0,
+        lencanaBaru: [],
+        streak: 0,
+      };
+    } finally {
+      setMemeriksa(false);
+    }
     const h = r.hasil;
     setXpSesi((x) => x + r.xp);
     if (r.lencanaBaru.length > 0) {
@@ -636,11 +677,19 @@ export default function LayarKuisMode() {
                 )}
               </Card>
               {fase === 'jawab' ? (
-                <Button
-                  label={KUIS_CEK}
-                  onPress={() => void cek()}
-                  varian={jawaban === null ? 'netral' : 'primary'}
-                />
+                <View className="gap-2">
+                  <Button
+                    label={KUIS_CEK}
+                    onPress={() => void cek()}
+                    varian={jawaban === null ? 'netral' : 'primary'}
+                    loading={memeriksa}
+                  />
+                  {peringatanCek && jawaban === null ? (
+                    <Text className="font-sans text-[13px] leading-[18px] text-ink">
+                      {peringatanCek}
+                    </Text>
+                  ) : null}
+                </View>
               ) : (
                 <View className="gap-4">
                   {hasil ? (

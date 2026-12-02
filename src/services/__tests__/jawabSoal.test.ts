@@ -7,12 +7,16 @@ import { SOAL } from '../../content/soal';
 import { buatDbMemori } from '../../data/__tests__/bantuanNode';
 import { jalankanMigrasi } from '../../data/migrations';
 import {
+  GamifikasiRepository,
   KuisJawabanRepository,
+  KuisSkorRepository,
+  LencanaRepository,
   MasteryRepository,
+  ProgresBacaRepository,
 } from '../../data/repositories/belajar';
 import type { Pengguna } from '../../data/repositories/user';
 import { seedBelajarIfNeeded, seedKbIfNeeded, seedKontenIfNeeded, seedTopikIfNeeded } from '../../data/seed';
-import { jawabSoal } from '../belajar';
+import { jawabSoal, prosesJawabanKuis } from '../belajar';
 
 vi.mock('expo-crypto', () => ({
   getRandomBytes: (n: number) => {
@@ -21,6 +25,12 @@ vi.mock('expo-crypto', () => ({
     return new Uint8Array(randomBytes(n));
   },
 }));
+
+// B17: batas muat dipersingkat supaya tes gantung tidak menunggu 5 detik.
+vi.mock('../../lib/batasWaktu', async (imporAsli) => {
+  const asli = await imporAsli<typeof import('../../lib/batasWaktu')>();
+  return { ...asli, BATAS_MUAT_MS: 50 };
+});
 
 const PENGGUNA_SQL =
   "INSERT INTO users (id, nama, email, password_hash, salt, kdf, role, created_at, disabled) VALUES ('u1', 'Alvin', 'a@b.c', 'h', 's', 'pbkdf2', 'user', '2026-12-02', 0)";
@@ -103,5 +113,160 @@ describe('jawabSoal (T-513)', () => {
     expect(tamu.benar).toBe(true);
     expect((await repoJ.daftar('u1')).length).toBe(1);
     tutup();
+  });
+});
+
+/** B17: satu DB memori + semua repo belajar (dipakai tes best-effort). */
+async function siapkanDb() {
+  const { executor, tutup } = buatDbMemori();
+  await jalankanMigrasi(executor);
+  await seedKbIfNeeded(executor);
+  await seedKontenIfNeeded(executor);
+  await seedTopikIfNeeded(executor);
+  await seedBelajarIfNeeded(executor);
+  await executor.runAsync(PENGGUNA_SQL);
+  return {
+    executor,
+    tutup,
+    repoM: new MasteryRepository(executor),
+    repoJ: new KuisJawabanRepository(executor),
+    repoG: new GamifikasiRepository(executor),
+    repoP: new ProgresBacaRepository(executor),
+    repoS: new KuisSkorRepository(executor),
+    repoL: new LencanaRepository(executor),
+  };
+}
+
+const SOAL_SINUS = () =>
+  SOAL.find((s) => s.id === 'S-sinus-01') as (typeof SOAL)[number];
+
+describe('jawabSoal (B17: hasil dulu, simpan best-effort)', () => {
+  it('muat mastery menolak ⇒ hasil tetap dikembalikan (dari PL_AWAL)', async () => {
+    const db = await siapkanDb();
+    db.repoM.muat = async () => {
+      throw new Error('db rusak');
+    };
+    const h = await jawabSoal({
+      pengguna: PENGGUNA,
+      soal: SOAL_SINUS(),
+      jawaban: '60–100 kali/menit',
+      mode: 'latihan',
+      repoMastery: db.repoM,
+      repoJawaban: db.repoJ,
+    });
+    expect(h.benar).toBe(true);
+    expect(h.plSebelum).toBe(0.2);
+    expect(h.plSesudah).toBeCloseTo(0.5526, 4);
+    // Simpan tetap jalan walau muat gagal (cek lewat instance baru).
+    const segar = new MasteryRepository(db.executor);
+    expect((await segar.muat('u1', 'sinus'))?.pl).toBeCloseTo(0.5526, 4);
+    expect((await segar.muat('u1', 'sinus'))?.jumlahJawab).toBe(1);
+    db.tutup();
+  });
+
+  it('catat jawaban menolak ⇒ hasil tetap dikembalikan + mastery tersimpan', async () => {
+    const db = await siapkanDb();
+    db.repoJ.catat = async () => {
+      throw new Error('db rusak');
+    };
+    const h = await jawabSoal({
+      pengguna: PENGGUNA,
+      soal: SOAL_SINUS(),
+      jawaban: '60–100 kali/menit',
+      mode: 'latihan',
+      repoMastery: db.repoM,
+      repoJawaban: db.repoJ,
+    });
+    expect(h.benar).toBe(true);
+    expect(h.plSesudah).toBeCloseTo(0.5526, 4);
+    const segar = new MasteryRepository(db.executor);
+    expect((await segar.muat('u1', 'sinus'))?.pl).toBeCloseTo(0.5526, 4);
+    db.tutup();
+  });
+
+  it('muat mastery menggantung ⇒ hasil tetap kembali sesudah batas waktu', async () => {
+    const db = await siapkanDb();
+    db.repoM.muat = () => new Promise<never>(() => {});
+    const h = await jawabSoal({
+      pengguna: PENGGUNA,
+      soal: SOAL_SINUS(),
+      jawaban: '60–100 kali/menit',
+      mode: 'latihan',
+      repoMastery: db.repoM,
+      repoJawaban: db.repoJ,
+    });
+    expect(h.benar).toBe(true);
+    expect(h.plSesudah).toBeCloseTo(0.5526, 4);
+    db.tutup();
+  });
+});
+
+describe('prosesJawabanKuis (B17: tidak pernah throw karena DB)', () => {
+  it('pernahBenar menolak ⇒ tetap jalan, XP jawaban benar pertama', async () => {
+    const db = await siapkanDb();
+    db.repoJ.pernahBenar = async () => {
+      throw new Error('db rusak');
+    };
+    const r = await prosesJawabanKuis({
+      pengguna: PENGGUNA,
+      soal: SOAL_SINUS(),
+      jawaban: '60–100 kali/menit',
+      mode: 'latihan',
+      repoMastery: db.repoM,
+      repoJawaban: db.repoJ,
+      repoGamifikasi: db.repoG,
+      repoProgres: db.repoP,
+      repoSkor: db.repoS,
+      repoLencana: db.repoL,
+      topikIds: ['sinus'],
+    });
+    expect(r.hasil.benar).toBe(true);
+    expect(r.xp).toBe(10);
+    db.tutup();
+  });
+
+  it('pernahBenar menggantung ⇒ tetap jalan sesudah batas waktu', async () => {
+    const db = await siapkanDb();
+    db.repoJ.pernahBenar = () => new Promise<never>(() => {});
+    const r = await prosesJawabanKuis({
+      pengguna: PENGGUNA,
+      soal: SOAL_SINUS(),
+      jawaban: '60–100 kali/menit',
+      mode: 'latihan',
+      repoMastery: db.repoM,
+      repoJawaban: db.repoJ,
+      repoGamifikasi: db.repoG,
+      repoProgres: db.repoP,
+      repoSkor: db.repoS,
+      repoLencana: db.repoL,
+      topikIds: ['sinus'],
+    });
+    expect(r.hasil.benar).toBe(true);
+    expect(r.xp).toBe(10);
+    db.tutup();
+  });
+
+  it('simpan XP menolak ⇒ hasil tetap dikembalikan, xp 0', async () => {
+    const db = await siapkanDb();
+    db.repoG.simpan = async () => {
+      throw new Error('db rusak');
+    };
+    const r = await prosesJawabanKuis({
+      pengguna: PENGGUNA,
+      soal: SOAL_SINUS(),
+      jawaban: '60–100 kali/menit',
+      mode: 'latihan',
+      repoMastery: db.repoM,
+      repoJawaban: db.repoJ,
+      repoGamifikasi: db.repoG,
+      repoProgres: db.repoP,
+      repoSkor: db.repoS,
+      repoLencana: db.repoL,
+      topikIds: ['sinus'],
+    });
+    expect(r.hasil.benar).toBe(true);
+    expect(r.xp).toBe(0);
+    expect(r.lencanaBaru).toEqual([]);
+    db.tutup();
   });
 });

@@ -12,6 +12,7 @@ import {
   KUIS_JUDUL,
   KUIS_KOSONG,
   KUIS_LANJUT,
+  KUIS_PILIH_JAWABAN_DULU,
   KUIS_REKOMENDASI_JUDUL,
   KUIS_RINGKASAN_JUDUL,
   KUIS_SALAH,
@@ -526,5 +527,165 @@ describe('B15: mastery/jawaban menggantung ⇒ kuis tetap jalan', () => {
       timeout: 8000,
     });
     expect(screen.queryByTestId('muatan')).toBeNull();
+  });
+});
+
+describe('B17: soal bisa dijawab di semua mode', () => {
+  it('ekg: soal pertama render + jawab ⇒ umpan balik tampil', async () => {
+    mockParams = { mode: 'ekg' };
+    pasangRepoPalsu();
+    await render(<LayarKuisMode />);
+    await waitFor(() => expect(screen.getByTestId('ekg-soal-strip')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('ekg-opsi-0'));
+    await waitFor(() =>
+      expect(
+        (screen.getByTestId('ekg-opsi-0').props as Record<string, unknown>)
+          .accessibilityState,
+      ).toEqual({ selected: true, disabled: false }),
+    );
+    fireEvent.press(screen.getByText(KUIS_CEK));
+    await waitFor(() => expect(screen.getByText(KUIS_LANJUT)).toBeTruthy());
+    expect(
+      screen.queryByText(KUIS_BENAR) ?? screen.queryByText(KUIS_SALAH),
+    ).toBeTruthy();
+  });
+
+  it('kasus: soal pertama render + jawab ⇒ umpan balik tampil', async () => {
+    mockParams = { mode: 'kasus' };
+    pasangRepoPalsu();
+    await render(<LayarKuisMode />);
+    await waitFor(() => expect(screen.getByTestId('kasus-opsi-0')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('kasus-opsi-0'));
+    await waitFor(() =>
+      expect(
+        (screen.getByTestId('kasus-opsi-0').props as Record<string, unknown>)
+          .accessibilityState,
+      ).toEqual({ selected: true, disabled: false }),
+    );
+    fireEvent.press(screen.getByText(KUIS_CEK));
+    await waitFor(() => expect(screen.getByText(KUIS_LANJUT)).toBeTruthy());
+  });
+
+  it('harian: soal pertama render + jawab benar ⇒ umpan balik benar', async () => {
+    mockParams = { mode: 'harian' };
+    pasangRepoPalsu();
+    await render(<LayarKuisMode />);
+    await waitFor(() =>
+      expect(
+        screen.getByText('Berapa rentang denyut istirahat normal?'),
+      ).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByText('60–100 kali/menit'));
+    await waitFor(() =>
+      expect(
+        (screen.getByTestId('pg-opsi-1').props as Record<string, unknown>)
+          .accessibilityState,
+      ).toEqual({ selected: true, disabled: false }),
+    );
+    fireEvent.press(screen.getByText(KUIS_CEK));
+    await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy());
+  });
+
+  it('catat jawaban menolak ⇒ umpan balik tetap tampil', async () => {
+    pasangRepoPalsu();
+    mockCatatJawaban.mockImplementation(async () => {
+      throw new Error('db rusak');
+    });
+    await render(<LayarKuisMode />);
+    await waitFor(() =>
+      expect(
+        screen.getByText('Berapa rentang denyut istirahat normal?'),
+      ).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByText('60–100 kali/menit'));
+    await waitFor(() =>
+      expect(
+        (screen.getByTestId('pg-opsi-1').props as Record<string, unknown>)
+          .accessibilityState,
+      ).toEqual({ selected: true, disabled: false }),
+    );
+    fireEvent.press(screen.getByText(KUIS_CEK));
+    await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy());
+  });
+
+  it('pernahBenar menggantung ⇒ umpan balik tetap tampil (simpan tetap jalan)', async () => {
+    pasangRepoPalsu();
+    jest.spyOn(layananBelajar, 'buatKuisJawabanRepository').mockResolvedValue({
+      catat: mockCatatJawaban,
+      daftar: async () => [],
+      hitungBenarPerTipe: async () => 0,
+      pernahBenar: () => new Promise<never>(() => {}),
+      hitungHariIni: async () => 0,
+    } as never);
+    await render(<LayarKuisMode />);
+    await waitFor(() =>
+      expect(
+        screen.getByText('Berapa rentang denyut istirahat normal?'),
+      ).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByText('60–100 kali/menit'));
+    await waitFor(() =>
+      expect(
+        (screen.getByTestId('pg-opsi-1').props as Record<string, unknown>)
+          .accessibilityState,
+      ).toEqual({ selected: true, disabled: false }),
+    );
+    fireEvent.press(screen.getByText(KUIS_CEK));
+    await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy(), {
+      timeout: 8000,
+    });
+    expect(mockCatatJawaban).toHaveBeenCalled();
+  });
+
+  it('proses jawaban menggantung ⇒ tombol Cek memuat + umpan balik lokal tampil', async () => {
+    pasangRepoPalsu();
+    jest
+      .spyOn(layananBelajar, 'prosesJawabanKuis')
+      .mockImplementation(() => new Promise<never>(() => {}));
+    await render(<LayarKuisMode />);
+    await waitFor(() =>
+      expect(
+        screen.getByText('Berapa rentang denyut istirahat normal?'),
+      ).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByText('60–100 kali/menit'));
+    await waitFor(() =>
+      expect(
+        (screen.getByTestId('pg-opsi-1').props as Record<string, unknown>)
+          .accessibilityState,
+      ).toEqual({ selected: true, disabled: false }),
+    );
+    fireEvent.press(screen.getByText(KUIS_CEK));
+    // Loading terlihat selama proses berjalan (jendela 50 mdtk di tes —
+    // polling rapat supaya keburu terlihat sebelum batas waktu habis).
+    await waitFor(
+      () =>
+        expect(
+          (
+            screen.getByLabelText(KUIS_CEK).props as Record<string, unknown>
+          ).accessibilityState,
+        ).toEqual({ disabled: true, busy: true }),
+      { interval: 5, timeout: 1000 },
+    );
+    await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy(), {
+      timeout: 8000,
+    });
+    expect(mockCatatJawaban).not.toHaveBeenCalled();
+  });
+
+  it('Cek tanpa jawaban ⇒ pesan terlihat, tetap di fase jawab', async () => {
+    pasangRepoPalsu();
+    await render(<LayarKuisMode />);
+    await waitFor(() =>
+      expect(
+        screen.getByText('Berapa rentang denyut istirahat normal?'),
+      ).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByText(KUIS_CEK));
+    await waitFor(() =>
+      expect(screen.getByText(KUIS_PILIH_JAWABAN_DULU)).toBeTruthy(),
+    );
+    expect(screen.getByText(KUIS_CEK)).toBeTruthy();
+    expect(screen.queryByText(KUIS_BENAR)).toBeNull();
   });
 });

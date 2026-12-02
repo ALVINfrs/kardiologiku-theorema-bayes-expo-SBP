@@ -3,13 +3,15 @@
 // Murni (tanpa impor RN/expo) supaya bisa dites di Node.
 export const BATAS_MUAT_MS = 5000;
 
-/** Balapan janji melawan penghitung waktu; menolak 'batas-waktu' bila habis. */
+/** Balapan janji melawan penghitung waktu; menolak 'batas-waktu' bila habis.
+ * Nilai non-janji diterima (dibungkus Promise.resolve) supaya pemanggil
+ * yang menyerahkan hasil sinkron tidak melempar TypeError. */
 export function denganBatasWaktu<T>(janji: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((selesai, tolak) => {
     const penghitung = setTimeout(() => {
       tolak(new Error('batas-waktu'));
     }, ms);
-    janji.then(
+    Promise.resolve(janji).then(
       (nilai) => {
         clearTimeout(penghitung);
         selesai(nilai);
