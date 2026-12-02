@@ -34,16 +34,23 @@ export function PetaBelajar({ pengguna }: { pengguna: Pengguna | null }) {
   useEffect(() => {
     let terpasang = true;
     void (async () => {
-      const repoTopik = await layananBelajar.buatTopikRepository();
-      const daftar = await repoTopik.daftar();
-      let daftarMastery: Mastery[] = [];
-      if (pengguna) {
-        const repoM = await layananBelajar.buatMasteryRepository();
-        daftarMastery = await repoM.daftar(pengguna.id);
-      }
-      if (terpasang) {
-        setTopik(daftar);
-        setMastery(daftarMastery);
+      // E2E-4: pabrik/muat topik gagal tidak boleh jadi unhandled
+      // rejection (dulu: void IIFE tanpa tangkapan) — peta tetap tampil
+      // kosong; rekomendasi ditangani KartuRekomendasi sendiri.
+      try {
+        const repoTopik = await layananBelajar.buatTopikRepository();
+        const daftar = await repoTopik.daftar();
+        let daftarMastery: Mastery[] = [];
+        if (pengguna) {
+          const repoM = await layananBelajar.buatMasteryRepository();
+          daftarMastery = await repoM.daftar(pengguna.id);
+        }
+        if (terpasang) {
+          setTopik(daftar);
+          setMastery(daftarMastery);
+        }
+      } catch (e) {
+        console.warn('[peta] topik gagal dimuat', e);
       }
     })();
     return () => {

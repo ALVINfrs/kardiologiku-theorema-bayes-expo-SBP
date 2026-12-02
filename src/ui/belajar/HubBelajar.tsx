@@ -56,8 +56,10 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
   const [dimuat, setDimuat] = useState(false);
   // B18: null = belum dimuat; [] = tidak ada yang sedang dibaca.
   const [lanjutkan, setLanjutkan] = useState<KartuLanjutkan[] | null>(null);
-  // B21: null = belum dimuat; [] = belum ada deteksi (bukan rekomendasi
-  // dari mastery saja — EmptyState hanya bila benar-benar belum ada deteksi).
+  // B21: null = belum dimuat; [] = belum ada deteksi. E2E-4: daftar kosong
+  // BUKAN berarti tanpa rekomendasi — KartuRekomendasi menyusun top-3
+  // berbasis mastery saja bila daftar kosong (susun: 0,15·(1−pL)).
+  // EmptyState hanya bila kartu gagal dimuat (tampilkanKosong).
   const [daftarRekomendasi, setDaftarRekomendasi] = useState<BarisHasil[] | null>(
     null,
   );
@@ -197,10 +199,8 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
         <EmptyState judul={EDUKASI_REKOMENDASI_JUDUL} isi={EDUKASI_REKOMENDASI_KOSONG} />
       ) : daftarRekomendasi === null ? (
         <Muatan label={MUAT_EDUKASI} />
-      ) : daftarRekomendasi.length === 0 ? (
-        <EmptyState judul={EDUKASI_REKOMENDASI_JUDUL} isi={EDUKASI_REKOMENDASI_KOSONG} />
       ) : (
-        <KartuRekomendasi daftar={daftarRekomendasi} />
+        <KartuRekomendasi daftar={daftarRekomendasi} tampilkanKosong />
       )}
 
       {!pengguna ? (

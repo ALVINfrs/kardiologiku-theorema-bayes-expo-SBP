@@ -7,11 +7,14 @@ import { useRouter } from 'expo-router';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { SectionTitle } from '../components/SectionTitle';
+import { EmptyState } from '../components/EmptyState';
 import { susun, type Rekomendasi } from '../../engine/rekomendasi';
 import { BATAS_MUAT_MS, denganBatasWaktu } from '../../lib/batasWaktu';
 import * as layananBelajar from '../../services/belajar';
 import { useSesi } from '../../store/sesi';
 import {
+  EDUKASI_REKOMENDASI_JUDUL,
+  EDUKASI_REKOMENDASI_KOSONG,
   KUIS_BACA_ARTIKEL,
   KUIS_REKOMENDASI_JUDUL,
   KUIS_TOPIK,
@@ -23,10 +26,21 @@ export interface BarisHasil {
   posterior: number;
 }
 
-export function KartuRekomendasi({ daftar }: { daftar: BarisHasil[] }) {
+export function KartuRekomendasi({
+  daftar,
+  tampilkanKosong = false,
+}: {
+  daftar: BarisHasil[];
+  /** E2E-4: hub (Edukasi) memakai kartu ini juga untuk rekomendasi
+   * berbasis mastery (daftar kosong) — bila muat kartu gagal / tidak ada
+   * topik, tampilkan EmptyState jujur di sana. Hasil Deteksi tidak
+   * memakai ini (gagal ⇒ kartu hilang diam-diam, seperti dulu). */
+  tampilkanKosong?: boolean;
+}) {
   const pengguna = useSesi((s) => s.pengguna);
   const { push } = useRouter();
   const [rekomendasi, setRekomendasi] = useState<Rekomendasi[] | null>(null);
+  const [gagal, setGagal] = useState(false);
   const [namaTopik, setNamaTopik] = useState<Record<string, string>>({});
   const kunciDaftar = daftar.map((d) => `${d.id}:${d.posterior}`).join(',');
   useEffect(() => {
@@ -52,6 +66,7 @@ export function KartuRekomendasi({ daftar }: { daftar: BarisHasil[] }) {
         );
         if (!terpasang) return;
         setNamaTopik(Object.fromEntries(topik.map((t) => [t.id, t.nama])));
+        setGagal(false);
         setRekomendasi(
           susun(
             daftar.map((d) => ({
@@ -66,6 +81,7 @@ export function KartuRekomendasi({ daftar }: { daftar: BarisHasil[] }) {
         );
       } catch (e) {
         console.warn('[rekomendasi] rekomendasi gagal dimuat', e);
+        if (terpasang) setGagal(true);
       }
     })();
     return () => {
@@ -73,7 +89,15 @@ export function KartuRekomendasi({ daftar }: { daftar: BarisHasil[] }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kunciDaftar, pengguna]);
-  if (!rekomendasi || rekomendasi.length === 0) return null;
+  // E2E-4: gagal muat / tidak ada topik ⇒ EmptyState jujur (hanya bila
+  // pemanggil memintanya — hub Edukasi). Masih memuat ⇒ null (celah
+  // kosong sesaat, bukan EmptyState yang salah).
+  if (gagal || (rekomendasi !== null && rekomendasi.length === 0)) {
+    return tampilkanKosong ? (
+      <EmptyState judul={EDUKASI_REKOMENDASI_JUDUL} isi={EDUKASI_REKOMENDASI_KOSONG} />
+    ) : null;
+  }
+  if (!rekomendasi) return null;
   return (
     <View className="gap-2">
       <SectionTitle judul={KUIS_REKOMENDASI_JUDUL} />

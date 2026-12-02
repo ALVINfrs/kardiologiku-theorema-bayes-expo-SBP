@@ -644,6 +644,13 @@ mengembalikan null → hub tampilkan EmptyState jujur).
 tanpa deteksi + tanpa mastery ⇒ 3 topik awal tampil; muat kartu gagal ⇒
 EmptyState; verifikasi penuh; cek HP: hub tampil "Rekomendasi untukmu"
 dari aktivitas belajar nyata.
+**SELESAI 3 Des ~05:26 WIB — komit fd7d9bd.** Dipilih prop
+`tampilkanKosong` pada kartu (bukan callback ke hub): EmptyState gagal
+tetap milik hub, Hasil Deteksi tak berubah (gagal ⇒ kartu hilang
+diam-diam). 2 tes B21 diubah sengaja + 1 tes baru (topik menolak ⇒
+EmptyState) + tes T-502 pertama diubah (tanpa deteksi ⇒ kartu
+rekomendasi) — semua FAIL sebelum perbaikan. Bonus: `PetaBelajar` IIFE
+tanpa try/catch diperbaiki (try/catch + warn `[peta]`).
 
 ### E2E-5: layar lencana stuck "Memuat"
 

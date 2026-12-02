@@ -155,7 +155,12 @@ describe('Edukasi (T-502)', () => {
     await waitFor(() => expect(screen.getByText('Halo, Alvin')).toBeTruthy());
     await waitFor(() => expect(screen.getByText('120 XP')).toBeTruthy());
     expect(screen.getByText('Rangkaian 5 hari')).toBeTruthy();
-    expect(screen.getByText(EDUKASI_REKOMENDASI_KOSONG)).toBeTruthy();
+    // E2E-4: tanpa deteksi, hub menampilkan rekomendasi berbasis mastery
+    // (bukan EmptyState) — kartu memuat topik + mastery dari DB.
+    await waitFor(() =>
+      expect(screen.getByText(KUIS_REKOMENDASI_JUDUL)).toBeTruthy(),
+    );
+    expect(screen.queryByText(EDUKASI_REKOMENDASI_KOSONG)).toBeNull();
     expect(screen.getByText(EDUKASI_LANJUTKAN_KOSONG)).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId('peta-topik-fibrilasi_atrium')).toBeTruthy());
     expect(screen.getByText('Level')).toBeTruthy();
@@ -496,18 +501,20 @@ describe('B21: rekomendasi di hub', () => {
     expect(screen.queryByText(EDUKASI_REKOMENDASI_KOSONG)).toBeNull();
   });
 
-  it('tanpa riwayat ⇒ EmptyState', async () => {
+  it('tanpa riwayat ⇒ rekomendasi berbasis mastery tampil (E2E-4)', async () => {
     pasangRepoPalsu();
     pasangLanjutkanKosong();
     pasangRiwayat([]);
     await render(<LayarEdukasi />);
     await waitFor(() =>
-      expect(screen.getByText(EDUKASI_REKOMENDASI_KOSONG)).toBeTruthy(),
+      expect(screen.getByText(KUIS_REKOMENDASI_JUDUL)).toBeTruthy(),
     );
-    expect(screen.queryByText(KUIS_REKOMENDASI_JUDUL)).toBeNull();
+    // 2 topik palsu ⇒ 2 kartu rekomendasi berbasis mastery (bukan EmptyState).
+    expect(screen.getAllByText(KUIS_BACA_ARTIKEL)).toHaveLength(2);
+    expect(screen.queryByText(EDUKASI_REKOMENDASI_KOSONG)).toBeNull();
   });
 
-  it('riwayat menggantung ⇒ EmptyState sesudah batas waktu, bukan Muatan selamanya', async () => {
+  it('riwayat menggantung ⇒ rekomendasi mastery tampil sesudah batas waktu (E2E-4)', async () => {
     pasangRepoPalsu();
     pasangLanjutkanKosong();
     jest.spyOn(layananRiwayat, 'buatRiwayatRepository').mockResolvedValue({
@@ -515,10 +522,25 @@ describe('B21: rekomendasi di hub', () => {
     } as never);
     await render(<LayarEdukasi />);
     await waitFor(
-      () => expect(screen.getByText(EDUKASI_REKOMENDASI_KOSONG)).toBeTruthy(),
+      () => expect(screen.getByText(KUIS_REKOMENDASI_JUDUL)).toBeTruthy(),
       { timeout: 8000 },
     );
+    expect(screen.getAllByText(KUIS_BACA_ARTIKEL)).toHaveLength(2);
     expect(screen.queryByTestId('muatan')).toBeNull();
+  });
+
+  it('topik menolak ⇒ EmptyState (kartu gagal, E2E-4)', async () => {
+    pasangRepoPalsu();
+    pasangLanjutkanKosong();
+    pasangRiwayat([]);
+    jest
+      .spyOn(layananBelajar, 'buatTopikRepository')
+      .mockRejectedValue(new Error('db rusak'));
+    await render(<LayarEdukasi />);
+    await waitFor(() =>
+      expect(screen.getByText(EDUKASI_REKOMENDASI_KOSONG)).toBeTruthy(),
+    );
+    expect(screen.queryByText(KUIS_REKOMENDASI_JUDUL)).toBeNull();
   });
 
   it('tamu ⇒ EmptyState (tanpa riwayat)', async () => {
