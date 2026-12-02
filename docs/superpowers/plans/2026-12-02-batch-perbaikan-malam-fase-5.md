@@ -489,11 +489,15 @@ mentok. Tidak ada perbaikan kode untuk 3c — buktinya di HP sesudah B2 + B3.
 
 **Temuan terverifikasi dari kode (2 Des 22:53 WIB):** `EkgStrip.tsx:63` — path dihitung dari `sintesisEkg(schedule, tDetik * 1000)`; `tDetik` berasal dari `getTime()` — jam dinding sejak mount, tumbuh tanpa batas (`EkgSlider.tsx:36` dan `BandingkanEkg.tsx:74`: `(Date.now() - mulai) / 1000`; `SoalEkg.tsx:60` di kuis pola yang sama). Di `EkgStrip` tidak ada loop/modulo terhadap durasi schedule (grep "loop" tidak menemukan pengulangan jadwal) — begitu `t` melewati akhir schedule yang berhingga, sintesis mengembalikan datar. Itu persis gejala "muncul dulu lalu flat".
 
-- [ ] **Step 1: Write the failing test** — strip menampilkan gelombang irama tanpa henti (tonton ≥ durasi schedule × 2, mis. 30 detik), di kuis maupun artikel.
-- [ ] **Step 2: Run test to verify it fails** — FAIL (strip datar sesudah akhir schedule).
-- [ ] **Step 3: Implement** — bungkus waktu dengan modulo durasi schedule (atau regenerasi schedule) supaya irama berulang terus; verifikasi di KEDUA tempat — soal EKG di kuis (`SoalEkg`) dan widget artikel (`EkgSlider`, `BandingkanEkg`); selagi di sana, periksa satuan `getTime` di `SoalEkg` (ms vs detik) supaya konsisten dengan `EkgStrip`; periksa juga ilustrasi statis `il_ekg_*` (StripStatis) bila yang datar itu ilustrasi, bukan strip hidup.
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP (Alvin: tonton strip 30 detik di kuis + artikel — gelombang terus berulang, tidak datar).
-- [ ] **Step 5: Commit** — `B24: strip EKG berulang (loop), tidak lagi flat`.
+**Verifikasi lanjutan (2 Des ~23:5x):** (1) `SoalEkg.tsx:60` ternyata BUKAN pola yang sama — `getTime={() => Date.now() - mulai}` dalam MILIDETIK, bukan detik: strip kuis datar ~10 ms sesudah mount (bukan ~10 dtk). (2) `StripStatis` (ilustrasi `il_ekg_*`) dicek dan BUKAN penyebab: sampel jendela tetap t=0, tanpa waktu — selalu bergelombang. (3) `BeatSchedule` membawa `durasiMs` sendiri — loop memakai itu (tidak ada konstanta baru).
+
+- [x] **Step 1: Write the failing test** — strip menampilkan gelombang irama tanpa henti (tonton ≥ durasi schedule × 2, mis. 30 detik), di kuis maupun artikel.
+- [x] **Step 2: Run test to verify it fails** — FAIL (strip datar sesudah akhir schedule).
+- [x] **Step 3: Implement** — bungkus waktu dengan modulo durasi schedule (atau regenerasi schedule) supaya irama berulang terus; verifikasi di KEDUA tempat — soal EKG di kuis (`SoalEkg`) dan widget artikel (`EkgSlider`, `BandingkanEkg`); selagi di sana, periksa satuan `getTime` di `SoalEkg` (ms vs detik) supaya konsisten dengan `EkgStrip`; periksa juga ilustrasi statis `il_ekg_*` (StripStatis) bila yang datar itu ilustrasi, bukan strip hidup.
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP (Alvin: tonton strip 30 detik di kuis + artikel — gelombang terus berulang, tidak datar).
+- [x] **Step 5: Commit** — `B24: strip EKG berulang (loop), tidak lagi flat`.
+
+**Implementasi B24 (2 Des ~23:5x):** `EkgStrip` — `waktuLoop(t) = t % (durasiMs/1000)` untuk jendela/playhead/penanda + bungkus per sampel di `buatSvgPath` (param `durasiDetik`); `SoalEkg` — `getTime` jadi detik. Satu titik perbaikan melayani semua pemakai strip (EkgSlider, BandingkanEkg, SoalEkg, PemutarSimulasi) — widget tidak diubah.
 
 ### Task B25: Mode Pakar stuck di "Memuat" (laporan Alvin 2 Des 21:48 WIB #4)
 

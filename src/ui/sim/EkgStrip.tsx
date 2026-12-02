@@ -53,13 +53,18 @@ function buatSvgPath(
   jendelaDetik: number,
   lebar: number,
   tinggi: number,
+  // B24: durasi loop (detik) — sampel dibungkus modulo durasi jadwal
+  // supaya strip berulang; tanpa ini sampel melewati akhir jadwal ⇒
+  // sintesis mengembalikan datar (0). 0 = tanpa loop (jadwal tak berdurasi).
+  durasiDetik = 0,
 ): string {
   const jumlah = Math.round(jendelaDetik * FREKUENSI_CUPLIK_HZ) + 1;
   const tengah = tinggi / 2;
   const titik: string[] = [];
   for (let i = 0; i < jumlah; i++) {
     const fraksi = jumlah === 1 ? 0 : i / (jumlah - 1);
-    const tDetik = awalDetik + fraksi * jendelaDetik;
+    const tMentah = awalDetik + fraksi * jendelaDetik;
+    const tDetik = durasiDetik > 0 ? tMentah % durasiDetik : tMentah;
     const nilai = sintesisEkg(schedule, tDetik * 1000);
     const x = bulatkan1(fraksi * lebar);
     const y = bulatkan1(Math.min(Math.max(tengah - nilai * DP_PER_MV, 0), tinggi));
@@ -94,6 +99,13 @@ export function EkgStrip({
   const warna = useTema();
   const reduceMotion = useReduceMotion();
   const jendelaDetik = lebar / DP_PER_DETIK;
+  // B24: strip berulang (loop) — jadwal berhingga (widget/kuis: 10 dtk);
+  // waktu dibungkus modulo durasi jadwal supaya gelombang terus berulang,
+  // bukan datar sesudah jadwal habis. Dipakai jendela, playhead, penanda,
+  // dan tiap sampel path (halaman terakhir melewati akhir jadwal).
+  const durasiDetik = schedule.durasiMs > 0 ? schedule.durasiMs / 1000 : 0;
+  const waktuLoop = (tDetik: number): number =>
+    durasiDetik > 0 ? tDetik % durasiDetik : tDetik;
 
   const getTimeRef = useRef(getTime);
   useEffect(() => {
@@ -105,7 +117,7 @@ export function EkgStrip({
   const posisiPlayhead = (tDetik: number): number =>
     Math.min(Math.max(((tDetik - awalJendela(tDetik)) / jendelaDetik) * lebar, 0), lebar);
 
-  const playheadX = useSharedValue(posisiPlayhead(getTime()));
+  const playheadX = useSharedValue(posisiPlayhead(waktuLoop(getTime())));
   const p1 = useDerivedValue(() => ({ x: playheadX.value, y: 0 }));
   const p2 = useDerivedValue(() => ({ x: playheadX.value, y: tinggi }));
 
@@ -114,7 +126,7 @@ export function EkgStrip({
     if (reduceMotion) return;
     const id = setInterval(() => {
       const t = getTimeRef.current();
-      playheadX.value = posisiPlayhead(t);
+      playheadX.value = posisiPlayhead(waktuLoop(t));
       setDetik(t);
     }, INTERVAL_TICK_MS);
     return () => clearInterval(id);
@@ -123,10 +135,11 @@ export function EkgStrip({
 
   // Path dihitung saat render dari getTime() — jendela berhalaman, jadi
   // render ulang dengan getTime di halaman lain ⇒ path berbeda.
-  const tKini = getTime();
+  // B24: waktu di-loop dulu (lihat waktuLoop di atas).
+  const tKini = waktuLoop(getTime());
   const awal = awalJendela(tKini);
   const path = Skia.Path.MakeFromSVGString(
-    buatSvgPath(schedule, awal, jendelaDetik, lebar, tinggi),
+    buatSvgPath(schedule, awal, jendelaDetik, lebar, tinggi, durasiDetik),
   );
   // Kisi + kalibrasi dihitung sekali per ukuran (DESIGN §10: kisi di-cache,
   // bukan per frame) — jejak saja yang dihitung ulang tiap tick.

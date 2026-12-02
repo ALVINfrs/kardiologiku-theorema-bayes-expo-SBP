@@ -159,6 +159,31 @@ describe('SoalEkg (HARUS pertama — interval EkgStrip)', () => {
       expect.any(Number),
     );
   });
+
+  it('strip tetap bergelombang 15 detik kemudian (B24: getTime detik, bukan ms)', async () => {
+    const basis = 1_700_000_000_000;
+    const spyNow = jest.spyOn(Date, 'now').mockReturnValue(basis);
+    try {
+      const soal = soalDariId('S-ekg-01');
+      await render(
+        <SoalEkg soal={soal} jawaban={null} onUbahJawaban={jest.fn()} terkunci={false} />,
+      );
+      expect(await screen.findByTestId('ekg-soal-strip')).toBeTruthy();
+      // 15 detik kemudian (jam di-mock): interval 32 ms men-tick ⇒
+      // render ulang dengan getTime() baru. Satuan salah (ms) ⇒ strip
+      // membaca t = 15000 "detik" ⇒ datar; satuan benar (detik) ⇒
+      // t = 15 dtk ⇒ loop ke 5 dtk ⇒ tetap bergelombang.
+      spyNow.mockReturnValue(basis + 15000);
+      await new Promise((r) => setTimeout(r, 120));
+      const path = (
+        (await screen.findAllByTestId('skia-path'))[0].props.path as string
+      );
+      const ys = [...path.matchAll(/,(-?[\d.]+)/g)].map((m) => Number(m[1]));
+      expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(10);
+    } finally {
+      spyNow.mockRestore();
+    }
+  });
 });
 
 describe('benarUntuk (7 tipe)', () => {

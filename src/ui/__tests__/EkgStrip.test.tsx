@@ -142,3 +142,35 @@ describe('EkgStrip interaktif (T-424)', () => {
     ).toBe(true);
   });
 });
+
+describe('B24: strip berulang (loop), tidak lagi flat', () => {
+  /** Rentang y pada path trace: strip datar ⇒ semua titik di tengah (0);
+   * gelombang R saja ≈ 35 dp. */
+  function rentangY(path: string): number {
+    const ys = [...path.matchAll(/,(-?[\d.]+)/g)].map((m) => Number(m[1]));
+    return Math.max(...ys) - Math.min(...ys);
+  }
+
+  async function jalurTrace(getTime: () => number): Promise<string> {
+    await render(<EkgStrip schedule={jadwalNormal} getTime={getTime} />);
+    return (
+      (await screen.findAllByTestId('skia-path'))[0].props.path as string
+    );
+  }
+
+  it('t = 25 dtk (2,5× durasi jadwal 10 dtk) ⇒ strip tetap bergelombang', async () => {
+    const path = await jalurTrace(() => 25);
+    expect(rentangY(path)).toBeGreaterThan(10);
+  });
+
+  it('t = 30 dtk (3× durasi) ⇒ strip tetap bergelombang', async () => {
+    const path = await jalurTrace(() => 30);
+    expect(rentangY(path)).toBeGreaterThan(10);
+  });
+
+  it('loop: path di t = 25 sama dengan path di t = 5 (25 % 10 = 5)', async () => {
+    const path25 = await jalurTrace(() => 25);
+    const path5 = await jalurTrace(() => 5);
+    expect(path25).toBe(path5);
+  });
+});

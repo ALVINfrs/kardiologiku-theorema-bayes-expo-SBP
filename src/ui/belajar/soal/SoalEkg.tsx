@@ -44,6 +44,9 @@ export function SoalEkg({ soal, jawaban, onUbahJawaban, terkunci }: PropsSoalDas
     () => buatJadwal(spec, 10000, hashSoal(soal.id)),
     [spec, soal.id],
   );
+  // B24: getTime EkgStrip dalam DETIK (kontrak EkgStrip: tDetik) —
+  // dulu milidetik mentah, strip kuis datar ~10 ms sesudah mount.
+  const getTime = () => (Date.now() - mulai) / 1000;
   return (
     <View className="gap-2">
       <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
@@ -57,7 +60,7 @@ export function SoalEkg({ soal, jawaban, onUbahJawaban, terkunci }: PropsSoalDas
         <View testID={diperbesar ? 'ekg-gambar-besar' : undefined}>
           <EkgStrip
             schedule={jadwal}
-            getTime={() => Date.now() - mulai}
+            getTime={getTime}
             lebar={diperbesar ? 360 : 320}
             tinggi={diperbesar ? 200 : 140}
             testID="ekg-soal-strip"
