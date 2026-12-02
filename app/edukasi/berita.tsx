@@ -1,5 +1,85 @@
-import { LayarPlaceholder } from '../../src/ui/components/LayarPlaceholder';
+// Layar Berita publik (T-504, PRD §14): daftar tautan kurasi
+// Pakar/Admin + feed (cache setelah dibuka). Nama sumber + tanggal
+// selalu tampil. Pakar/Admin melihat tombol ke layar CRUD.
+import { useEffect, useState } from 'react';
+import { Linking, ScrollView, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import {
+  EDUKASI_BERITA_BUKA,
+  EDUKASI_BERITA_JUDUL,
+  EDUKASI_BERITA_KOSONG,
+  EDUKASI_BERITA_TAMBAH,
+} from '../../src/content/strings';
+import { can } from '../../src/lib/rbac';
+import {
+  bacaFeedUrl,
+  daftarBerita,
+  muatFeed,
+  type Berita,
+} from '../../src/services/berita';
+import { useSesi } from '../../src/store/sesi';
+import { Button } from '../../src/ui/components/Button';
+import { Card } from '../../src/ui/components/Card';
+import { EmptyState } from '../../src/ui/components/EmptyState';
 
-export default function Layar() {
-  return <LayarPlaceholder judul="Berita" />;
+export default function LayarBerita() {
+  const { push } = useRouter();
+  const pengguna = useSesi((s) => s.pengguna);
+  const [daftar, setDaftar] = useState<Berita[] | null>(null);
+
+  useEffect(() => {
+    let terpasang = true;
+    void (async () => {
+      // Feed (bila diatur): muat lalu tampilkan cache; gagal (offline)
+      // ⇒ abaikan, daftar dari DB tetap tampil.
+      const urlFeed = await bacaFeedUrl().catch(() => null);
+      if (urlFeed) await muatFeed(urlFeed).catch(() => undefined);
+      const rows = await daftarBerita();
+      if (terpasang) setDaftar(rows);
+    })();
+    return () => {
+      terpasang = false;
+    };
+  }, []);
+
+  const bolehKelola = can(pengguna ? pengguna.role : 'tamu', 'validasiKonten');
+
+  return (
+    <ScrollView className="flex-1 bg-paper px-6 pb-8 pt-14">
+      <Text className="mb-4 font-display text-[24px] leading-[30px] text-ink">
+        {EDUKASI_BERITA_JUDUL}
+      </Text>
+      {bolehKelola ? (
+        <View className="mb-4">
+          <Button label={EDUKASI_BERITA_TAMBAH} onPress={() => push('/pakar/berita')} />
+        </View>
+      ) : null}
+      {daftar === null ? null : daftar.length === 0 ? (
+        <EmptyState judul={EDUKASI_BERITA_JUDUL} isi={EDUKASI_BERITA_KOSONG} />
+      ) : (
+        <View className="gap-3">
+          {daftar.map((b) => (
+            <Card key={b.id}>
+              <Text className="mb-1 font-sans-bold text-[15px] leading-[22px] text-ink">
+                {b.judul}
+              </Text>
+              {b.ringkasan ? (
+                <Text className="mb-2 font-sans text-[15px] leading-[22px] text-ink-muted">
+                  {b.ringkasan}
+                </Text>
+              ) : null}
+              <Text className="mb-3 font-sans text-[14px] leading-[20px] text-ink-muted">
+                {[b.sumberNama, b.tanggal].filter((x) => x !== null && x !== '').join(' · ')}
+              </Text>
+              <Button
+                label={EDUKASI_BERITA_BUKA}
+                varian="secondary"
+                onPress={() => void Linking.openURL(b.url)}
+              />
+            </Card>
+          ))}
+        </View>
+      )}
+    </ScrollView>
+  );
 }

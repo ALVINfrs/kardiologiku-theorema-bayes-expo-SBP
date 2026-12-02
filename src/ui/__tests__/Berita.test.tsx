@@ -1,0 +1,196 @@
+// T-504: layar Berita publik + CRUD Pakar. Modul berita di-mock
+// (layanan asli teruji di vitest); sesi via useSesi.
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { Linking } from 'react-native';
+import LayarBerita from '../../../app/edukasi/berita';
+import LayarBeritaPakar from '../../../app/pakar/berita';
+import {
+  EDUKASI_BERITA_BUKA,
+  EDUKASI_BERITA_HAPUS,
+  EDUKASI_BERITA_HAPUS_JUDUL,
+  EDUKASI_BERITA_KOSONG,
+  EDUKASI_BERITA_SIMPAN,
+  EDUKASI_BERITA_TAMBAH,
+  EDUKASI_BERITA_UBAH,
+} from '../../content/strings';
+import { useSesi } from '../../store/sesi';
+import type { Berita } from '../../services/berita';
+
+const BERITA_PALSU: Berita[] = [
+  {
+    id: 'b1',
+    judul: 'Studi baru soal fibrilasi atrium',
+    ringkasan: 'Ringkasan singkat.',
+    sumberNama: 'Jurnal Jantung',
+    url: 'https://contoh.id/berita/1',
+    tanggal: '2026-12-02',
+    dibuatOleh: 'u1',
+    diambilPada: '2026-12-02T00:00:00.000Z',
+  },
+];
+
+const mockDaftarBerita = jest.fn(async (): Promise<Berita[]> => BERITA_PALSU);
+const mockTambahBerita = jest.fn(
+  async (..._args: unknown[]): Promise<Berita> => BERITA_PALSU[0],
+);
+const mockUbahBerita = jest.fn(
+  async (..._args: unknown[]): Promise<Berita> => BERITA_PALSU[0],
+);
+const mockHapusBerita = jest.fn(async (..._args: unknown[]): Promise<void> => undefined);
+const mockBacaFeedUrl = jest.fn(async (): Promise<string | null> => null);
+const mockMuatFeed = jest.fn(
+  async (..._args: unknown[]): Promise<{ ditambah: number }> => ({ ditambah: 0 }),
+);
+const mockSimpanFeedUrl = jest.fn(async (..._args: unknown[]): Promise<void> => undefined);
+jest.mock('../../services/berita', () => ({
+  daftarBerita: () => mockDaftarBerita(),
+  tambahBerita: (...args: unknown[]) => mockTambahBerita(...args),
+  ubahBerita: (...args: unknown[]) => mockUbahBerita(...args),
+  hapusBerita: (...args: unknown[]) => mockHapusBerita(...args),
+  bacaFeedUrl: () => mockBacaFeedUrl(),
+  muatFeed: (...args: unknown[]) => mockMuatFeed(...args),
+  simpanFeedUrl: (...args: unknown[]) => mockSimpanFeedUrl(...args),
+}));
+
+const mockDorong = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: jest.fn(), push: mockDorong, back: jest.fn() }),
+  useLocalSearchParams: () => ({}),
+  Redirect: () => null,
+}));
+
+jest.mock('expo-secure-store', () => ({
+  __esModule: true,
+  getItemAsync: jest.fn(async () => null),
+  setItemAsync: jest.fn(async () => undefined),
+  deleteItemAsync: jest.fn(async () => undefined),
+}));
+
+function penggunaPakar() {
+  return {
+    id: 'u1',
+    nama: 'Alvin',
+    email: 'a@contoh.id',
+    passwordHash: 'hash',
+    salt: 'garam',
+    kdf: 'pbkdf2',
+    role: 'pakar' as const,
+    createdAt: '2026-12-02',
+    lastLoginAt: null,
+    disabled: false,
+  };
+}
+
+function penggunaUser() {
+  return { ...penggunaPakar(), id: 'u2', role: 'user' as const };
+}
+
+describe('Layar Berita publik (T-504)', () => {
+  beforeEach(() => {
+    useSesi.setState({ pengguna: penggunaUser(), tamu: false });
+    mockDaftarBerita.mockClear();
+    mockDaftarBerita.mockImplementation(async () => BERITA_PALSU);
+    jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
+  });
+
+  it('tampilkan daftar dengan sumber + tanggal; buka tautan', async () => {
+    await render(<LayarBerita />);
+    await waitFor(() =>
+      expect(screen.getByText('Studi baru soal fibrilasi atrium')).toBeTruthy(),
+    );
+    expect(screen.getByText('Jurnal Jantung · 2026-12-02')).toBeTruthy();
+    fireEvent.press(screen.getByText(EDUKASI_BERITA_BUKA));
+    expect(Linking.openURL).toHaveBeenCalledWith('https://contoh.id/berita/1');
+  });
+
+  it('user biasa tidak melihat tombol Tambah berita', async () => {
+    await render(<LayarBerita />);
+    await waitFor(() =>
+      expect(screen.getByText('Studi baru soal fibrilasi atrium')).toBeTruthy(),
+    );
+    expect(screen.queryByText(EDUKASI_BERITA_TAMBAH)).toBeNull();
+  });
+
+  it('pakar melihat tombol Tambah berita ⇒ /pakar/berita', async () => {
+    useSesi.setState({ pengguna: penggunaPakar(), tamu: false });
+    await render(<LayarBerita />);
+    await waitFor(() => expect(screen.getByText(EDUKASI_BERITA_TAMBAH)).toBeTruthy());
+    fireEvent.press(screen.getByText(EDUKASI_BERITA_TAMBAH));
+    expect(mockDorong).toHaveBeenCalledWith('/pakar/berita');
+  });
+
+  it('daftar kosong ⇒ EmptyState', async () => {
+    mockDaftarBerita.mockImplementation(async () => []);
+    await render(<LayarBerita />);
+    await waitFor(() => expect(screen.getByText(EDUKASI_BERITA_KOSONG)).toBeTruthy());
+  });
+});
+
+describe('Layar CRUD Berita Pakar (T-504)', () => {
+  beforeEach(() => {
+    useSesi.setState({ pengguna: penggunaPakar(), tamu: false });
+    mockDaftarBerita.mockClear();
+    mockTambahBerita.mockClear();
+    mockUbahBerita.mockClear();
+    mockHapusBerita.mockClear();
+    mockDaftarBerita.mockImplementation(async () => BERITA_PALSU);
+  });
+
+  it('isi form + simpan ⇒ tambahBerita dipanggil dengan peran pakar', async () => {
+    await render(<LayarBeritaPakar />);
+    await waitFor(() =>
+      expect(screen.getByText('Studi baru soal fibrilasi atrium')).toBeTruthy(),
+    );
+    fireEvent.changeText(screen.getByTestId('berita-judul'), 'Judul baru');
+    await waitFor(() => expect(screen.getByDisplayValue('Judul baru')).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId('berita-sumber'), 'Sumber Baru');
+    await waitFor(() => expect(screen.getByDisplayValue('Sumber Baru')).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId('berita-url'), 'https://baru.id/x');
+    await waitFor(() => expect(screen.getByDisplayValue('https://baru.id/x')).toBeTruthy());
+    fireEvent.press(screen.getByText(EDUKASI_BERITA_TAMBAH));
+    await waitFor(() =>
+      expect(mockTambahBerita).toHaveBeenCalledWith(
+        'pakar',
+        expect.objectContaining({
+          judul: 'Judul baru',
+          sumberNama: 'Sumber Baru',
+          url: 'https://baru.id/x',
+        }),
+        expect.objectContaining({ penggunaId: 'u1' }),
+      ),
+    );
+  });
+
+  it('ubah: ketuk Ubah ⇒ form terisi, simpan ⇒ ubahBerita', async () => {
+    await render(<LayarBeritaPakar />);
+    await waitFor(() =>
+      expect(screen.getByText('Studi baru soal fibrilasi atrium')).toBeTruthy(),
+    );
+    fireEvent.press(screen.getAllByText(EDUKASI_BERITA_UBAH)[0]);
+    await waitFor(() =>
+      expect(screen.getByDisplayValue('Studi baru soal fibrilasi atrium')).toBeTruthy(),
+    );
+    fireEvent.changeText(screen.getByTestId('berita-judul'), 'Judul diubah');
+    await waitFor(() => expect(screen.getByDisplayValue('Judul diubah')).toBeTruthy());
+    fireEvent.press(screen.getByText(EDUKASI_BERITA_SIMPAN));
+    await waitFor(() =>
+      expect(mockUbahBerita).toHaveBeenCalledWith(
+        'pakar',
+        'b1',
+        expect.objectContaining({ judul: 'Judul diubah' }),
+      ),
+    );
+  });
+
+  it('hapus: ketuk Hapus ⇒ dialog ⇒ konfirmasi ⇒ hapusBerita', async () => {
+    await render(<LayarBeritaPakar />);
+    await waitFor(() =>
+      expect(screen.getByText('Studi baru soal fibrilasi atrium')).toBeTruthy(),
+    );
+    fireEvent.press(screen.getAllByText(EDUKASI_BERITA_HAPUS)[0]);
+    await waitFor(() => expect(screen.getByText(EDUKASI_BERITA_HAPUS_JUDUL)).toBeTruthy());
+    fireEvent.press(screen.getByText('Ya, lanjutkan'));
+    await waitFor(() => expect(mockHapusBerita).toHaveBeenCalledWith('pakar', 'b1'));
+  });
+});

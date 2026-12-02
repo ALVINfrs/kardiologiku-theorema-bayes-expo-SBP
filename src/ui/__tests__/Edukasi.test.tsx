@@ -12,6 +12,7 @@ import { GLOSARIUM } from '../../content/glosarium';
 import { MITOS_FAKTA } from '../../content/mitos';
 import {
   EDUKASI_ARTIKEL_KOSONG,
+  EDUKASI_BERITA_LIHAT,
   EDUKASI_CARI,
   EDUKASI_GLOSARIUM_JUDUL,
   EDUKASI_JURNAL_LIHAT,
@@ -206,7 +207,7 @@ describe('Edukasi (T-502)', () => {
     await waitFor(() => expect(screen.getByText(KUIS_JUDUL)).toBeTruthy());
   });
 
-  it('Referensi: tombol Jurnal + Berita EmptyState; mitos swipe + glosarium tampil', async () => {
+  it('Referensi: tombol Jurnal + Berita; mitos swipe + glosarium tampil', async () => {
     pasangRepoPalsu();
     await render(<LayarEdukasi />);
     fireEvent.press(screen.getByLabelText('segmen-referensi'));
@@ -228,5 +229,9 @@ describe('Edukasi (T-502)', () => {
     expect(screen.getByText(EDUKASI_JURNAL_LIHAT)).toBeTruthy();
     fireEvent.press(screen.getByText(EDUKASI_JURNAL_LIHAT));
     await waitFor(() => expect(mockDorong).toHaveBeenCalledWith('/edukasi/jurnal'));
+    // Berita: tombol ⇒ layar berita.
+    expect(screen.getByText(EDUKASI_BERITA_LIHAT)).toBeTruthy();
+    fireEvent.press(screen.getByText(EDUKASI_BERITA_LIHAT));
+    await waitFor(() => expect(mockDorong).toHaveBeenCalledWith('/edukasi/berita'));
   });
 });

@@ -8,7 +8,7 @@ import { GLOSARIUM } from '../../content/glosarium';
 import { MITOS_FAKTA } from '../../content/mitos';
 import {
   EDUKASI_BERITA_JUDUL,
-  EDUKASI_BERITA_KOSONG,
+  EDUKASI_BERITA_LIHAT,
   EDUKASI_FAKTA_LABEL,
   EDUKASI_GLOSARIUM_JUDUL,
   EDUKASI_JURNAL_JUDUL,
@@ -19,7 +19,6 @@ import {
 } from '../../content/strings';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
-import { EmptyState } from '../components/EmptyState';
 import { SectionTitle } from '../components/SectionTitle';
 
 export function SegmenReferensi() {
@@ -34,7 +33,10 @@ export function SegmenReferensi() {
         <Button label={EDUKASI_JURNAL_LIHAT} onPress={() => push('/edukasi/jurnal')} />
       </View>
 
-      <EmptyState judul={EDUKASI_BERITA_JUDUL} isi={EDUKASI_BERITA_KOSONG} />
+      <View className="gap-2">
+        <SectionTitle judul={EDUKASI_BERITA_JUDUL} />
+        <Button label={EDUKASI_BERITA_LIHAT} onPress={() => push('/edukasi/berita')} />
+      </View>
 
       <View className="gap-2">
         <SectionTitle judul={EDUKASI_MITOS_JUDUL} />
