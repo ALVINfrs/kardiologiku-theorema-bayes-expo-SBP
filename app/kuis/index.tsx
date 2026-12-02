@@ -21,7 +21,9 @@ import {
 import * as layananBelajar from '../../src/services/belajar';
 import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
+import { IKON_MODE } from '../../src/ui/belajar/ikonKuis';
 import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
+import { useTema } from '../../src/ui/useTema';
 
 const MODE: { id: string; nama: string; deskripsi: string }[] = [
   { id: 'latihan', nama: KUIS_MODE_LATIHAN, deskripsi: KUIS_MODE_LATIHAN_DESKRIPSI },
@@ -32,6 +34,7 @@ const MODE: { id: string; nama: string; deskripsi: string }[] = [
 ];
 
 export default function LayarKuisIndex() {
+  const warna = useTema();
   const params = useLocalSearchParams<{ topik?: string }>();
   const { push } = useRouter();
   const [namaTopik, setNamaTopik] = useState<string | null>(null);
@@ -66,23 +69,33 @@ export default function LayarKuisIndex() {
             }
           />
         ) : null}
-        {MODE.map((m) => (
-          <Pressable
-            key={m.id}
-            testID={`kuis-mode-${m.id}`}
-            accessibilityLabel={`mode-${m.id}`}
-            onPress={() => push({ pathname: '/kuis/[mode]', params: { mode: m.id } })}
-          >
-            <Card>
-              <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
-                {m.nama}
-              </Text>
-              <Text className="font-sans text-[14px] leading-[20px] text-ink-muted">
-                {m.deskripsi}
-              </Text>
-            </Card>
-          </Pressable>
-        ))}
+        {MODE.map((m) => {
+          const Ikon = IKON_MODE[m.id];
+          return (
+            <Pressable
+              key={m.id}
+              testID={`kuis-mode-${m.id}`}
+              accessibilityLabel={`mode-${m.id}`}
+              onPress={() => push({ pathname: '/kuis/[mode]', params: { mode: m.id } })}
+            >
+              <Card>
+                <View className="flex-row items-center gap-3">
+                  <View testID={`kuis-mode-ikon-${m.id}`}>
+                    <Ikon size={28} strokeWidth={1.75} color={warna.ink} />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
+                      {m.nama}
+                    </Text>
+                    <Text className="font-sans text-[14px] leading-[20px] text-ink-muted">
+                      {m.deskripsi}
+                    </Text>
+                  </View>
+                </View>
+              </Card>
+            </Pressable>
+          );
+        })}
       </View>
     </ScrollView>
   );

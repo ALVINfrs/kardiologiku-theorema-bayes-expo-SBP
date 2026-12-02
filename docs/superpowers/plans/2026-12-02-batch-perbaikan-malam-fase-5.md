@@ -213,6 +213,26 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 
 **Pelajaran:** describe B11 di ModePakar.test.tsx HARUS sebelum 'Editor status artikel' (pelajaran T-507 — describe itu meracuni render hub di tes sesudahnya; B11 di akhir file gagal di run penuh tapi lolos saat diisolasi).
 
+
+### Task B12: Logo/ikon per kartu mode kuis + per lencana (klarifikasi Alvin 2 Des 18:39)
+
+**Files:**
+- Create: `src/ui/belajar/ikonKuis.ts`, `src/ui/__tests__/IkonKuis.test.tsx`
+- Modify: `app/kuis/index.tsx`, `src/ui/belajar/LencanaView.tsx`, `src/ui/__tests__/PetaBelajar.test.tsx` (uji ikon lencana bila perlu)
+- Test: `src/ui/__tests__/IkonKuis.test.tsx`, `src/ui/__tests__/PetaBelajar.test.tsx`
+
+**Interfaces:**
+- Consumes: Lucide (DEC-20, stroke 1.75), `LENCANA` (gamifikasi.ts — TANPA ikon; engine murni, jangan impor lucide ke sana), `TOPIK` (daftar topik)
+- Produces: tiap kartu mode + tiap lencana punya visual sendiri yang langsung bisa dibedakan
+
+**Keputusan visual (dicatat, bukan ditanya — ganti satu baris bila pemilik tidak suka):** ikon Lucide, BUKAN ilustrasi code-drawn — kartu/lencana kecil (22–28px), ilustrasi tidak terbaca di ukuran itu; T-514 sudah memakai glyph per lencana (saat ini Award yang sama untuk semua 25). Peta ikon (semua nama terverifikasi ada di lucide-react-native terpasang): mode — latihan Brain, ujian BookOpen, ekg Activity, kasus Stethoscope, harian CalendarDays; lencana statis — pembaca_pertama BookOpen, kutu_buku Library, detak_7 Flame, detak_30 Trophy, kuis_perdana Play, skor_sempurna Star, ahli_ekg Activity, detektif_pasien Search, bayes_sejati Sigma, peta_lengkap Map, siaga_darurat Siren; penguasa topik — konduksi_ekg AudioWaveform, sinus HeartPulse, fibrilasi_atrium Zap, atrial_flutter AudioLines, svt Timer, pvc Shuffle, vt Gauge, wpw Route, long_qt Ruler, brugada ShieldExclamationPoint, blok_av OctagonPause, tanda_bahaya TriangleExclamationPoint, gaya_hidup Heart, bayes Percent. Ke-25 glyph lencana berbeda satu sama lain (Activity/Sigma hanya di statis; tidak ada yang dobel).
+
+- [x] **Step 1: Write the failing test** — peta: 5 ikon mode berbeda; 11 ikon lencana statis berbeda; 14 ikon topik berbeda; ke-25 ikon lencana berbeda; tiap id terpetakan. UI: kartu mode `kuis-mode-ikon-<id>` tampil; baris lencana `lencana-ikon-<id>` tampil.
+- [x] **Step 2: Run test to verify it fails** — FAIL (peta belum ada; kartu/lencana tanpa ikon).
+- [x] **Step 3: Implement** — modul `src/ui/belajar/ikonKuis.ts` (`IKON_MODE`, `IKON_LENCANA_STATIS`, `IKON_TOPIK`, tipe `LucideIcon`; fallback `Award` bila id tak dikenal). Kartu mode: flex-row ikon (28px, `warna.ink` via useTema) + kolom teks; testID `kuis-mode-ikon-<id>`. LencanaView: `semua` ditambah `ikon` (statis dari IKON_LENCANA_STATIS, penguasa dari IKON_TOPIK); ganti `<Award>` dengan glyph per baris (22px, warna trace bila diraih / inkMuted bila terkunci — perilaku warna lama dipertahankan); testID `lencana-ikon-<id>`.
+- [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: pemilih mode (5 kartu beda ikonnya); layar lencana (tiap baris beda gambarnya).
+- [x] **Step 5: Commit** — `B12: ikon per kartu mode kuis + per lencana`.
+
 ### Task B9: Kartu "Kuis hari ini" di hub selalu "segera hadir" (laporan 17:54)
 
 **Files:**

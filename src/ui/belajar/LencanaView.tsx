@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Award } from 'lucide-react-native';
+import { IKON_LENCANA_STATIS, IKON_TOPIK } from './ikonKuis';
 import {
   EDUKASI_MASUK_SIMPAN,
   GAMIFIKASI_LENCANA_KOSONG,
@@ -51,11 +52,17 @@ export function LencanaView({ pengguna }: { pengguna: Pengguna | null }) {
   }
 
   const semua = [
-    ...LENCANA.map((l) => ({ id: l.id, nama: l.nama, syarat: l.syarat })),
+    ...LENCANA.map((l) => ({
+      id: l.id,
+      nama: l.nama,
+      syarat: l.syarat,
+      ikon: IKON_LENCANA_STATIS[l.id] ?? Award,
+    })),
     ...topik.map((t) => ({
       id: `penguasa_${t.id}`,
       nama: `Penguasa ${t.nama}`,
       syarat: 'Kuasai topik ini (penguasaan ≥ 85%)',
+      ikon: IKON_TOPIK[t.id] ?? Award,
     })),
   ];
   const punya = new Set(diraih);
@@ -73,6 +80,7 @@ export function LencanaView({ pengguna }: { pengguna: Pengguna | null }) {
       ) : null}
       {semua.map((l) => {
         const diraihYa = punya.has(l.id);
+        const Ikon = l.ikon;
         return (
           <View
             key={l.id}
@@ -81,11 +89,13 @@ export function LencanaView({ pengguna }: { pengguna: Pengguna | null }) {
               diraihYa ? 'border-ink bg-surface' : 'border-line bg-surface'
             }`}
           >
-            <Award
-              size={22}
-              strokeWidth={1.75}
-              color={diraihYa ? warna.trace : warna.inkMuted}
-            />
+            <View testID={`lencana-ikon-${l.id}`}>
+              <Ikon
+                size={22}
+                strokeWidth={1.75}
+                color={diraihYa ? warna.trace : warna.inkMuted}
+              />
+            </View>
             <View className="flex-1 gap-0.5">
               <Text className="font-sans-bold text-[15px] leading-[22px] text-ink">
                 {l.nama}
