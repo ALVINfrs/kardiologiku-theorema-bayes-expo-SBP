@@ -79,6 +79,55 @@ CREATE TABLE mitos_fakta (
 CREATE TABLE setelan (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `,
   },
+  {
+    // Migrasi #2 (T-508, PRD §10.2b): belajar, kuis, gamifikasi.
+    // DDL disalin verbatim dari PRD. Jangan ubah migrasi #1.
+    versi: 2,
+    sql: `
+CREATE TABLE topik (id TEXT PRIMARY KEY, urutan INTEGER NOT NULL, nama TEXT NOT NULL, ringkas TEXT);
+CREATE TABLE topik_hipotesis (
+  topik_id TEXT NOT NULL REFERENCES topik(id) ON DELETE CASCADE,
+  hipotesis_id TEXT NOT NULL REFERENCES hipotesis(id) ON DELETE CASCADE,
+  PRIMARY KEY (topik_id, hipotesis_id));
+ALTER TABLE artikel ADD COLUMN topik_id TEXT REFERENCES topik(id);
+ALTER TABLE artikel ADD COLUMN blok_json TEXT;
+ALTER TABLE artikel ADD COLUMN menit_baca INTEGER;
+ALTER TABLE artikel ADD COLUMN status TEXT NOT NULL DEFAULT 'draf' CHECK (status IN ('draf','siap'));
+CREATE TABLE soal (
+  id TEXT PRIMARY KEY, topik_id TEXT NOT NULL REFERENCES topik(id),
+  tipe TEXT NOT NULL CHECK (tipe IN ('pg','bs','urut','cocok','ekg','hitung','kasus')),
+  tingkat INTEGER NOT NULL CHECK (tingkat BETWEEN 1 AND 3),
+  pertanyaan TEXT NOT NULL, ilustrasi_id TEXT, opsi_json TEXT, kunci_json TEXT NOT NULL, toleransi REAL,
+  penjelasan TEXT NOT NULL, sumber_id TEXT NOT NULL REFERENCES sumber(id),
+  status TEXT NOT NULL DEFAULT 'estimasi', bawaan INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE gambar_aset (
+  id TEXT PRIMARY KEY, berkas TEXT NOT NULL, alt TEXT NOT NULL, pencipta TEXT NOT NULL,
+  sumber_url TEXT NOT NULL, lisensi TEXT NOT NULL CHECK (lisensi IN ('CC0','Public Domain','CC BY 4.0','CC BY 3.0','CC BY 2.5','CC BY 2.0')),
+  tanggal_akses TEXT NOT NULL);
+CREATE TABLE belajar_progres (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  artikel_id TEXT NOT NULL REFERENCES artikel(id) ON DELETE CASCADE,
+  persen INTEGER NOT NULL DEFAULT 0, selesai INTEGER NOT NULL DEFAULT 0, diperbarui TEXT NOT NULL,
+  PRIMARY KEY (user_id, artikel_id));
+CREATE TABLE kuis_jawaban (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  soal_id TEXT NOT NULL REFERENCES soal(id), topik_id TEXT NOT NULL, benar INTEGER NOT NULL, mode TEXT NOT NULL,
+  pl_sebelum REAL NOT NULL, pl_sesudah REAL NOT NULL, dibuat_pada TEXT NOT NULL);
+CREATE INDEX idx_kuis_jawaban_user ON kuis_jawaban(user_id, dibuat_pada DESC);
+CREATE TABLE mastery (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  topik_id TEXT NOT NULL REFERENCES topik(id),
+  pl REAL NOT NULL, jumlah_jawab INTEGER NOT NULL DEFAULT 0, diperbarui TEXT NOT NULL,
+  PRIMARY KEY (user_id, topik_id));
+CREATE TABLE gamifikasi (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  xp INTEGER NOT NULL DEFAULT 0, streak INTEGER NOT NULL DEFAULT 0, streak_terpanjang INTEGER NOT NULL DEFAULT 0,
+  hari_aktif_terakhir TEXT, pembekuan_minggu TEXT);
+CREATE TABLE lencana_user (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  lencana_id TEXT NOT NULL, diraih_pada TEXT NOT NULL, PRIMARY KEY (user_id, lencana_id));
+`,
+  },
 ];
 
 /** Jalankan migrasi yang versinya lebih besar dari user_version, berurutan. */

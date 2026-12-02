@@ -110,7 +110,7 @@ Follow-up awal fase (sebelum T-301): teks loading jujur saat hash di Setup Admin
 - [ ] **T-505** Kasus pasien virtual (mesin)
 - [ ] **T-506** Mode Pakar
 - [ ] **T-507** Ekspor/impor KB JSON
-- [ ] **T-508** Migrasi #2 dan repository belajar
+- [x] **T-508** Migrasi #2 dan repository belajar — SELESAI 2026-12-02 ~14:20 WIB. DDL §10.2b verbatim sebagai migrasi #2 (topik, topik_hipotesis, ALTER artikel, soal, gambar_aset, belajar_progres, kuis_jawaban, mastery, gamifikasi, lencana_user); migrasi #1 tidak diubah. Seed 14 topik (Lampiran F.1) + pemetaan hipotesis + sumber internal `aturan_aplikasi` via `seedTopikIfNeeded` (versi `topik_seed_versi` = 1). 6 repository di `src/data/repositories/belajar.ts`; tulis menolak userId tanpa akun (tamu tidak menulis DB). Tes lama `migrasi.test.ts` diperbarui: DB segar kini versi 2 (bukan dihapus). TOTAL 739 hijau (vitest 397 + jest 342); typecheck 0, lint 0/0, cek:kelas OK, expo export OK.
 - [ ] **T-509** Model blok artikel + pembaca interaktif
 - [ ] **T-510** Ilustrasi kode + gambar berlisensi
 - [ ] **T-511** Artikel seed + bank soal seed

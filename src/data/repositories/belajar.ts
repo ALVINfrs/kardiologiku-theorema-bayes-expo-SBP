@@ -1,0 +1,409 @@
+// Repository belajar (T-508, PRD §10.2b): artikel, soal, mastery,
+// progres baca, jawaban kuis, gamifikasi. Mengikuti pola
+// src/data/repositories/kb.ts (parameterized SQL, tanpa impor
+// react-native). Tamu tidak menulis DB (PRD §10.2b): metode tulis
+// menolak bila userId bukan akun yang ada.
+import type { SqlExecutor } from '../db';
+
+export interface ArtikelBaru {
+  id: string;
+  kategori: string;
+  judul: string;
+  ringkasan: string | null;
+  isiMd: string;
+  hipotesisId: string | null;
+  sumberId: string | null;
+  divalidasi: number;
+  bawaan: number;
+  topikId: string | null;
+  blokJson: string | null;
+  menitBaca: number | null;
+  status: 'draf' | 'siap';
+}
+
+export type Artikel = ArtikelBaru;
+
+export interface SoalBaru {
+  id: string;
+  topikId: string;
+  tipe: 'pg' | 'bs' | 'urut' | 'cocok' | 'ekg' | 'hitung' | 'kasus';
+  tingkat: 1 | 2 | 3;
+  pertanyaan: string;
+  ilustrasiId: string | null;
+  opsiJson: string | null;
+  kunciJson: string;
+  toleransi: number | null;
+  penjelasan: string;
+  sumberId: string;
+  status: string;
+  bawaan: number;
+}
+
+export type Soal = SoalBaru;
+
+export interface Mastery {
+  userId: string;
+  topikId: string;
+  pl: number;
+  jumlahJawab: number;
+  diperbarui: string;
+}
+
+export interface ProgresBaca {
+  userId: string;
+  artikelId: string;
+  persen: number;
+  selesai: number;
+  diperbarui: string;
+}
+
+export interface KuisJawabanBaru {
+  id: string;
+  userId: string;
+  soalId: string;
+  topikId: string;
+  benar: number;
+  mode: string;
+  plSebelum: number;
+  plSesudah: number;
+}
+
+export interface KuisJawaban extends KuisJawabanBaru {
+  dibuatPada: string;
+}
+
+export interface Gamifikasi {
+  userId: string;
+  xp: number;
+  streak: number;
+  streakTerpanjang: number;
+  hariAktifTerakhir: string | null;
+  pembekuanMinggu: string | null;
+}
+
+async function pastikanPenggunaAda(ex: SqlExecutor, userId: string): Promise<void> {
+  const baris = await ex.getFirstAsync<{ id: string }>(
+    'SELECT id FROM users WHERE id = ?',
+    [userId],
+  );
+  if (!baris) {
+    throw new Error('Tamu tidak menulis DB: pengguna tidak ada');
+  }
+}
+
+function sekarang(): string {
+  return new Date().toISOString();
+}
+
+export class ArtikelRepository {
+  constructor(private readonly ex: SqlExecutor) {}
+
+  async simpan(a: ArtikelBaru): Promise<void> {
+    await this.ex.runAsync(
+      `INSERT INTO artikel (id, kategori, judul, ringkasan, isi_md, hipotesis_id, sumber_id, divalidasi, bawaan, topik_id, blok_json, menit_baca, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         kategori = excluded.kategori, judul = excluded.judul, ringkasan = excluded.ringkasan,
+         isi_md = excluded.isi_md, hipotesis_id = excluded.hipotesis_id, sumber_id = excluded.sumber_id,
+         divalidasi = excluded.divalidasi, bawaan = excluded.bawaan, topik_id = excluded.topik_id,
+         blok_json = excluded.blok_json, menit_baca = excluded.menit_baca, status = excluded.status`,
+      [
+        a.id, a.kategori, a.judul, a.ringkasan, a.isiMd, a.hipotesisId, a.sumberId,
+        a.divalidasi, a.bawaan, a.topikId, a.blokJson, a.menitBaca, a.status,
+      ],
+    );
+  }
+
+  async detail(id: string): Promise<Artikel | null> {
+    const baris = await this.ex.getFirstAsync<{
+      id: string;
+      kategori: string;
+      judul: string;
+      ringkasan: string | null;
+      isi_md: string;
+      hipotesis_id: string | null;
+      sumber_id: string | null;
+      divalidasi: number;
+      bawaan: number;
+      topik_id: string | null;
+      blok_json: string | null;
+      menit_baca: number | null;
+      status: string;
+    }>(
+      'SELECT id, kategori, judul, ringkasan, isi_md, hipotesis_id, sumber_id, divalidasi, bawaan, topik_id, blok_json, menit_baca, status FROM artikel WHERE id = ?',
+      [id],
+    );
+    if (!baris) return null;
+    return {
+      id: baris.id,
+      kategori: baris.kategori,
+      judul: baris.judul,
+      ringkasan: baris.ringkasan,
+      isiMd: baris.isi_md,
+      hipotesisId: baris.hipotesis_id,
+      sumberId: baris.sumber_id,
+      divalidasi: baris.divalidasi,
+      bawaan: baris.bawaan,
+      topikId: baris.topik_id,
+      blokJson: baris.blok_json,
+      menitBaca: baris.menit_baca,
+      status: baris.status as 'draf' | 'siap',
+    };
+  }
+
+  async daftar(topikId?: string): Promise<Artikel[]> {
+    const baris = await this.ex.getAllAsync<{ id: string }>(
+      topikId
+        ? 'SELECT id FROM artikel WHERE topik_id = ? ORDER BY judul'
+        : 'SELECT id FROM artikel ORDER BY judul',
+      topikId ? [topikId] : [],
+    );
+    const hasil: Artikel[] = [];
+    for (const b of baris) {
+      const a = await this.detail(b.id);
+      if (a) hasil.push(a);
+    }
+    return hasil;
+  }
+}
+
+export class SoalRepository {
+  constructor(private readonly ex: SqlExecutor) {}
+
+  async simpan(s: SoalBaru): Promise<void> {
+    await this.ex.runAsync(
+      `INSERT INTO soal (id, topik_id, tipe, tingkat, pertanyaan, ilustrasi_id, opsi_json, kunci_json, toleransi, penjelasan, sumber_id, status, bawaan)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         topik_id = excluded.topik_id, tipe = excluded.tipe, tingkat = excluded.tingkat,
+         pertanyaan = excluded.pertanyaan, ilustrasi_id = excluded.ilustrasi_id,
+         opsi_json = excluded.opsi_json, kunci_json = excluded.kunci_json,
+         toleransi = excluded.toleransi, penjelasan = excluded.penjelasan,
+         sumber_id = excluded.sumber_id, status = excluded.status, bawaan = excluded.bawaan`,
+      [
+        s.id, s.topikId, s.tipe, s.tingkat, s.pertanyaan, s.ilustrasiId, s.opsiJson,
+        s.kunciJson, s.toleransi, s.penjelasan, s.sumberId, s.status, s.bawaan,
+      ],
+    );
+  }
+
+  async detail(id: string): Promise<Soal | null> {
+    const baris = await this.ex.getFirstAsync<{
+      id: string;
+      topik_id: string;
+      tipe: string;
+      tingkat: number;
+      pertanyaan: string;
+      ilustrasi_id: string | null;
+      opsi_json: string | null;
+      kunci_json: string;
+      toleransi: number | null;
+      penjelasan: string;
+      sumber_id: string;
+      status: string;
+      bawaan: number;
+    }>(
+      'SELECT id, topik_id, tipe, tingkat, pertanyaan, ilustrasi_id, opsi_json, kunci_json, toleransi, penjelasan, sumber_id, status, bawaan FROM soal WHERE id = ?',
+      [id],
+    );
+    if (!baris) return null;
+    return {
+      id: baris.id,
+      topikId: baris.topik_id,
+      tipe: baris.tipe as SoalBaru['tipe'],
+      tingkat: baris.tingkat as 1 | 2 | 3,
+      pertanyaan: baris.pertanyaan,
+      ilustrasiId: baris.ilustrasi_id,
+      opsiJson: baris.opsi_json,
+      kunciJson: baris.kunci_json,
+      toleransi: baris.toleransi,
+      penjelasan: baris.penjelasan,
+      sumberId: baris.sumber_id,
+      status: baris.status,
+      bawaan: baris.bawaan,
+    };
+  }
+
+  async daftar(topikId?: string): Promise<Soal[]> {
+    const baris = await this.ex.getAllAsync<{ id: string }>(
+      topikId
+        ? 'SELECT id FROM soal WHERE topik_id = ? ORDER BY id'
+        : 'SELECT id FROM soal ORDER BY id',
+      topikId ? [topikId] : [],
+    );
+    const hasil: Soal[] = [];
+    for (const b of baris) {
+      const s = await this.detail(b.id);
+      if (s) hasil.push(s);
+    }
+    return hasil;
+  }
+}
+
+export class MasteryRepository {
+  constructor(private readonly ex: SqlExecutor) {}
+
+  async simpan(userId: string, topikId: string, pl: number, jumlahJawab: number): Promise<void> {
+    await pastikanPenggunaAda(this.ex, userId);
+    await this.ex.runAsync(
+      `INSERT INTO mastery (user_id, topik_id, pl, jumlah_jawab, diperbarui) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(user_id, topik_id) DO UPDATE SET
+         pl = excluded.pl, jumlah_jawab = excluded.jumlah_jawab, diperbarui = excluded.diperbarui`,
+      [userId, topikId, pl, jumlahJawab, sekarang()],
+    );
+  }
+
+  async muat(userId: string, topikId: string): Promise<Mastery | null> {
+    const baris = await this.ex.getFirstAsync<{
+      user_id: string;
+      topik_id: string;
+      pl: number;
+      jumlah_jawab: number;
+      diperbarui: string;
+    }>('SELECT user_id, topik_id, pl, jumlah_jawab, diperbarui FROM mastery WHERE user_id = ? AND topik_id = ?', [
+      userId,
+      topikId,
+    ]);
+    if (!baris) return null;
+    return {
+      userId: baris.user_id,
+      topikId: baris.topik_id,
+      pl: baris.pl,
+      jumlahJawab: baris.jumlah_jawab,
+      diperbarui: baris.diperbarui,
+    };
+  }
+
+  async daftar(userId: string): Promise<Mastery[]> {
+    const baris = await this.ex.getAllAsync<{
+      user_id: string;
+      topik_id: string;
+      pl: number;
+      jumlah_jawab: number;
+      diperbarui: string;
+    }>('SELECT user_id, topik_id, pl, jumlah_jawab, diperbarui FROM mastery WHERE user_id = ? ORDER BY topik_id', [
+      userId,
+    ]);
+    return baris.map((b) => ({
+      userId: b.user_id,
+      topikId: b.topik_id,
+      pl: b.pl,
+      jumlahJawab: b.jumlah_jawab,
+      diperbarui: b.diperbarui,
+    }));
+  }
+}
+
+export class ProgresBacaRepository {
+  constructor(private readonly ex: SqlExecutor) {}
+
+  async simpan(userId: string, artikelId: string, persen: number, selesai: number): Promise<void> {
+    await pastikanPenggunaAda(this.ex, userId);
+    await this.ex.runAsync(
+      `INSERT INTO belajar_progres (user_id, artikel_id, persen, selesai, diperbarui) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(user_id, artikel_id) DO UPDATE SET
+         persen = excluded.persen, selesai = excluded.selesai, diperbarui = excluded.diperbarui`,
+      [userId, artikelId, persen, selesai, sekarang()],
+    );
+  }
+
+  async muat(userId: string, artikelId: string): Promise<ProgresBaca | null> {
+    const baris = await this.ex.getFirstAsync<{
+      user_id: string;
+      artikel_id: string;
+      persen: number;
+      selesai: number;
+      diperbarui: string;
+    }>(
+      'SELECT user_id, artikel_id, persen, selesai, diperbarui FROM belajar_progres WHERE user_id = ? AND artikel_id = ?',
+      [userId, artikelId],
+    );
+    if (!baris) return null;
+    return {
+      userId: baris.user_id,
+      artikelId: baris.artikel_id,
+      persen: baris.persen,
+      selesai: baris.selesai,
+      diperbarui: baris.diperbarui,
+    };
+  }
+}
+
+export class KuisJawabanRepository {
+  constructor(private readonly ex: SqlExecutor) {}
+
+  async catat(j: KuisJawabanBaru): Promise<void> {
+    await pastikanPenggunaAda(this.ex, j.userId);
+    await this.ex.runAsync(
+      `INSERT INTO kuis_jawaban (id, user_id, soal_id, topik_id, benar, mode, pl_sebelum, pl_sesudah, dibuat_pada)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [j.id, j.userId, j.soalId, j.topikId, j.benar, j.mode, j.plSebelum, j.plSesudah, sekarang()],
+    );
+  }
+
+  async daftar(userId: string): Promise<KuisJawaban[]> {
+    const baris = await this.ex.getAllAsync<{
+      id: string;
+      user_id: string;
+      soal_id: string;
+      topik_id: string;
+      benar: number;
+      mode: string;
+      pl_sebelum: number;
+      pl_sesudah: number;
+      dibuat_pada: string;
+    }>(
+      'SELECT id, user_id, soal_id, topik_id, benar, mode, pl_sebelum, pl_sesudah, dibuat_pada FROM kuis_jawaban WHERE user_id = ? ORDER BY dibuat_pada DESC',
+      [userId],
+    );
+    return baris.map((b) => ({
+      id: b.id,
+      userId: b.user_id,
+      soalId: b.soal_id,
+      topikId: b.topik_id,
+      benar: b.benar,
+      mode: b.mode,
+      plSebelum: b.pl_sebelum,
+      plSesudah: b.pl_sesudah,
+      dibuatPada: b.dibuat_pada,
+    }));
+  }
+}
+
+export class GamifikasiRepository {
+  constructor(private readonly ex: SqlExecutor) {}
+
+  async simpan(g: Gamifikasi): Promise<void> {
+    await pastikanPenggunaAda(this.ex, g.userId);
+    await this.ex.runAsync(
+      `INSERT INTO gamifikasi (user_id, xp, streak, streak_terpanjang, hari_aktif_terakhir, pembekuan_minggu) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET
+         xp = excluded.xp, streak = excluded.streak, streak_terpanjang = excluded.streak_terpanjang,
+         hari_aktif_terakhir = excluded.hari_aktif_terakhir, pembekuan_minggu = excluded.pembekuan_minggu`,
+      [g.userId, g.xp, g.streak, g.streakTerpanjang, g.hariAktifTerakhir, g.pembekuanMinggu],
+    );
+  }
+
+  async muat(userId: string): Promise<Gamifikasi | null> {
+    const baris = await this.ex.getFirstAsync<{
+      user_id: string;
+      xp: number;
+      streak: number;
+      streak_terpanjang: number;
+      hari_aktif_terakhir: string | null;
+      pembekuan_minggu: string | null;
+    }>(
+      'SELECT user_id, xp, streak, streak_terpanjang, hari_aktif_terakhir, pembekuan_minggu FROM gamifikasi WHERE user_id = ?',
+      [userId],
+    );
+    if (!baris) return null;
+    return {
+      userId: baris.user_id,
+      xp: baris.xp,
+      streak: baris.streak,
+      streakTerpanjang: baris.streak_terpanjang,
+      hariAktifTerakhir: baris.hari_aktif_terakhir,
+      pembekuanMinggu: baris.pembekuan_minggu,
+    };
+  }
+}

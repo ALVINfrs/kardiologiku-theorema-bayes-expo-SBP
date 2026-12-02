@@ -1,0 +1,174 @@
+// T-508: repository belajar — CRUD tiap repository, cascade saat
+// akun dihapus, tamu tidak menulis DB. Vitest, adapter node:sqlite.
+import { describe, expect, it } from 'vitest';
+import { buatDbMemori } from './bantuanNode';
+import { jalankanMigrasi } from '../migrations';
+import { seedKbIfNeeded, seedTopikIfNeeded } from '../seed';
+import {
+  ArtikelRepository,
+  GamifikasiRepository,
+  KuisJawabanRepository,
+  MasteryRepository,
+  ProgresBacaRepository,
+  SoalRepository,
+} from '../repositories/belajar';
+import type { SqlExecutor } from '../db';
+
+const PENGGUNA_SQL =
+  "INSERT INTO users (id, nama, email, password_hash, salt, kdf, role, created_at, disabled) VALUES ('u1', 'Alvin', 'a@b.c', 'h', 's', 'pbkdf2', 'user', '2026-12-02', 0)";
+
+async function dbSiap(): Promise<{ executor: SqlExecutor; tutup: () => void }> {
+  const { executor, tutup } = buatDbMemori();
+  await jalankanMigrasi(executor);
+  await seedKbIfNeeded(executor);
+  await seedTopikIfNeeded(executor);
+  await executor.runAsync(PENGGUNA_SQL);
+  return { executor, tutup };
+}
+
+describe('repository belajar (T-508)', () => {
+  it('MasteryRepository: simpan lalu muat', async () => {
+    const { executor, tutup } = await dbSiap();
+    const repo = new MasteryRepository(executor);
+    await repo.simpan('u1', 'sinus', 0.42, 3);
+    const m = await repo.muat('u1', 'sinus');
+    expect(m?.pl).toBe(0.42);
+    expect(m?.jumlahJawab).toBe(3);
+    await repo.simpan('u1', 'sinus', 0.61, 4);
+    expect((await repo.muat('u1', 'sinus'))?.pl).toBe(0.61);
+    tutup();
+  });
+
+  it('ArtikelRepository + ProgresBacaRepository: simpan lalu baca', async () => {
+    const { executor, tutup } = await dbSiap();
+    const artikelRepo = new ArtikelRepository(executor);
+    await artikelRepo.simpan({
+      id: 'a1',
+      kategori: 'aritmia',
+      judul: 'Fibrilasi atrium',
+      ringkasan: 'Ringkasan',
+      isiMd: '# FA',
+      hipotesisId: 'fibrilasi_atrium',
+      sumberId: 'esc_af_2020',
+      divalidasi: 0,
+      bawaan: 1,
+      topikId: 'fibrilasi_atrium',
+      blokJson: '[]',
+      menitBaca: 3,
+      status: 'siap',
+    });
+    expect((await artikelRepo.detail('a1'))?.judul).toBe('Fibrilasi atrium');
+    expect(await artikelRepo.daftar('fibrilasi_atrium')).toHaveLength(1);
+    const progresRepo = new ProgresBacaRepository(executor);
+    await progresRepo.simpan('u1', 'a1', 60, 0);
+    expect((await progresRepo.muat('u1', 'a1'))?.persen).toBe(60);
+    tutup();
+  });
+
+  it('SoalRepository + KuisJawabanRepository: simpan lalu baca', async () => {
+    const { executor, tutup } = await dbSiap();
+    const soalRepo = new SoalRepository(executor);
+    await soalRepo.simpan({
+      id: 's1',
+      topikId: 'fibrilasi_atrium',
+      tipe: 'bs',
+      tingkat: 1,
+      pertanyaan: 'FA meningkatkan risiko stroke.',
+      ilustrasiId: null,
+      opsiJson: null,
+      kunciJson: 'true',
+      toleransi: null,
+      penjelasan: 'Darah menggenang di atrium.',
+      sumberId: 'esc_af_2020',
+      status: 'estimasi',
+      bawaan: 1,
+    });
+    expect((await soalRepo.detail('s1'))?.pertanyaan).toContain('stroke');
+    const jawabanRepo = new KuisJawabanRepository(executor);
+    await jawabanRepo.catat({
+      id: 'j1',
+      userId: 'u1',
+      soalId: 's1',
+      topikId: 'fibrilasi_atrium',
+      benar: 1,
+      mode: 'latihan',
+      plSebelum: 0.2,
+      plSesudah: 0.55,
+    });
+    expect(await jawabanRepo.daftar('u1')).toHaveLength(1);
+    tutup();
+  });
+
+  it('GamifikasiRepository: simpan lalu muat', async () => {
+    const { executor, tutup } = await dbSiap();
+    const repo = new GamifikasiRepository(executor);
+    expect(await repo.muat('u1')).toBeNull();
+    await repo.simpan({
+      userId: 'u1',
+      xp: 50,
+      streak: 5,
+      streakTerpanjang: 5,
+      hariAktifTerakhir: '2026-12-02',
+      pembekuanMinggu: null,
+    });
+    expect((await repo.muat('u1'))?.xp).toBe(50);
+    tutup();
+  });
+
+  it('hapus akun menghapus semua data belajar (cascade)', async () => {
+    const { executor, tutup } = await dbSiap();
+    const mastery = new MasteryRepository(executor);
+    const jawaban = new KuisJawabanRepository(executor);
+    const soal = new SoalRepository(executor);
+    await mastery.simpan('u1', 'sinus', 0.5, 2);
+    await soal.simpan({
+      id: 's1',
+      topikId: 'sinus',
+      tipe: 'pg',
+      tingkat: 1,
+      pertanyaan: 'Apa itu sinus?',
+      ilustrasiId: null,
+      opsiJson: '[]',
+      kunciJson: '"a"',
+      toleransi: null,
+      penjelasan: 'Penjelasan.',
+      sumberId: 'aturan_aplikasi',
+      status: 'estimasi',
+      bawaan: 1,
+    });
+    await jawaban.catat({
+      id: 'j1',
+      userId: 'u1',
+      soalId: 's1',
+      topikId: 'sinus',
+      benar: 1,
+      mode: 'latihan',
+      plSebelum: 0.2,
+      plSesudah: 0.5,
+    });
+    await executor.runAsync("DELETE FROM users WHERE id = 'u1'");
+    expect((await mastery.muat('u1', 'sinus'))).toBeNull();
+    expect(await jawaban.daftar('u1')).toHaveLength(0);
+    tutup();
+  });
+
+  it('tamu tidak menulis DB: tulis dengan userId tanpa akun ditolak', async () => {
+    const { executor, tutup } = await dbSiap();
+    const mastery = new MasteryRepository(executor);
+    await expect(mastery.simpan('tamu', 'sinus', 0.5, 1)).rejects.toThrow();
+    const jawaban = new KuisJawabanRepository(executor);
+    await expect(
+      jawaban.catat({
+        id: 'j9',
+        userId: 'tamu',
+        soalId: 's1',
+        topikId: 'sinus',
+        benar: 1,
+        mode: 'latihan',
+        plSebelum: 0.2,
+        plSesudah: 0.5,
+      }),
+    ).rejects.toThrow();
+    tutup();
+  });
+});

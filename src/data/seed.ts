@@ -218,3 +218,67 @@ export async function seedKontenIfNeeded(ex: SqlExecutor): Promise<HasilSeed> {
   });
   return { disisipkan, dilewati: 0 };
 }
+
+// Taksonomi topik belajar (T-508, PRD Lampiran F.1).
+const TOPIK: { id: string; urutan: number; nama: string; hipotesis: string[] }[] = [
+  { id: 'konduksi_ekg', urutan: 1, nama: 'Sistem konduksi dan membaca EKG', hipotesis: [] },
+  { id: 'sinus', urutan: 2, nama: 'Irama sinus (normal, takikardia, bradikardia)', hipotesis: ['normal', 'sinus_takikardia', 'sinus_bradikardia'] },
+  { id: 'fibrilasi_atrium', urutan: 3, nama: 'Fibrilasi atrium', hipotesis: ['fibrilasi_atrium'] },
+  { id: 'atrial_flutter', urutan: 4, nama: 'Atrial flutter', hipotesis: ['atrial_flutter'] },
+  { id: 'svt', urutan: 5, nama: 'Takikardia supraventrikular', hipotesis: ['svt'] },
+  { id: 'pvc', urutan: 6, nama: 'Kontraksi prematur ventrikel', hipotesis: ['pvc'] },
+  { id: 'vt', urutan: 7, nama: 'Takikardia ventrikel', hipotesis: ['vt'] },
+  { id: 'wpw', urutan: 8, nama: 'Sindrom WPW', hipotesis: ['wpw'] },
+  { id: 'long_qt', urutan: 9, nama: 'Sindrom Long QT', hipotesis: ['long_qt'] },
+  { id: 'brugada', urutan: 10, nama: 'Sindrom Brugada', hipotesis: ['brugada'] },
+  { id: 'blok_av', urutan: 11, nama: 'Blok AV', hipotesis: ['blok_av'] },
+  { id: 'tanda_bahaya', urutan: 12, nama: 'Tanda bahaya dan kapan ke IGD', hipotesis: [] },
+  { id: 'gaya_hidup', urutan: 13, nama: 'Gaya hidup sehat untuk jantung', hipotesis: [] },
+  { id: 'bayes', urutan: 14, nama: 'Konsep Teorema Bayes', hipotesis: [] },
+];
+
+const KUNCI_VERSI_TOPIK = 'topik_seed_versi';
+const VERSI_TOPIK = '1';
+
+export async function seedTopikIfNeeded(ex: SqlExecutor): Promise<HasilSeed> {
+  const meta = await ex.getFirstAsync<{ value: string }>(
+    'SELECT value FROM app_meta WHERE key = ?',
+    [KUNCI_VERSI_TOPIK],
+  );
+  if (meta?.value === VERSI_TOPIK) {
+    return { disisipkan: 0, dilewati: 0 };
+  }
+
+  let disisipkan = 0;
+  await ex.withTransactionAsync(async () => {
+    // Sumber internal (PRD Lampiran F.3): dipakai soal tanda bahaya.
+    await ex.runAsync(
+      `INSERT INTO sumber (id, jenis, judul) VALUES (?, 'lainnya', ?)
+       ON CONFLICT(id) DO UPDATE SET judul = excluded.judul`,
+      ['aturan_aplikasi', 'Aturan tanda bahaya Kardiologiku, PRD §11.2'],
+    );
+    disisipkan += 1;
+
+    for (const t of TOPIK) {
+      await ex.runAsync(
+        `INSERT INTO topik (id, urutan, nama, ringkas) VALUES (?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET urutan = excluded.urutan, nama = excluded.nama`,
+        [t.id, t.urutan, t.nama, null],
+      );
+      disisipkan += 1;
+      for (const hipId of t.hipotesis) {
+        await ex.runAsync(
+          `INSERT OR IGNORE INTO topik_hipotesis (topik_id, hipotesis_id) VALUES (?, ?)`,
+          [t.id, hipId],
+        );
+      }
+    }
+
+    await ex.runAsync(
+      `INSERT INTO app_meta (key, value) VALUES (?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      [KUNCI_VERSI_TOPIK, VERSI_TOPIK],
+    );
+  });
+  return { disisipkan, dilewati: 0 };
+}
