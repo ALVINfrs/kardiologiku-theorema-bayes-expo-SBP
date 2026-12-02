@@ -8,7 +8,7 @@
 
 **Tech Stack:** Expo SDK 58, React Native 0.88.1, TypeScript strict, NativeWind v4.2.x, expo-sqlite, expo-video (baru, DEC-68), expo-image (sudah ada).
 
-**Spec:** `docs/superpowers/specs/2026-12-02-fase-5-edukasi-kuis-pakar-design.md` + PRD §11.6–§11.10, §14, §19 + perintah pemilik 2 Des ~18:09 (update plan + DoD, lalu eksekusi). Keputusan video: DEC-68 (menggantikan DEC-65).
+**Spec:** `docs/superpowers/specs/2026-12-02-fase-5-edukasi-kuis-pakar-design.md` + PRD §11.6–§11.10, §14, §19 + perintah pemilik 2 Des ~18:09 (update plan + DoD, lalu eksekusi). Keputusan video: DEC-68 (menggantikan DEC-65) + DEC-69 (hanya buatan Muse, tanpa YouTube di artikel; metode Remotion).
 
 ## Global Constraints
 
@@ -159,22 +159,22 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 - [x] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: daftar artikel menampilkan thumbnail per kartu.
 - [x] **Step 5: Commit** — `B6: thumbnail daftar artikel`.
 
-### Task B7: Video baru — buatan Muse (inline) + YouTube kurasi (keluhan 17:51)
+### Task B7: Video baru — buatan Muse (inline, DEC-69) (keluhan 17:51)
 
 **Files:**
 - Create: `assets/edukasi/video/` (3 file video)
-- Modify: `src/ui/belajar/PembacaArtikel.tsx` (BlokVideo: pemutar inline untuk `bundel`), `src/content/artikel/<3 artikel>.ts` (blok video `bundel` + tautan YouTube kurasi), `src/content/strings.ts` (label `Video eksternal (YouTube)`), `docs/ATTRIBUTION.md` (bila memakai aset berlisensi)
+- Modify: `src/ui/belajar/PembacaArtikel.tsx` (BlokVideo: pemutar inline untuk `bundel`), `src/content/artikel/<3 artikel>.ts` (blok video `bundel`), `docs/ATTRIBUTION.md` (bila memakai aset berlisensi — video dari kode tidak butuh)
 - Test: `src/ui/__tests__/PembacaArtikel.test.tsx`, `src/content/__tests__/artikelSchema.test.ts`
 
 **Interfaces:**
 - Consumes: `expo-video` (DEC-68; instal via `npx expo install expo-video`); blok video skema sudah mendukung `sumber: 'youtube' | 'bundel'`
-- Produces: video bisa ditonton DI DALAM artikel (inline player); YouTube tetap bisa dibuka, jelas berlabel eksternal
+- Produces: video buatan Muse bisa ditonton DI DALAM artikel (inline player, offline); tanpa tautan YouTube di artikel (DEC-69)
 
-- [ ] **Step 1: Write the failing test** — reader: blok video `bundel` menampilkan pemutar (testID `video-pemutar-<assetId>`), bukan teks "segera hadir"; blok video `youtube` menampilkan kartu tautan berlabel `Video eksternal (YouTube)` (testID `video-eksternal-<id>`).
+- [ ] **Step 1: Write the failing test** — reader: blok video `bundel` menampilkan pemutar (testID `video-pemutar-<assetId>`), bukan teks "segera hadir".
 - [ ] **Step 2: Run test to verify it fails** — FAIL (bundel masih "segera hadir"; youtube belum berlabel).
-- [ ] **Step 3: Implement** — instal `expo-video`; `BlokVideo` untuk `bundel` memakai `VideoView` inline (loading spinner saat buffering + fallback teks bila aset gagal — jangan crash, B8); hasilkan 3 video (usulan: konduksi listrik, membaca PQRST, cara menghitung nadi — MENUNGGU konfirmasi Alvin), simpan di `assets/edukasi/video/`, pasang ke 3 blok video artikel; kurasi daftar YouTube (MENUNGGU pilihan Alvin — usulan: Khan Academy / Osmosis / Ninja Nerd) sebagai blok `youtube` berlabel eksternal. Periksa ukuran tiap video + total `dist`.
-- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: buka artikel bervideo ⇒ video bisa diputar di dalam artikel; tautan YouTube terbuka di YouTube + jelas berlabel eksternal.
-- [ ] **Step 5: Commit** — `B7: video inline + YouTube kurasi`.
+- [ ] **Step 3: Implement** — instal `expo-video`; `BlokVideo` untuk `bundel` memakai `VideoView` inline (loading spinner saat buffering + fallback teks bila aset gagal — jangan crash, B8); hasilkan 3 video via Remotion dari kode (DEC-69: synth EKG `src/sim` + token desain; rekam mockup web hanya bila Remotion tidak praktis; AI hanya untuk topik yang tidak bisa digambar) — usulan: konduksi listrik, membaca PQRST, cara menghitung nadi — MENUNGGU konfirmasi Alvin; simpan di `assets/edukasi/video/`, pasang ke 3 blok video artikel. Periksa ukuran tiap video (target ≤3 MB, 720p, 20–45 dtk) + total `dist` (video ≤10 MB).
+- [ ] **Step 4: Run tests to verify they pass** — full DoD hijau + cek HP: buka artikel bervideo ⇒ video bisa diputar di dalam artikel (offline, tanpa internet).
+- [ ] **Step 5: Commit** — `B7: video inline buatan Muse`.
 
 ### Task B9: Kartu "Kuis hari ini" di hub selalu "segera hadir" (laporan 17:54)
 
@@ -196,7 +196,7 @@ semuanya") + pola yang sama ke kuis + hub Edukasi.
 
 1. B2 (crash slider) + B3 (scroll) dulu — tanpa itu dia tidak bisa melihat apa pun.
 2. B8 (error boundary) + B1 (fallback + log seed — DIMAJUKAN: pengaman bug kuis kosong 17:56) + B4 (loading + persen) + B6 (thumbnail) + B9 (Kuis hari ini).
-3. B5 (GIF) + B7 (video) — MENUNGGU jawaban Alvin (topik video, daftar YouTube, GIF).
+3. B5 (GIF) + B7 (video) — MENUNGGU jawaban Alvin (topik video, GIF). Daftar YouTube DITARIK (DEC-69).
 4. Laporkan per item + minta tes HP sesudah tiap perbaikan. Gerbang Fase 5 sesudah batch.
 
 ## Catatan verifikasi 2 Des 18:2x (item 3c — ilustrasi T-510)
