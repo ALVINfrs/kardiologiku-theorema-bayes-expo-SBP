@@ -625,5 +625,33 @@ Checklist untuk HP Alvin di akhir fase (butir (9) + tambahan khusus):
 
 Plan + DoD batch ada di `docs/superpowers/plans/2026-12-02-batch-perbaikan-malam-fase-5.md`
 (task B1–B7, komit `B<n>: ...`). Gerbang Fase 5 jalan SESUDAH batch.
-Keputusan video berubah: DEC-68 (menggantikan DEC-65). Dashboard (Beranda)
-lebih interaktif/edukatif = backlog SESUDAH Fase 5, bukan batch ini.
+Keputusan video berubah: DEC-68 (menggantikan DEC-65), DEC-69 (metode
+Remotion), DEC-70 (YouTube kembali sebagai pelengkap).
+
+## Backlog pasca-Fase 5: Dashboard (Beranda) lebih interaktif + edukatif
+
+Perintah Alvin 2 Des 18:01 WIB — UNTUK SESUDAH Fase 5 selesai, JANGAN
+dikerjakan sebelum gerbang Fase 5 ditutup. Keadaan sekarang (verifikasi
+dari `src/ui/components/Beranda.tsx`): sapaan + tombol pengaturan, strip
+hero EKG (irama normal 10 detik), 4 tombol (Deteksi, Simulasi, Kuis,
+Tap Nadi), satu kartu info, tombol darurat. Sisanya statis.
+
+Ide komponen (diajukan ke Alvin di main chat 2 Des 18:01; DIA yang
+pilih — jawabannya jadi spek; kalau dia bilang "semuanya"/"bebas",
+catat itu sebagai keputusan):
+1. **Irama hari ini** — strip EKG mini interaktif: ketuk ganti irama
+   (12 irama), strip + keterangan edukasi tiap irama ikut berubah
+   (pakai EkgStrip + ekgSynth yang sudah ada).
+2. **Kuis kilat** — satu soal harian di dashboard (dari bank 70 soal),
+   jawab langsung di tempat + umpan balik + XP.
+3. **Tahukah kamu? / Mitos atau Fakta?** — kartu harian bergilir dari
+   glosarium (22 istilah) + mitos (12 item), ketuk buat buka jawabannya.
+4. **Jantung mini ketuk** — jantung kecil yang bisa diketuk di
+   dashboard, ketuk bagian → lompat ke Simulasi di bagian itu.
+5. **Lanjutkan belajarmu** — cincin progres penguasaan per topik (dari
+   mesin BKT) + streak/XP ringkas di dashboard.
+6. **Cek denyut cepat** — widget Tap Nadi nempel di dashboard (sekarang
+   layarnya terpisah di /tap-nadi).
+
+Kandidat Fase 6 / task terpisah. Pilihan Alvin belum ada (per 2 Des
+~19:09 WIB).
