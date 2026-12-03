@@ -1,0 +1,12 @@
+stateDiagram-v2
+  [*] --> PilihMode
+  PilihMode --> Denyut
+  Denyut --> Gejala: lanjut
+  Gejala --> Risiko: lanjut
+  Risiko --> EKG: mode lanjutan
+  Risiko --> Selesai: mode awam
+  EKG --> Selesai
+  Denyut --> Selesai: cukup, lihat hasil
+  Gejala --> Selesai: cukup, lihat hasil
+  Risiko --> Selesai: cukup, lihat hasil
+  Selesai --> [*]

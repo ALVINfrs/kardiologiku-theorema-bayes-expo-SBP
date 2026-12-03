@@ -1,0 +1,54 @@
+erDiagram
+  TOPIK ||--o{ ARTIKEL : "membahas"
+  TOPIK ||--o{ SOAL : "menguji"
+  TOPIK ||--o{ MASTERY : "dilacak"
+  TOPIK }o--o{ HIPOTESIS : "memetakan"
+  USERS ||--o{ MASTERY : "memiliki"
+  USERS ||--o{ KUIS_JAWABAN : "menjawab"
+  USERS ||--o{ BELAJAR_PROGRES : "membaca"
+  USERS ||--|| GAMIFIKASI : "memiliki"
+  USERS ||--o{ LENCANA_USER : "meraih"
+  SOAL ||--o{ KUIS_JAWABAN : "dijawab"
+  ARTIKEL ||--o{ BELAJAR_PROGRES : "dibaca"
+  SUMBER ||--o{ SOAL : "mendasari"
+  TOPIK {
+    string id PK
+    int urutan
+    string nama
+  }
+  SOAL {
+    string id PK
+    string topik_id FK
+    string tipe
+    int tingkat
+    string sumber_id FK
+  }
+  MASTERY {
+    string user_id PK
+    string topik_id PK
+    real pl
+    int jumlah_jawab
+  }
+  KUIS_JAWABAN {
+    string id PK
+    string user_id FK
+    string soal_id FK
+    int benar
+    real pl_sebelum
+    real pl_sesudah
+  }
+  BELAJAR_PROGRES {
+    string user_id PK
+    string artikel_id PK
+    int persen
+    int selesai
+  }
+  GAMIFIKASI {
+    string user_id PK
+    int xp
+    int streak
+  }
+  LENCANA_USER {
+    string user_id PK
+    string lencana_id PK
+  }

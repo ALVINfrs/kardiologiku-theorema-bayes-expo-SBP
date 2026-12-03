@@ -1,0 +1,72 @@
+classDiagram
+  class User {
+    +string id
+    +string nama
+    +string email
+    +Role role
+    +string createdAt
+    +bool disabled
+  }
+  class Riwayat {
+    +string id
+    +string userId
+    +Mode mode
+    +Bukti bukti
+    +HasilInferensi hasil
+    +string topHipotesisId
+    +number topPosterior
+    +string kbVersi
+    +string dibuatPada
+  }
+  class AuthService {
+    +setupAdmin(nama, email, sandi)
+    +daftar(nama, email, sandi)
+    +login(email, sandi)
+    +logout()
+    +sesiAktif() User
+  }
+  class DeteksiService {
+    +hitung(bukti) HasilLengkap
+    +simpanRiwayat(hasil)
+  }
+  class KbService {
+    +updateHipotesis(id, perubahan, alasan)
+    +updateLikelihood(ref, p, alasan)
+    +ekspor() string
+    +impor(json)
+  }
+  class ExportService {
+    +buatPdf(riwayat) string
+  }
+  class PubmedService {
+    +cariJurnal(hipotesisId) List~Jurnal~
+  }
+  class KbRepository {
+    <<interface>>
+    +muat() BasisPengetahuan
+    +simpan(perubahan)
+  }
+  class RiwayatRepository {
+    <<interface>>
+    +tambah(r)
+    +daftar(userId)
+    +hapus(id)
+  }
+  class UserRepository {
+    <<interface>>
+    +cariByEmail(email) User
+    +buat(u)
+    +ubahRole(id, role)
+  }
+  class SqliteKbRepository
+  class SqliteRiwayatRepository
+  class SqliteUserRepository
+  KbRepository <|.. SqliteKbRepository
+  RiwayatRepository <|.. SqliteRiwayatRepository
+  UserRepository <|.. SqliteUserRepository
+  AuthService --> UserRepository
+  DeteksiService --> KbRepository
+  DeteksiService --> RiwayatRepository
+  KbService --> KbRepository
+  ExportService ..> Riwayat
+  User "1" --> "0..*" Riwayat

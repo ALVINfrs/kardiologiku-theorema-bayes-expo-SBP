@@ -1,0 +1,16 @@
+sequenceDiagram
+  actor U as Pengguna
+  participant UI as Layar Kuis
+  participant PS as PemilihSoal
+  participant PB as PelacakPenguasaan
+  participant GM as Gamifikasi
+  participant DB as Repository
+  UI->>PS: pilihBerikutnya(mastery, bank, boostDeteksi)
+  PS-->>UI: Soal
+  U->>UI: jawab lalu Cek
+  UI->>PB: perbarui(pL, benar, param)
+  PB-->>UI: pL baru
+  UI->>GM: hitungXp(jawaban)
+  GM-->>UI: XP, streak, lencana baru
+  UI->>DB: simpan jawaban, mastery, gamifikasi
+  UI-->>U: umpan balik + penjelasan + perubahan pL

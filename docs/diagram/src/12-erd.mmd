@@ -1,0 +1,91 @@
+erDiagram
+  USERS ||--o{ RIWAYAT : "membuat"
+  USERS ||--o{ KUIS_SKOR : "mencetak"
+  USERS ||--o{ LOG_PERUBAHAN_KB : "melakukan"
+  HIPOTESIS ||--o{ LIKELIHOOD : "memiliki"
+  VARIABEL ||--o{ NILAI_VARIABEL : "memiliki"
+  VARIABEL ||--o{ LIKELIHOOD : "dinilai"
+  SUMBER ||--o{ LIKELIHOOD : "mendukung"
+  HIPOTESIS ||--o{ HIPOTESIS_SUMBER : "diacu"
+  SUMBER ||--o{ HIPOTESIS_SUMBER : "mengacu"
+  HIPOTESIS ||--o{ ARTIKEL : "dibahas"
+  HIPOTESIS ||--o{ JURNAL_CACHE : "terkait"
+  SUMBER ||--o{ MITOS_FAKTA : "mendasari"
+  USERS {
+    string id PK
+    string nama
+    string email UK
+    string password_hash
+    string salt
+    string kdf
+    string role
+    string created_at
+    int disabled
+  }
+  RIWAYAT {
+    string id PK
+    string user_id FK
+    string mode
+    string bukti_json
+    string hasil_json
+    string top_hipotesis_id
+    real top_posterior
+    string flags_json
+    string kb_versi
+    string status_data
+    string dibuat_pada
+  }
+  HIPOTESIS {
+    string id PK
+    int urutan
+    string nama
+    real prior
+    string keparahan
+    string status
+    int diubah_pakar
+  }
+  VARIABEL {
+    string id PK
+    int urutan
+    string kelompok
+    string tipe
+    string pertanyaan
+  }
+  NILAI_VARIABEL {
+    string variabel_id PK
+    string nilai_id PK
+    string label
+    int urutan
+  }
+  LIKELIHOOD {
+    string hipotesis_id PK
+    string variabel_id PK
+    string nilai_id PK
+    real p
+    string status
+    string sumber_id FK
+    int diubah_pakar
+  }
+  SUMBER {
+    string id PK
+    string jenis
+    string judul
+    string url
+  }
+  LOG_PERUBAHAN_KB {
+    int id PK
+    string user_id FK
+    string waktu
+    string entitas
+    string entitas_ref
+    string nilai_lama
+    string nilai_baru
+    string alasan
+  }
+  KUIS_SKOR {
+    string id PK
+    string user_id FK
+    int benar
+    int jumlah
+    string dibuat_pada
+  }

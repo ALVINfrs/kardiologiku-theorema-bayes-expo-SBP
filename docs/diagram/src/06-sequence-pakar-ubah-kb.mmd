@@ -1,0 +1,12 @@
+sequenceDiagram
+  actor P as Pakar
+  participant ED as Editor Pakar
+  participant KS as KbService
+  participant KR as KbRepository
+  participant LG as LogRepository
+  P->>ED: ubah likelihood, isi alasan
+  ED->>KS: updateLikelihood(id, nilaiBaru, alasan)
+  KS->>KS: validasi (0<p<1, jumlah baris = 1)
+  KS->>KR: simpan + tandai diubah_pakar
+  KS->>LG: catat (siapa, kapan, lama, baru, alasan)
+  KS-->>ED: berhasil + versi KB naik

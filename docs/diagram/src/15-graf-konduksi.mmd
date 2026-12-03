@@ -1,0 +1,8 @@
+flowchart LR
+  SA["Nodus SA"] --> ATR["Atrium (gelombang P)"]
+  ATR --> AV["Nodus AV: tahanan 80-120 ms"]
+  AV --> HIS["Berkas His"]
+  HIS --> BB["Cabang kanan dan kiri"]
+  BB --> PUR["Serabut Purkinje"]
+  PUR --> VEN["Ventrikel (QRS)"]
+  ATR -. "WPW: jalur tambahan (Kent), tanpa tahanan" .-> VEN

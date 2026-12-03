@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> Siap
+  Siap --> Berjalan: putar
+  Berjalan --> Jeda: jeda
+  Jeda --> Berjalan: lanjut
+  Berjalan --> Berjalan: ganti kecepatan
+  Berjalan --> Siap: ganti irama
+  Jeda --> Siap: ganti irama
+  Berjalan --> Fallback2D: fps rendah 3 detik
+  Fallback2D --> Berjalan: pengguna pilih 3D lagi

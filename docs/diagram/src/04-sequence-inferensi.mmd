@@ -1,0 +1,20 @@
+sequenceDiagram
+  actor U as Pengguna
+  participant UI as Wizard UI
+  participant ST as Store Deteksi
+  participant DS as DeteksiService
+  participant EN as Engine Bayes
+  participant RF as RedFlag
+  participant DB as RiwayatRepository
+  U->>UI: jawab pertanyaan
+  UI->>ST: setBukti(id, nilai)
+  ST->>DS: hitung(bukti)
+  DS->>EN: infer(kb, bukti)
+  EN-->>DS: HasilInferensi
+  DS->>RF: evaluasiRedFlag(kb, bukti, hasil)
+  RF-->>DS: daftar RedFlag
+  DS-->>ST: hasil + flags
+  ST-->>UI: render bar probabilitas live
+  U->>UI: Lihat Hasil
+  UI->>DS: simpanRiwayat()
+  DS->>DB: insert(riwayat)

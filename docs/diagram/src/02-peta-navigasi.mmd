@@ -1,0 +1,37 @@
+flowchart TD
+  A["Splash"] --> B{"Sudah ada admin?"}
+  B -->|Belum| C["Setup Admin"]
+  C --> D["Onboarding + disclaimer"]
+  B -->|Sudah| E{"Sesi aktif?"}
+  E -->|Ya| T
+  E -->|Tidak| D
+  D --> F["Login / Daftar / Masuk Tamu"]
+  F --> T
+  subgraph T["Tab utama"]
+    T1["Beranda"]
+    T2["Simulasi"]
+    T3["Deteksi"]
+    T4["Edukasi"]
+    T5["Profil"]
+  end
+  T3 --> H["Hasil"]
+  H --> K["Kenapa hasilnya begini?"]
+  H --> W["Bagaimana kalau?"]
+  H --> SD["Simulasi irama hasil"]
+  H --> P["Ekspor PDF"]
+  T2 --> SD
+  T4 --> BH["Hub Belajar"]
+  BH --> AR["Daftar artikel"]
+  AR --> RD2["Pembaca artikel interaktif"]
+  BH --> KZ["Kuis: pilih mode"]
+  KZ --> Q["Kuis Pasien Virtual"]
+  KZ --> KS["Sesi kuis + ringkasan"]
+  BH --> PB["Peta Belajar + lencana"]
+  BH --> RF["Referensi: jurnal, berita, mitos, glosarium"]
+  H --> RK["Rekomendasi belajar"]
+  RK --> RD2
+  T1 --> TN["Tap Nadi"]
+  T5 --> R["Riwayat"]
+  R --> RD["Detail riwayat"]
+  T5 --> PK["Mode Pakar"]
+  T5 --> AD["Kelola Pengguna"]

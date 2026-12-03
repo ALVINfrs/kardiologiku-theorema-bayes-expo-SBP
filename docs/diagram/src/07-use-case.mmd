@@ -1,0 +1,40 @@
+flowchart LR
+  Tamu(("Tamu"))
+  User(("User"))
+  Pakar(("Pakar"))
+  Admin(("Admin"))
+  subgraph SYS["Kardiologiku"]
+    UC1["UC01 Deteksi aritmia"]
+    UC2["UC02 Lihat penjelasan Bayes"]
+    UC3["UC03 Jalankan simulasi 3D + EKG"]
+    UC4["UC04 Baca edukasi"]
+    UC5["UC05 Main kuis pasien virtual"]
+    UC6["UC06 Tap Nadi"]
+    UC7["UC07 Login / Daftar"]
+    UC8["UC08 Simpan dan lihat riwayat"]
+    UC9["UC09 Ekspor PDF"]
+    UC10["UC10 Ubah basis pengetahuan"]
+    UC11["UC11 Ekspor / impor KB"]
+    UC12["UC12 Kelola pengguna"]
+    UC13["UC13 Baca artikel interaktif"]
+    UC14["UC14 Kuis adaptif"]
+    UC15["UC15 Lihat Peta Belajar dan lencana"]
+  end
+  Tamu --> UC1
+  Tamu --> UC2
+  Tamu --> UC3
+  Tamu --> UC4
+  Tamu --> UC5
+  Tamu --> UC6
+  Tamu --> UC7
+  Tamu --> UC13
+  Tamu --> UC14
+  Tamu --> UC15
+  User --> UC8
+  User --> UC9
+  Pakar --> UC10
+  Pakar --> UC11
+  Admin --> UC12
+  User -. "mewarisi" .-> Tamu
+  Pakar -. "mewarisi" .-> User
+  Admin -. "mewarisi" .-> Pakar

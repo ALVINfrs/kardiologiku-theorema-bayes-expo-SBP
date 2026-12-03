@@ -1,0 +1,72 @@
+classDiagram
+  class Topik {
+    +string id
+    +string nama
+    +List~string~ hipotesisIds
+  }
+  class Artikel {
+    +string id
+    +string judul
+    +string topikId
+    +List~BlokArtikel~ blok
+    +string status
+    +int menitBaca
+  }
+  class BlokArtikel {
+    <<abstract>>
+    +string tipe
+  }
+  class Soal {
+    +string id
+    +string topikId
+    +TipeSoal tipe
+    +int tingkat
+    +string sumberId
+  }
+  class Mastery {
+    +string userId
+    +string topikId
+    +number pL
+    +int jumlahJawab
+  }
+  class ParameterBKT {
+    +number pL0
+    +number tebak
+    +number slip
+    +number belajar
+  }
+  class PelacakPenguasaan {
+    <<service>>
+    +peluangBenar(pL, param) number
+    +perbarui(pL, benar, param) number
+  }
+  class PemilihSoal {
+    <<service>>
+    +gainInformasi(pL, param) number
+    +pilihBerikutnya(mastery, bank, boost) Soal
+  }
+  class RekomendasiBelajar {
+    <<service>>
+    +susun(posteriorDeteksi, mastery) List~Rekomendasi~
+  }
+  class Gamifikasi {
+    <<service>>
+    +hitungXp(kejadian) number
+    +level(xp) int
+    +perbaruiStreak(state, hari) StreakState
+    +cekLencana(state) List~string~
+  }
+  class ProgresGamifikasi {
+    +int xp
+    +int streak
+    +string hariAktifTerakhir
+  }
+  Artikel *-- BlokArtikel
+  Artikel --> Topik
+  Soal --> Topik
+  Mastery --> Topik
+  PelacakPenguasaan ..> ParameterBKT
+  PemilihSoal ..> PelacakPenguasaan
+  PemilihSoal ..> Soal
+  RekomendasiBelajar ..> Mastery
+  Gamifikasi ..> ProgresGamifikasi

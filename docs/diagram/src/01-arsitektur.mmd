@@ -1,0 +1,28 @@
+flowchart TB
+  subgraph UI["Presentasi: Expo Router + React Native"]
+    SC["Screens"]
+    CM["Komponen UI + Tema"]
+  end
+  subgraph APP["Aplikasi"]
+    ST["Store (Zustand)"]
+    SV["Services: Auth, Deteksi, Export, PubMed"]
+  end
+  subgraph DOM["Domain murni (tanpa React Native)"]
+    EN["engine: bayes, adaptif, whatif, redflag, tapNadi, kuis"]
+    SM["sim: rhythms, beatSchedule, ekgSynth, konduksi"]
+  end
+  subgraph DATA["Data"]
+    RP["Repository (interface)"]
+    SQ[("SQLite: expo-sqlite")]
+    SS[("SecureStore: sesi")]
+    EXT["PubMed E-utilities / feed berita opsional"]
+  end
+  SC --> ST
+  SC --> CM
+  ST --> SV
+  SV --> EN
+  SV --> RP
+  RP --> SQ
+  SV --> SS
+  SV --> EXT
+  SC --> SM

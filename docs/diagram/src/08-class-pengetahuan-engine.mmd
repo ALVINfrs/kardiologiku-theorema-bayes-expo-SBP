@@ -1,0 +1,93 @@
+classDiagram
+  class BasisPengetahuan {
+    +string versi
+    +StatusData status
+    +string catatan
+    +List~Hipotesis~ hipotesis
+    +List~Variabel~ variabel
+  }
+  class Hipotesis {
+    +string id
+    +string nama
+    +number prior
+    +Keparahan keparahan
+    +List~string~ acuan
+  }
+  class Variabel {
+    <<abstract>>
+    +string id
+    +Kelompok kelompok
+    +string pertanyaan
+  }
+  class VariabelBiner {
+    +List~number~ pYa
+  }
+  class VariabelKategori {
+    +List~NilaiOpsi~ nilai
+    +List~List~number~~ p
+  }
+  class NilaiOpsi {
+    +string id
+    +string label
+  }
+  class MesinInferensi {
+    <<service>>
+    +infer(kb, bukti) HasilInferensi
+    +pendorong(hasil, kb, topId, lawanId) List~Pendorong~
+    +validasiBasisPengetahuan(kb) List~string~
+  }
+  class HasilInferensi {
+    +List~BarisHasil~ daftar
+    +List~LangkahBukti~ langkah
+    +number penyebut
+  }
+  class BarisHasil {
+    +string id
+    +number prior
+    +number skor
+    +number posterior
+  }
+  class LangkahBukti {
+    +string variabelId
+    +string nilaiLabel
+    +List~number~ kemungkinan
+  }
+  class EvaluatorRedFlag {
+    <<service>>
+    +evaluasiRedFlag(kb, bukti, hasil) List~RedFlag~
+  }
+  class RedFlag {
+    +string tingkat
+    +string judul
+    +string pesan
+  }
+  class PemilihPertanyaan {
+    <<service>>
+    +pilihBerikutnya(kb, bukti, mode) PilihanPertanyaan
+  }
+  class WhatIf {
+    <<service>>
+    +simulasikan(kb, bukti, variabelId) List~SkenarioWhatIf~
+  }
+  class TapNadi {
+    <<service>>
+    +analisis(ketukanMs) HasilTapNadi
+  }
+  class KuisGenerator {
+    <<service>>
+    +buatKasus(kb, rng, mode) KasusKuis
+  }
+  BasisPengetahuan "1" *-- "12" Hipotesis
+  BasisPengetahuan "1" *-- "24" Variabel
+  Variabel <|-- VariabelBiner
+  Variabel <|-- VariabelKategori
+  VariabelKategori *-- NilaiOpsi
+  MesinInferensi ..> BasisPengetahuan
+  MesinInferensi ..> HasilInferensi
+  HasilInferensi *-- BarisHasil
+  HasilInferensi *-- LangkahBukti
+  EvaluatorRedFlag ..> HasilInferensi
+  EvaluatorRedFlag ..> RedFlag
+  PemilihPertanyaan ..> MesinInferensi
+  WhatIf ..> MesinInferensi
+  KuisGenerator ..> BasisPengetahuan

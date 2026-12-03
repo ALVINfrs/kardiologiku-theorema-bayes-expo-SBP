@@ -1,0 +1,39 @@
+classDiagram
+  class IramaSpec {
+    +string id
+    +number bpm
+    +number jitterRR
+    +bool adaP
+    +number prMs
+    +number qrsMs
+    +number qtcMs
+    +map ekstra
+  }
+  class BeatScheduler {
+    <<service>>
+    +buat(spec, durasiDetik, seed) BeatSchedule
+  }
+  class BeatSchedule {
+    +List~BeatEvent~ events
+    +number durasi
+  }
+  class BeatEvent {
+    +number t
+    +BeatKind kind
+    +number beatIndex
+  }
+  class EkgSynth {
+    <<service>>
+    +sampel(schedule, t) number
+    +render(schedule, t0, t1, fs) Float32Array
+  }
+  class KonduksiModel {
+    +List~NodeKonduksi~ node
+    +List~JalurKonduksi~ jalur
+    +posisiImpuls(schedule, t) List~TitikImpuls~
+  }
+  BeatScheduler ..> IramaSpec
+  BeatScheduler --> BeatSchedule
+  BeatSchedule *-- BeatEvent
+  EkgSynth ..> BeatSchedule
+  KonduksiModel ..> BeatSchedule

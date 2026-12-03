@@ -1,0 +1,19 @@
+flowchart TD
+  S(["Mulai Deteksi"]) --> M{"Pilih mode"}
+  M -->|Awam| W1["Denyut"]
+  M -->|Lanjutan| W1
+  W1 --> W2["Gejala"]
+  W2 --> W3["Faktor risiko"]
+  W3 --> L{"Mode Lanjutan?"}
+  L -->|Ya| W4["Data EKG"]
+  L -->|Tidak| CK
+  W4 --> CK{"Minimal 1 jawaban?"}
+  CK -->|Tidak| ER["Tampilkan: isi minimal satu data"]
+  ER --> W1
+  CK -->|Ya| RF["Evaluasi red flag"]
+  RF --> BY["Hitung Bayes"]
+  BY --> HS["Layar Hasil: top 3 + saran + banner"]
+  HS --> SV{"Login?"}
+  SV -->|Ya| DB[("Simpan riwayat")]
+  SV -->|Tamu| MEM["Simpan di memori sesi saja"]
+  HS --> X["Kenapa / What-if / Simulasi / PDF"]

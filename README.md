@@ -166,7 +166,7 @@ Aturan yang dijaga tes dan tooling:
 - Angka acak hanya lewat `src/lib/rng.ts` (RNG ber-seed) supaya tes stabil.
 - Semua teks UI dari `src/content/strings.ts`; warna/spasi/font hanya dari token (`src/ui/theme.ts` satu-satunya sumber hex — `npm run cek:kelas` memindai `src/` dan `app/` termasuk komentar).
 - SQL selalu parameterized; skema berubah hanya lewat migrasi bernomor.
-- Dokumen kerja: `docs/AGENTS.md` (proses), `docs/PRD.md` (perilaku/data/algoritma), `docs/DESIGN.md` (tampilan), `docs/PROGRESS.md` (status), `docs/DECISIONS.md` (keputusan DEC-01 s.d. DEC-108).
+- Dokumen kerja: `docs/AGENTS.md` (proses), `docs/PRD.md` (perilaku/data/algoritma), `docs/DESIGN.md` (tampilan), `docs/PROGRESS.md` (status), `docs/DECISIONS.md` (keputusan DEC-01 s.d. DEC-108). Diagram PRD yang terekspor ke SVG ada di `docs/diagram/` (17 berkas, sumber Mermaid di `docs/diagram/src/`).
 
 ## Pengujian
 

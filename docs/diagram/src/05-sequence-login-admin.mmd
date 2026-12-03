@@ -1,0 +1,18 @@
+sequenceDiagram
+  actor U as Pengguna
+  participant UI as Layar Login
+  participant AS as AuthService
+  participant UR as UserRepository
+  participant SS as SecureStore
+  U->>UI: isi email + kata sandi
+  UI->>AS: login(email, sandi)
+  AS->>UR: cariByEmail(email)
+  UR-->>AS: User (hash, salt, kdf)
+  AS->>AS: pbkdf2(sandi, salt) lalu bandingkan konstan-waktu
+  alt cocok
+    AS->>SS: simpan sesi (userId, expiresAt)
+    AS-->>UI: sukses + role
+    UI->>UI: navigasi ke Tab utama
+  else tidak cocok
+    AS-->>UI: galat + hitung percobaan
+  end
