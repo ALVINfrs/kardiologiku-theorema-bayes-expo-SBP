@@ -47,6 +47,7 @@ import {
   tandaiArtikelSelesai,
   tandaiArtikelSelesaiDenganCobaUlang,
 } from '../belajar';
+import { cachePengguna, tandaiProgresLokal } from '../cacheBelajar';
 import { tambahBerita } from '../berita';
 import { batalkanCacheKb, ubahStatusArtikel } from '../kb';
 
@@ -360,36 +361,46 @@ describe('cacheAwal (R3-1) — muat sekali, baca dari memori', () => {
   });
 });
 
-describe('R3-14: tandai selesai dengan coba-ulang', () => {
-  function repoProgresPalsu(gagalSimpanSebanyak: number, bacaBalikKosong = false) {
-    let tersimpan = false;
-    let gagalTersisa = gagalSimpanSebanyak;
-    const hitung = { simpan: 0, muat: 0 };
-    const barisTersimpan = {
-      penggunaId: 'u1',
-      artikelId: 'art-bayes',
-      persen: 100,
-      selesai: 1,
-      diperbarui: '',
-    };
+describe('R3-18: tandai selesai satu pernyataan + tulis lokal dulu', () => {
+  function repoProgresPalsu(gagalSebanyak: number) {
+    let gagalTersisa = gagalSebanyak;
+    const hitung = { tandaiSelesai: 0, muat: 0, simpan: 0 };
     const repo = {
-      muat: vi.fn(async () => {
-        hitung.muat += 1;
-        return tersimpan && !bacaBalikKosong ? barisTersimpan : null;
-      }),
-      simpan: vi.fn(async () => {
-        hitung.simpan += 1;
+      // R3-18: percobaan hanya memanggil tandaiSelesai (SATU
+      // pernyataan) — muat (baca-balik) + simpan tidak boleh dipanggil.
+      tandaiSelesai: vi.fn(async () => {
+        hitung.tandaiSelesai += 1;
         if (gagalTersisa > 0) {
           gagalTersisa -= 1;
           throw new Error('batas-waktu');
         }
-        tersimpan = true;
+      }),
+      muat: vi.fn(async () => {
+        hitung.muat += 1;
+        return null;
+      }),
+      simpan: vi.fn(async () => {
+        hitung.simpan += 1;
       }),
     } as never;
     return { repo, hitung };
   }
 
-  it('simpan gagal 2× lalu berhasil ⇒ tersimpan, percobaan 3', async () => {
+  function seedCacheProgres(persen: number, selesai: number) {
+    cachePengguna.set('u1', {
+      progres: [
+        {
+          userId: 'u1',
+          artikelId: 'art-bayes',
+          persen,
+          selesai,
+          diperbarui: '',
+        },
+      ],
+    });
+  }
+
+  it('gagal 2× lalu berhasil ⇒ tersimpan, percobaan 3, tanpa muat/baca-balik', async () => {
     const { repo, hitung } = repoProgresPalsu(2);
     const hasil = await tandaiArtikelSelesaiDenganCobaUlang({
       pengguna: PENGGUNA,
@@ -402,10 +413,12 @@ describe('R3-14: tandai selesai dengan coba-ulang', () => {
       tersimpan: true,
       percobaan: 3,
     });
-    expect(hitung.simpan).toBe(3);
+    expect(hitung.tandaiSelesai).toBe(3);
+    expect(hitung.muat).toBe(0);
+    expect(hitung.simpan).toBe(0);
   });
 
-  it('simpan selalu gagal ⇒ tersimpan false sesudah 5 percobaan', async () => {
+  it('selalu gagal ⇒ tersimpan false sesudah 5 percobaan', async () => {
     const { repo, hitung } = repoProgresPalsu(99);
     const hasil = await tandaiArtikelSelesaiDenganCobaUlang({
       pengguna: PENGGUNA,
@@ -415,19 +428,39 @@ describe('R3-14: tandai selesai dengan coba-ulang', () => {
     });
     expect(hasil.tersimpan).toBe(false);
     expect(hasil.percobaan).toBe(5);
-    expect(hitung.simpan).toBe(5);
+    expect(hitung.tandaiSelesai).toBe(5);
   });
 
-  it('baca-balik kosong ⇒ coba-ulang sampai maks walau simpan berhasil', async () => {
-    const { repo, hitung } = repoProgresPalsu(0, true);
+  it('berhasil ⇒ cache lokal jadi selesai=1 (baca-ulang tanpa DB)', async () => {
+    seedCacheProgres(40, 0);
+    const { repo } = repoProgresPalsu(0);
     const hasil = await tandaiArtikelSelesaiDenganCobaUlang({
       pengguna: PENGGUNA,
       artikelId: 'art-bayes',
       repoProgres: repo,
       jedaMs: 0,
     });
-    expect(hasil.tersimpan).toBe(false);
-    expect(hasil.percobaan).toBe(5);
-    expect(hitung.simpan).toBe(5);
+    expect(hasil.tersimpan).toBe(true);
+    const baca = await bacaProgresArtikel('u1', 'art-bayes');
+    expect(baca?.selesai).toBe(1);
+    expect(baca?.persen).toBe(100);
+  });
+
+  it('cache sudah selesai=1 ⇒ sudahSelesaiSebelumnya true', async () => {
+    seedCacheProgres(100, 1);
+    const { repo } = repoProgresPalsu(0);
+    const hasil = await tandaiArtikelSelesaiDenganCobaUlang({
+      pengguna: PENGGUNA,
+      artikelId: 'art-bayes',
+      repoProgres: repo,
+      jedaMs: 0,
+    });
+    expect(hasil.sudahSelesaiSebelumnya).toBe(true);
+    expect(hasil.tersimpan).toBe(true);
+  });
+
+  it('tandaiProgresLokal tanpa slot progres ⇒ no-op, tidak membuat daftar palsu', () => {
+    tandaiProgresLokal('u1', 'art-bayes');
+    expect(cachePengguna.has('u1')).toBe(false);
   });
 });

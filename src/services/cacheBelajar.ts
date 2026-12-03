@@ -77,3 +77,44 @@ export function batalkanCacheBelajar(): void {
   cacheStatik.peta = undefined;
   cachePengguna.clear();
 }
+
+/**
+ * Baca progres satu artikel HANYA dari memori (R3-18): sinkron, tanpa
+ * DB, tanpa timeout. Dipakai pembungkus tandai-selesai untuk
+ * `sudahSelesaiSebelumnya` — satu putaran DB lebih sedikit di tiap
+ * percobaan. null bila slot progres belum dimuat (pemanggil anggap
+ * belum selesai; gerbang memuat slot ini 12/12 dalam kondisi normal).
+ */
+export function bacaProgresLokal(
+  penggunaId: string,
+  artikelId: string,
+): ProgresBaca | null {
+  const entri = cachePengguna.get(penggunaId);
+  return entri?.progres?.find((p) => p.artikelId === artikelId) ?? null;
+}
+
+/**
+ * Tulis lokal dulu (R3-18): tandai selesai=1 di cache progres SEKETIKA
+ * (sinkron) — buka-ulang artikel di sesi yang sama membaca lencana,
+ * bukan tombol, walau tulis SQLite-nya masih dalam antrean. Hanya
+ * mengubah bila slot progres sudah dimuat; tanpa slot ⇒ no-op (tidak
+ * membuat daftar palsu — daftar lengkap datang dari gerbang/DB).
+ */
+export function tandaiProgresLokal(penggunaId: string, artikelId: string): void {
+  const entri = cachePengguna.get(penggunaId);
+  if (!entri?.progres) return;
+  const ada = entri.progres.find((p) => p.artikelId === artikelId);
+  if (ada) {
+    ada.persen = 100;
+    ada.selesai = 1;
+    ada.diperbarui = new Date().toISOString();
+  } else {
+    entri.progres.push({
+      userId: penggunaId,
+      artikelId,
+      persen: 100,
+      selesai: 1,
+      diperbarui: new Date().toISOString(),
+    });
+  }
+}

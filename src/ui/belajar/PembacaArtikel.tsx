@@ -43,6 +43,7 @@ import type { Pengguna } from '../../data/repositories/user';
 import { namaLencana } from '../../engine/gamifikasi';
 import * as layananBelajar from '../../services/belajar';
 import { bacaProgresArtikel, bacaTopik } from '../../services/cacheAwal';
+import { tandaiProgresLokal } from '../../services/cacheBelajar';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { ProbBar } from '../components/ProbBar';
@@ -362,6 +363,11 @@ export function PembacaArtikel({
     progresRef.current = 100;
     catatKetuk('tandai-selesai', mulai);
     if (!pengguna) return;
+    // R3-18: tulis lokal dulu — cache progres jadi selesai=1 SEKETIKA
+    // (sinkron), jadi buka-ulang artikel di sesi yang sama membaca
+    // lencana walau tulis SQLite-nya masih dalam antrean. Tanpa ini,
+    // efek mount baca-ulang dari cache/DB basi dan tombol muncul lagi.
+    tandaiProgresLokal(pengguna.id, artikel.id);
     // E2E-2: simpan DULU lewat jalur minimal (repo progres + baca-balik),
     // SEBELUM muat topik/XP/lencana — di HP, muat topik saja timeout
     // (`[db-lambat] topik`) sehingga selesaikanArtikel tidak pernah jalan
@@ -435,6 +441,10 @@ export function PembacaArtikel({
       } catch (e) {
         console.warn('[pembaca] hadiah tandai-selesai gagal', e);
       }
+      // R3-18: tahap hadiah (beriXp/tandaiHariAktif/periksaLencana)
+      // membatalkan cache pengguna — tulis lokal lagi supaya lencana
+      // tetap selesai=1 di sesi ini walau tulis DB belum terkonfirmasi.
+      tandaiProgresLokal(pengguna.id, artikel.id);
     })();
   };
 

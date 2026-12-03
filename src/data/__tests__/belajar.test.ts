@@ -73,6 +73,37 @@ describe('repository belajar (T-508)', () => {
     tutup();
   });
 
+  it('ProgresBaca: tandaiSelesai satu pernyataan — selesai=1, monotonik (R3-18)', async () => {
+    const { executor, tutup } = await dbSiap();
+    const artikelRepo = new ArtikelRepository(executor);
+    await artikelRepo.simpan({
+      id: 'a1',
+      kategori: 'aritmia',
+      judul: 'Fibrilasi atrium',
+      ringkasan: 'Ringkasan',
+      isiMd: '# FA',
+      hipotesisId: 'fibrilasi_atrium',
+      sumberId: 'esc_af_2020',
+      divalidasi: 0,
+      bawaan: 1,
+      topikId: 'fibrilasi_atrium',
+      blokJson: '[]',
+      menitBaca: 3,
+      status: 'siap',
+    });
+    const repo = new ProgresBacaRepository(executor);
+    await repo.tandaiSelesai('u1', 'a1');
+    const baca = await repo.muat('u1', 'a1');
+    expect(baca?.selesai).toBe(1);
+    expect(baca?.persen).toBe(100);
+    // Simpan scroll basi sesudahnya tidak boleh menurunkan (monotonik).
+    await repo.simpan('u1', 'a1', 40, 0);
+    const baca2 = await repo.muat('u1', 'a1');
+    expect(baca2?.selesai).toBe(1);
+    expect(baca2?.persen).toBe(100);
+    tutup();
+  });
+
   it('SoalRepository + KuisJawabanRepository: simpan lalu baca', async () => {
     const { executor, tutup } = await dbSiap();
     const soalRepo = new SoalRepository(executor);

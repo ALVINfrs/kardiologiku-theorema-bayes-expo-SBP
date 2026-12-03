@@ -27,7 +27,7 @@ import {
   type KejadianXp,
 } from '../engine/gamifikasi';
 import { benarUntuk, type JawabanSoal } from '../engine/penilaian';
-import { batalkanCachePengguna } from './cacheBelajar';
+import { batalkanCachePengguna, bacaProgresLokal, tandaiProgresLokal } from './cacheBelajar';
 import { keHex } from './kataSandi';
 
 export interface HasilJawab {
@@ -314,17 +314,20 @@ export async function tandaiArtikelSelesai(args: {
 }
 
 /**
- * Tandai selesai dengan coba-ulang (R3-14): di HP Alvin satu percobaan
- * `tandaiArtikelSelesai` (3 putaran DB dalam satu anggaran 30 dtk) bisa
- * timeout 3× berturut-turut padahal antrean akhirnya kosong dan tulisnya
- * mendarat juga (bukti: XP 57 → 91). Satu percobaan yang timeout TIDAK
- * membatalkan simpan — lencana sudah tampil optimistis di layar, jadi
- * tugas fungsi ini memastikan DB akhirnya cocok dengan lencana itu:
- * coba lagi di latar (maks 5×, jeda 5 dtk) sampai baca-balik
- * mengonfirmasi selesai=1. Tiap percobaan punya anggarannya sendiri;
- * pemanggil TIDAK boleh membungkus fungsi ini dalam satu
- * denganBatasWaktu (itu memotong seluruh putaran). UPSERT-nya monotonik
- * (DEC-89) sehingga percobaan ganda tidak pernah merusak baris.
+ * Tandai selesai dengan coba-ulang (R3-18, menggantikan R3-14): di HP
+ * Alvin satu percobaan R3-14 (4 putaran DB — muat + SELECT pengguna +
+ * UPSERT + baca-balik — dalam satu anggaran 30 dtk) timeout 3× untuk
+ * 1 ketuk, lalu putaran mati saat app ditutup (log restart40 sesi
+ * 18:1x: 3× `[pembaca] simpan tandai-selesai gagal [Error:
+ * batas-waktu]`, tanpa baris akhir). Satu percobaan kini = SATU
+ * pernyataan (`repo.tandaiSelesai`, tanpa pastikanPenggunaAda dan
+ * tanpa baca-balik) — pengguna login pasti ada di tabel users, dan
+ * UPSERT monotonik (DEC-89) berarti tanpa throw = tersimpan. `sudah
+ * selesai sebelumnya` dibaca dari cache lokal (sinkron, tanpa DB).
+ * Sesudah berhasil, cache lokal ditulis selesai=1 (R3-18) supaya
+ * buka-ulang di sesi yang sama membaca lencana. Coba lagi di latar
+ * (maks 5×, jeda 5 dtk); pemanggil TIDAK boleh membungkus fungsi ini
+ * dalam satu denganBatasWaktu.
  */
 export async function tandaiArtikelSelesaiDenganCobaUlang(args: {
   pengguna: Pengguna;
@@ -339,25 +342,21 @@ export async function tandaiArtikelSelesaiDenganCobaUlang(args: {
 }> {
   const maks = args.maksPercobaan ?? 5;
   const jeda = args.jedaMs ?? 5000;
-  let sudahSebelumnya = false;
+  const sudahSebelumnya =
+    bacaProgresLokal(args.pengguna.id, args.artikelId)?.selesai === 1;
+  const repoP = args.repoProgres ?? (await buatProgresBacaRepository());
   for (let percobaan = 1; percobaan <= maks; percobaan++) {
     try {
-      const tandai = await denganBatasWaktu(
-        tandaiArtikelSelesai({
-          pengguna: args.pengguna,
-          artikelId: args.artikelId,
-          repoProgres: args.repoProgres,
-        }),
+      await denganBatasWaktu(
+        repoP.tandaiSelesai(args.pengguna.id, args.artikelId),
         BATAS_MUAT_MS,
       );
-      sudahSebelumnya = tandai.sudahSelesaiSebelumnya;
-      if (tandai.tersimpan) {
-        if (percobaan > 1) {
-          console.warn('[pembaca] tandai-selesai tersimpan sesudah coba-ulang');
-        }
-        return { sudahSelesaiSebelumnya: sudahSebelumnya, tersimpan: true, percobaan };
+      // Tulis lokal dulu — cache jadi selesai=1 seketika.
+      tandaiProgresLokal(args.pengguna.id, args.artikelId);
+      if (percobaan > 1) {
+        console.warn('[pembaca] tandai-selesai tersimpan sesudah coba-ulang');
       }
-      console.warn('[pembaca] tandai-selesai belum tersimpan (baca-balik kosong)');
+      return { sudahSelesaiSebelumnya: sudahSebelumnya, tersimpan: true, percobaan };
     } catch (e) {
       console.warn('[pembaca] simpan tandai-selesai gagal', e);
     }

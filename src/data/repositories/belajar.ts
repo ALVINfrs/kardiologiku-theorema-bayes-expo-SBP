@@ -439,6 +439,27 @@ export class ProgresBacaRepository {
     );
   }
 
+  /**
+   * R3-18: "tandai selesai" dalam SATU pernyataan — tanpa
+   * pastikanPenggunaAda (pengguna login pasti ada di tabel users;
+   * sesi dibuat dari baris itu; artikel ada karena dari seed/konten)
+   * dan tanpa baca-balik. Satu percobaan R3-14 = 4 putaran (muat +
+   * SELECT pengguna + UPSERT + muat) dalam satu anggaran 30 dtk — di
+   * antrean macet selalu timeout (log restart40 sesi 18:1x: 3×
+   * batas-waktu untuk 1 ketuk, putaran mati saat app ditutup).
+   * UPSERT monotonik (DEC-89): tanpa throw = tersimpan.
+   */
+  async tandaiSelesai(userId: string, artikelId: string): Promise<void> {
+    await this.ex.runAsync(
+      `INSERT INTO belajar_progres (user_id, artikel_id, persen, selesai, diperbarui) VALUES (?, ?, 100, 1, ?)
+       ON CONFLICT(user_id, artikel_id) DO UPDATE SET
+         persen = MAX(excluded.persen, belajar_progres.persen),
+         selesai = MAX(excluded.selesai, belajar_progres.selesai),
+         diperbarui = excluded.diperbarui`,
+      [userId, artikelId, sekarang()],
+    );
+  }
+
   async muat(userId: string, artikelId: string): Promise<ProgresBaca | null> {
     const baris = await this.ex.getFirstAsync<{
       user_id: string;

@@ -7,6 +7,7 @@ import LayarArtikel from '../../../app/edukasi/artikel/[id]';
 import { PembacaArtikel } from '../belajar/PembacaArtikel';
 import * as layananBelajar from '../../services/belajar';
 import * as cacheAwal from '../../services/cacheAwal';
+import * as cacheBelajar from '../../services/cacheBelajar';
 import * as modulNative from '../../lib/modulNative';
 import { useSesi } from '../../store/sesi';
 import { GLOSARIUM } from '../../content/glosarium';
@@ -99,6 +100,7 @@ const ARTIKEL_PALSU = {
 };
 
 const mockSimpan = jest.fn();
+const mockTandaiSelesai = jest.fn();
 const mockSimpanGamifikasi = jest.fn();
 
 function pasangRepoProgres() {
@@ -133,6 +135,9 @@ function pasangRepoProgres() {
     sudahPunya: async () => false,
   } as never);
   return jest.spyOn(layananBelajar, 'buatProgresBacaRepository').mockResolvedValue({
+    // R3-18: jalur tandai selesai = SATU pernyataan (tandaiSelesai),
+    // bukan simpan+muat (simpan tetap untuk gulir).
+    tandaiSelesai: mockTandaiSelesai,
     simpan: mockSimpan,
     muat: async () => null,
     hitungSelesai: async () => 1,
@@ -143,6 +148,7 @@ beforeEach(() => {
   jest.restoreAllMocks();
   mockDorong.mockClear();
   mockSimpan.mockClear();
+  mockTandaiSelesai.mockClear();
   mockSimpanGamifikasi.mockClear();
   mockParamsPalsu = { id: 'a-fa' };
   useSesi.setState({ pengguna: penggunaU1(), tamu: false });
@@ -175,13 +181,17 @@ describe('PembacaArtikel (T-509)', () => {
 
   it('"Tandai selesai" menyimpan progres 100% + bonus streak hari pertama', async () => {
     pasangRepoProgres();
-    // R3-14: repo baca-balik mengembalikan baris yang baru disimpan
-    // (seperti DB asli) — kalau muat selalu null, pembungkus coba-ulang
-    // mengulang 5× dan tahap hadiah tertunda 20 dtk lebih.
+    // R3-18: repo tandai-selesai = satu pernyataan (tandaiSelesai);
+    // simpan (gulir) tetap ada. State-ful seperti DB asli: tandai
+    // menulis baris, muat membacanya kembali.
     const simpan: { nilai: { persen: number; selesai: number } | null } = {
       nilai: null,
     };
     jest.spyOn(layananBelajar, 'buatProgresBacaRepository').mockResolvedValue({
+      tandaiSelesai: jest.fn(async (u: string, a: string) => {
+        simpan.nilai = { persen: 100, selesai: 1 };
+        mockTandaiSelesai(u, a);
+      }),
       simpan: jest.fn(async (u: string, a: string, p: number, s: number) => {
         simpan.nilai = { persen: p, selesai: s };
         mockSimpan(u, a, p, s);
@@ -192,7 +202,7 @@ describe('PembacaArtikel (T-509)', () => {
     await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
     fireEvent.press(screen.getByText(EDUKASI_TANDA_SELESAI));
     await waitFor(() =>
-      expect(mockSimpan).toHaveBeenCalledWith('u1', 'a-fa', 100, 1),
+      expect(mockTandaiSelesai).toHaveBeenCalledWith('u1', 'a-fa'),
     );
     // Waktu baca ~0 ms di tes ⇒ tanpa +20 XP, tapi bonus streak +5 tampil.
     await waitFor(() => expect(screen.getByTestId('pembaca-xp')).toBeTruthy());
@@ -428,6 +438,10 @@ describe('E2E-2: "Tandai selesai" tersimpan walau topik/XP gagal', () => {
   it('topik menolak ⇒ progres TETAP tersimpan (selesai=1)', async () => {
     const simpan: { nilai: { persen: number; selesai: number } | null } = { nilai: null };
     jest.spyOn(layananBelajar, 'buatProgresBacaRepository').mockResolvedValue({
+      // R3-18: jalur tandai selesai = satu pernyataan (tandaiSelesai).
+      tandaiSelesai: jest.fn(async (_u: string, _a: string) => {
+        simpan.nilai = { persen: 100, selesai: 1 };
+      }),
       simpan: jest.fn(async (_u: string, _a: string, p: number, s: number) => {
         simpan.nilai = { persen: p, selesai: s };
       }),
@@ -593,5 +607,18 @@ describe('R3-14: lencana "Sudah dibaca" tidak pernah balik', () => {
     await new Promise((lanjut) => setTimeout(lanjut, 50));
     expect(screen.getByTestId('pembaca-sudah-dibaca')).toBeTruthy();
     expect(screen.queryByText(EDUKASI_TANDA_SELESAI)).toBeNull();
+  });
+});
+
+describe('R3-18: tandai selesai tulis lokal dulu', () => {
+  it('ketuk "Tandai selesai" ⇒ cache lokal langsung selesai=1', async () => {
+    pasangRepoProgres();
+    const spyLokal = jest.spyOn(cacheBelajar, 'tandaiProgresLokal');
+    await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
+    fireEvent.press(screen.getByText(EDUKASI_TANDA_SELESAI));
+    expect(spyLokal).toHaveBeenCalledWith('u1', 'a-fa');
+    await waitFor(() =>
+      expect(screen.getByTestId('pembaca-sudah-dibaca')).toBeTruthy(),
+    );
   });
 });

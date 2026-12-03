@@ -896,6 +896,20 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
+### R3-18: Tandai selesai — satu pernyataan + tulis lokal dulu — [x] (R3-18 commit menyusul)
+- Laporan Alvin 18:23 WIB: tandai selesai masih balik jadi tombol
+  sesudah keluar app. Bukti log restart40 sesi 18:1x (bundle R3-16):
+  1 ketuk ⇒ 3× `[pembaca] simpan tandai-selesai gagal [Error:
+  batas-waktu]`, tanpa baris akhir — putaran coba-ulang R3-14 mati
+  saat app ditutup. Akar: 1 percobaan R3-14 = 4 putaran DB dalam
+  satu anggaran 30 dtk. Perbaikan (DEC-97): repo `tandaiSelesai`
+  satu pernyataan UPSERT monotonik (tanpa SELECT pengguna, tanpa
+  baca-balik); `bacaProgresLokal` + `tandaiProgresLokal` (cache,
+  sinkron, tanpa DB) — komponen tulis selesai=1 ke cache seketika
+  saat ketuk + sesudah tahap hadiah; pembungkus coba-ulang 5× tetap
+  jalan untuk DB. Tes baru 7 (1 repo + 5 layanan + 1 komponen).
+  TOTAL 1181 hijau (vitest 601 + jest 580).
+
 ### R3-17: Dashboard Beranda — 3 komponen UI interaktif — [x] (1f98ecc)
 - Perintah Alvin 17:34 WIB: dashboard ditambah komponen UI
   supaya tidak hanya gambar. Perbaikan (DEC-96): (1)
