@@ -777,7 +777,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   instan, tanpa DB) + kartu "Kuis hari ini" (dari bank cache) +
   tombol ke `/kuis` tetap ada.
 
-### R3-6: DEC-85 + dokumen + laporan — [x] (hash menyusul — komit ini)
+### R3-6: DEC-85 + dokumen + laporan — [x] (b8acb22)
 - DEC-85 (cache + preload + aturan invalidasi) di DECISIONS.md;
   seksi R3 di PROGRESS.md; MEMORY.md; laporan akhir ke Alvin
   (hash komit, total tes hijau, yang harus dia cek di HP +
