@@ -851,3 +851,15 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   Catatan: 1 run Jest sempat 2 gagal di 1 suite, 2 run penuh
   berikutnya 544/544 hijau — flake timing paralel (pola B4 R3-2),
   bukan regresi.
+
+### R3-11: Cek-paham — simpan latar dibatasi satu anggaran total — [x] (hash menyusul — komit ini)
+- Perintah Alvin 16:55 WIB: "cek jawaban di artikel DAN di kuis
+  harus tanpa loading". Kuis sudah R3-9; cek-paham SUDAH
+  umpan-balik-dulu sejak B19 (5 tes hijau) — yang tersisa: simpan
+  latarnya menunggu `prosesJawabanKuis` TANPA anggaran luar (30 dtk
+  × ~8 langkah ⇒ bisa menahan antrean ber menit-menit, teks XP
+  tidak pernah muncul). Perbaikan (DEC-90): `prosesJawabanKuis`
+  di CekPaham dibungkus `denganBatasWaktu(..., BATAS_MUAT_MS)`;
+  gagal ⇒ warn, umpan balik tetap. Tes baru 1 jest (layanan
+  menggantung ⇒ umpan balik tampil + warn tercatat; MERAH sebelum
+  perbaikan).

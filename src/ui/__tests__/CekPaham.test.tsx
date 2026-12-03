@@ -178,4 +178,28 @@ describe('B19: cek-paham bisa dicek', () => {
     expect(screen.queryByText(KUIS_BENAR)).toBeNull();
     expect(screen.getByText(KUIS_CEK)).toBeTruthy();
   });
+
+  it('layanan jawaban menggantung ⇒ umpan balik tetap tampil + simpan dibatalkan sesudah anggaran (R3-11)', async () => {
+    pasangRepoPalsu();
+    jest
+      .spyOn(layananBelajar, 'prosesJawabanKuis')
+      .mockImplementation(() => new Promise<never>(() => {}));
+    const spyPeringat = jest
+      .spyOn(console, 'warn')
+      .mockImplementation(() => {});
+    await render(<CekPaham soalId={SOAL_PG.id} pengguna={penggunaU1()} />);
+    await jawabBenarLaluCek();
+    await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy());
+    // Anggaran tes 50 mdtk: simpan latar dibatalkan, warn tercatat —
+    // tanpa anggaran luar, janji menggantung selamanya dan warn ini
+    // tidak pernah muncul (simpan menahan antrean ber menit-menit).
+    await waitFor(
+      () =>
+        expect(spyPeringat).toHaveBeenCalledWith(
+          expect.stringContaining('[cek-paham]'),
+        ),
+      { timeout: 2000 },
+    );
+    spyPeringat.mockRestore();
+  });
 });

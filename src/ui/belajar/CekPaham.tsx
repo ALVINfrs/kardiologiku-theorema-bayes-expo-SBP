@@ -80,18 +80,26 @@ export function CekPaham({
           ]),
           BATAS_MUAT_MS,
         );
-        const hasil = await prosesJawabanKuis({
-          pengguna,
-          soal,
-          jawaban,
-          mode: 'cek-paham',
-          repoMastery: repos[0],
-          repoJawaban: repos[1],
-          repoGamifikasi: repos[2],
-          repoProgres: repos[3],
-          repoSkor: repos[4],
-          repoLencana: repos[5],
-        });
+        // R3-11: simpan latar dibatasi SATU anggaran total — tanpa ini,
+        // tiap langkah di dalam prosesJawabanKuis punya anggaran sendiri
+        // (30 dtk × ~8 langkah) sehingga simpan bisa menahan antrean
+        // ber menit-menit; umpan balik sudah tampil, yang dibatasi di
+        // sini hanyalah penantian XP-nya.
+        const hasil = await denganBatasWaktu(
+          prosesJawabanKuis({
+            pengguna,
+            soal,
+            jawaban,
+            mode: 'cek-paham',
+            repoMastery: repos[0],
+            repoJawaban: repos[1],
+            repoGamifikasi: repos[2],
+            repoProgres: repos[3],
+            repoSkor: repos[4],
+            repoLencana: repos[5],
+          }),
+          BATAS_MUAT_MS,
+        );
         setXpDidapat(hasil.xp);
       } catch {
         console.warn('[cek-paham] simpan gagal — umpan balik tetap tampil');
