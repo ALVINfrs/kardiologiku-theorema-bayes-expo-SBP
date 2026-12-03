@@ -817,7 +817,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   bacaProgresArtikel, 2 lencana); tes rute + editor Pakar
   dikonversi ke reader spy.
 
-### R3-9: Kuis tanpa loading — riwayat jawaban di preload + Cek jawaban umpan balik lokal seketika — [x] (hash menyusul — komit ini)
+### R3-9: Kuis tanpa loading — riwayat jawaban di preload + Cek jawaban umpan balik lokal seketika — [x] (1a8c0a1)
 - Perintah Alvin 16:51 WIB + screenshot 16:50: buka kuis lama +
   tombol "Cek jawaban" muter lama. Bukti log restart40: preload
   11/11 dalam 209ms + bank 70 dalam 2ms (cache hidup), TAPI tahap
