@@ -896,7 +896,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
-### R3-21: Rekomendasi — "condong ke" hanya untuk hipotesis teratas — [x] (R3-21 commit menyusul)
+### R3-21: Rekomendasi — "condong ke" hanya untuk hipotesis teratas — [x] (8de6702)
 - Laporan Alvin 19:17 WIB: hasil Normal 98,3% tapi kartu
   "Pelajari lebih lanjut" klaim "condong ke PVC/WPW". Akar (DEC-100):
   `susun()` memakai syarat `bobot > 0` — posterior 0,9% pun memicu
