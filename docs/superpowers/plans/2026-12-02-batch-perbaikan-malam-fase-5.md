@@ -756,7 +756,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   Startup +~1–3 dtk (antrean kosong), layar sesudahnya instan.
   Log `[cache] muat-awal` jadi bukti ukur di log HP berikutnya.
 
-### R3-3: Layar baca dari cache — [x] (hash menyusul di komit R3-4)
+### R3-3: Layar baca dari cache — [x] (e4b2852)
 - HubBelajar (gamifikasi/lanjutkan/riwayat), layar Edukasi
   (topik/artikel), Kuis [mode] (bank/topik), LencanaView,
   KartuRekomendasi, PetaBelajar, Berita → pembaca cache;
@@ -765,7 +765,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   EDUKASI_XP_KOSONG (jangan 0 selamanya); hub pakai
   `terbaru()` (dibuat di R3-1) ganti `daftar()[0]`.
 
-### R3-4: Berita — daftar lokal dulu, feed di latar — [ ]
+### R3-4: Berita — daftar lokal dulu, feed di latar — [x] (hash menyusul di komit R3-5)
 - `app/edukasi/berita.tsx`: `daftarBerita()` (cache) tampil
   dulu; `bacaFeedUrl` + `muatFeed` jalan di latar, refresh
   sesudah selesai. Jangan gerbang daftar lokal oleh jaringan.

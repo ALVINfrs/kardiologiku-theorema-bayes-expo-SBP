@@ -34,26 +34,26 @@ export default function LayarBerita() {
   useEffect(() => {
     let terpasang = true;
     void (async () => {
+      // R3-4: daftar lokal tampil dulu — jangan gerbang oleh jaringan.
       try {
-        // Feed (bila diatur): muat lalu tampilkan cache; gagal/timeout
-        // (offline) ⇒ abaikan, daftar dari DB tetap tampil.
-        const urlFeed = await denganBatasWaktu(
-          bacaFeedUrl(),
-          BATAS_MUAT_MS,
-        ).catch(() => null);
-        if (urlFeed) {
-          await denganBatasWaktu(muatFeed(urlFeed), BATAS_MUAT_MS).catch(
-            () => undefined,
-          );
-        }
-        // R3-3: daftar dari cache (Gerbang sudah memuat) — urutan
-        // feed-dulu tetap, penataan ulang ke lokal-dulu ada di R3-4.
         const rows = await denganBatasWaktu(bacaBerita(), BATAS_MUAT_MS);
         if (terpasang) setDaftar(rows);
       } catch {
         // B15: DB lambat/gagal ⇒ daftar kosong, bukan Muatan selamanya.
         console.warn('[db-lambat] berita DB lambat/gagal — tampilkan daftar kosong');
         if (terpasang) setDaftar([]);
+      }
+      // Feed di latar: muat lalu segarkan daftar (muatFeed membatalkan
+      // cache berita, jadi bacaBerita sesudahnya baca DB yang baru).
+      // Offline/feed gagal ⇒ daftar lokal tetap tampil.
+      try {
+        const urlFeed = await denganBatasWaktu(bacaFeedUrl(), BATAS_MUAT_MS);
+        if (!urlFeed) return;
+        await denganBatasWaktu(muatFeed(urlFeed), BATAS_MUAT_MS);
+        const segar = await denganBatasWaktu(bacaBerita(), BATAS_MUAT_MS);
+        if (terpasang) setDaftar(segar);
+      } catch {
+        // Abaikan — daftar lokal sudah tampil.
       }
     })();
     return () => {

@@ -234,3 +234,61 @@ describe('B15: feed menggantung ⇒ daftar lokal tetap tampil', () => {
     expect(screen.queryByTestId('muatan')).toBeNull();
   });
 });
+
+describe('R3-4: daftar lokal dulu, feed di latar', () => {
+  const BERITA_BARU: Berita = {
+    id: 'b2',
+    judul: 'Berita baru dari feed',
+    ringkasan: 'Ringkasan baru.',
+    sumberNama: 'Jurnal Jantung',
+    url: 'https://contoh.id/berita/2',
+    tanggal: '2026-12-03',
+    dibuatOleh: 'u1',
+    diambilPada: '2026-12-03T00:00:00.000Z',
+  };
+
+  beforeEach(() => {
+    useSesi.setState({ pengguna: penggunaUser(), tamu: false });
+    jest.spyOn(cacheAwal, 'bacaBerita').mockImplementation(() => mockBacaBerita());
+    mockBacaBerita.mockClear();
+    mockBacaBerita.mockImplementation(async () => BERITA_PALSU);
+    mockBacaFeedUrl.mockClear();
+    mockBacaFeedUrl.mockImplementation(async () => 'https://feed.id/berita.json');
+    mockMuatFeed.mockClear();
+  });
+
+  it('daftar lokal tampil walau feed menggantung; bacaBerita dipanggil sebelum muatFeed', async () => {
+    mockMuatFeed.mockImplementation(() => new Promise<never>(() => {}));
+    const spyBaca = jest.spyOn(cacheAwal, 'bacaBerita');
+    await render(<LayarBerita />);
+    await waitFor(() =>
+      expect(screen.getByText('Studi baru soal fibrilasi atrium')).toBeTruthy(),
+    );
+    // Feed jalan di latar sesudah daftar tampil (rantai mikrotugas).
+    await waitFor(() => expect(mockMuatFeed).toHaveBeenCalled());
+    expect(spyBaca.mock.invocationCallOrder[0]).toBeLessThan(
+      mockMuatFeed.mock.invocationCallOrder[0],
+    );
+    expect(screen.queryByTestId('muatan')).toBeNull();
+  });
+
+  it('feed berhasil ⇒ daftar disegarkan dari DB baru', async () => {
+    let selesaikanFeed!: (v: { ditambah: number }) => void;
+    const janjiFeed = new Promise<{ ditambah: number }>((selesai) => {
+      selesaikanFeed = selesai;
+    });
+    mockMuatFeed.mockImplementation(() => janjiFeed);
+    await render(<LayarBerita />);
+    await waitFor(() =>
+      expect(screen.getByText('Studi baru soal fibrilasi atrium')).toBeTruthy(),
+    );
+    mockBacaBerita.mockImplementation(async () => [
+      BERITA_PALSU[0],
+      BERITA_BARU,
+    ]);
+    selesaikanFeed({ ditambah: 1 });
+    await waitFor(() =>
+      expect(screen.getByText('Berita baru dari feed')).toBeTruthy(),
+    );
+  });
+});
