@@ -836,7 +836,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   menggantung ⇒ umpan balik langsung + tombol tidak memuat; simpan
   di latar ditunggu via waitFor).
 
-### R3-10: Progres baca monotonik — lencana Sudah dibaca nempel — [x] (hash menyusul — komit ini)
+### R3-10: Progres baca monotonik — lencana Sudah dibaca nempel — [x] (b2add91)
 - Perintah Alvin 16:55 WIB + 2 screenshot 16:52 (7 dtk berselang):
   lencana "Sudah dibaca" MUNCUL lalu HILANG — dibuka lagi balik
   jadi "Tandai selesai". Bukti log restart40: `[ketuk]
