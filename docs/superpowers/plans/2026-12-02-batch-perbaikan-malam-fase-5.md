@@ -864,7 +864,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   menggantung ⇒ umpan balik tampil + warn tercatat; MERAH sebelum
   perbaikan).
 
-### R3-12: Thumbnail artikel — varian mini 64×64 — [x] (hash menyusul — komit ini)
+### R3-12: Thumbnail artikel — varian mini 64×64 — [x] (71f5ee2)
 - Perintah Alvin 16:55 WIB ("benerin gambar artikelnya") +
   screenshot daftar Edukasi 16:53: thumbnail rusak — strip jadi
   satu garis tipis, ada yang cuma huruf "P", teks terpotong
