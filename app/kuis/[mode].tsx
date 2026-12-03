@@ -256,8 +256,8 @@ export default function LayarKuisMode() {
           Promise.all([bacaTopik(), bacaPetaHipotesis()]),
           BATAS_MUAT_MS,
         );
-      } catch {
-        console.warn('[db-lambat] topik DB lambat/gagal — lanjut tanpa peta');
+      } catch (e) {
+        console.warn('[db-lambat] topik DB lambat/gagal — lanjut tanpa peta', e);
       }
       if (terpasang) setTahap(25);
       let bankMuatan: Soal[] = SOAL;
@@ -274,9 +274,10 @@ export default function LayarKuisMode() {
         try {
           // R3-3: bank dari cache (Gerbang sudah memuat).
           bankMuatan = await denganBatasWaktu(bacaBankSoal(), BATAS_MUAT_MS);
-        } catch {
+        } catch (e) {
           console.warn(
             '[db-lambat] bank soal DB lambat/gagal — fallback ke modul SOAL',
+            e,
           );
           bankMuatan = SOAL;
         }
@@ -337,9 +338,10 @@ export default function LayarKuisMode() {
           repoP = hasilTahap.repoP;
           masteryMuatan = hasilTahap.masteryMuatan;
           laluMuatan = hasilTahap.laluMuatan;
-        } catch {
+        } catch (e) {
           console.warn(
             '[db-lambat] mastery/jawaban DB lambat/gagal — lanjut tanpa riwayat kuis',
+            e,
           );
           repoM = null;
           repoJ = null;
@@ -517,8 +519,11 @@ export default function LayarKuisMode() {
         if (r.lencanaBaru.length > 0) {
           setLencanaBaru((lama) => [...lama, ...r.lencanaBaru.filter((id) => !lama.includes(id))]);
         }
-      } catch {
-        console.warn('[kuis] simpan jawaban gagal — umpan balik lokal tetap');
+      } catch (e) {
+        // R3-20: sertakan penyebabnya — log restart42 sesi 18:49
+        // membuktikan semua simpan gagal TAPI tanpa penyebab, jadi
+        // tidak bisa dibedakan timeout antrean vs galat DB lain.
+        console.warn('[kuis] simpan jawaban gagal — umpan balik lokal tetap', e);
       }
     })();
   };

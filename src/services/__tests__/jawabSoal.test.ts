@@ -270,3 +270,73 @@ describe('prosesJawabanKuis (B17: tidak pernah throw karena DB)', () => {
     db.tutup();
   });
 });
+
+describe('prosesJawabanKuis (R3-20: antrean simpan satu jalur)', () => {
+  const ARGS = (db: Awaited<ReturnType<typeof siapkanDb>>) => ({
+    pengguna: PENGGUNA,
+    soal: SOAL_SINUS(),
+    jawaban: '60–100 kali/menit',
+    mode: 'latihan',
+    repoMastery: db.repoM,
+    repoJawaban: db.repoJ,
+    repoGamifikasi: db.repoG,
+    repoProgres: db.repoP,
+    repoSkor: db.repoS,
+    repoLencana: db.repoL,
+    topikIds: ['sinus'],
+  });
+
+  it('dua panggilan bersamaan ⇒ rantai kedua mulai sesudah rantai pertama selesai', async () => {
+    const db = await siapkanDb();
+    const urutan: string[] = [];
+    let n = 0;
+    const pernahAsli = db.repoJ.pernahBenar.bind(db.repoJ);
+    db.repoJ.pernahBenar = async (userId, soalId) => {
+      n += 1;
+      urutan.push(`pernahBenar-${n}`);
+      return pernahAsli(userId, soalId);
+    };
+    const catatAsli = db.repoJ.catat.bind(db.repoJ);
+    db.repoJ.catat = async (j) => {
+      urutan.push('catat');
+      await new Promise((selesai) => setTimeout(selesai, 30));
+      return catatAsli(j);
+    };
+    const [a, b] = await Promise.all([
+      prosesJawabanKuis(ARGS(db)),
+      prosesJawabanKuis(ARGS(db)),
+    ]);
+    expect(a.hasil.benar).toBe(true);
+    expect(b.hasil.benar).toBe(true);
+    // Tanpa antrean, pernahBenar-2 jalan sebelum catat pertama selesai
+    // (dan B dapat XP +10, bukan +4 karena belum melihat jawaban A).
+    expect(urutan.indexOf('pernahBenar-2')).toBeGreaterThan(urutan.indexOf('catat'));
+    expect(a.xp).toBe(10);
+    expect(b.xp).toBe(4);
+    db.tutup();
+  });
+
+  it('rantai pertama macet (pernahBenar menggantung) ⇒ rantai kedua tetap jalan', async () => {
+    const db = await siapkanDb();
+    // Hanya panggilan pertama yang menggantung; panggilan berikut
+    // memakai pernahBenar asli — jadi B baru dapat +4 (ulang) bila
+    // rantai B jalan SESUDAH catat A mendarat (antrean), bukan +10
+    // bila B jalan bersamaan sebelum catat A.
+    let panggilan = 0;
+    const pernahAsli = db.repoJ.pernahBenar.bind(db.repoJ);
+    db.repoJ.pernahBenar = (userId, soalId) => {
+      panggilan += 1;
+      if (panggilan === 1) return new Promise<never>(() => {});
+      return pernahAsli(userId, soalId);
+    };
+    const [a, b] = await Promise.all([
+      prosesJawabanKuis(ARGS(db)),
+      prosesJawabanKuis(ARGS(db)),
+    ]);
+    expect(a.hasil.benar).toBe(true);
+    expect(b.hasil.benar).toBe(true);
+    expect(a.xp).toBe(10);
+    expect(b.xp).toBe(4);
+    db.tutup();
+  });
+});

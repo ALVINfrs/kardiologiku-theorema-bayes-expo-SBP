@@ -896,6 +896,16 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
+### R3-20: Kuis — antrean simpan satu jalur + log penyebab gagal; footer PQRST diverifikasi — [x] (R3-20 commit menyusul)
+- Laporan Alvin 18:50 WIB: sesudah kuis, hub 0 XP / Lanjutkan kosong.
+  Log restart42 sesi 18:49: preload 12/12 234 mdtk, lalu semua tulis
+  + muat DB gagal selama kuis — warn tanpa penyebab. Akar (DEC-99):
+  10 rantai simpan latar bersamaan di satu koneksi; denganBatasWaktu
+  tidak membatalkan kueri antre. Perbaikan: `prosesJawabanKuis`
+  antre satu jalur; semua warn sertakan error; footer PQRST
+  diverifikasi ADA (tes artikel asli). Tes baru 3. TOTAL 1190 hijau
+  (vitest 606 + jest 584).
+
 ### R3-19: Jurnal — cache dulu, semua fase berbatas + ber-log, tombol coba lagi — [x] (93b4005)
 - Laporan Alvin 18:27 WIB: Jurnal stuck "Memuat jurnal..." (koneksi
   HP 0,74 KB/s); log restart41 sesi 18:25 NOL baris [jurnal] — fetch

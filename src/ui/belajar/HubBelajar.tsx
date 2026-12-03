@@ -92,8 +92,10 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
           BATAS_MUAT_MS,
         );
         if (terpasang) setLanjutkan(daftar);
-      } catch {
-        console.warn('[edukasi] progres baca gagal dimuat — lanjutkan kosong');
+      } catch (e) {
+        // R3-20: sertakan penyebabnya (dulu cuma "gagal" — log restart42
+        // sesi 18:49 tidak bisa membedakan timeout antrean vs galat lain).
+        console.warn('[edukasi] progres baca gagal dimuat — lanjutkan kosong', e);
         if (terpasang) setLanjutkan([]);
       }
     })();
@@ -110,8 +112,8 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
           setGamifikasi(baris);
           setDimuat(true);
         }
-      } catch {
-        console.warn('[edukasi] gamifikasi gagal dimuat — tampilkan XP kosong');
+      } catch (e) {
+        console.warn('[edukasi] gamifikasi gagal dimuat — tampilkan XP kosong', e);
         if (terpasang) {
           setGamifikasi(null);
           setDimuat(true);
@@ -137,8 +139,8 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
               : [],
           );
         }
-      } catch {
-        console.warn('[edukasi] riwayat gagal dimuat — rekomendasi kosong');
+      } catch (e) {
+        console.warn('[edukasi] riwayat gagal dimuat — rekomendasi kosong', e);
         if (terpasang) setDaftarRekomendasi([]);
       }
     })();

@@ -67,8 +67,8 @@ export async function jawabSoal(args: {
       );
       plSebelum = lama?.pl ?? PL_AWAL;
       jumlahJawab = lama?.jumlahJawab ?? 0;
-    } catch {
-      console.warn('[belajar] mastery gagal dimuat — lanjut tanpa riwayat');
+    } catch (e) {
+      console.warn('[belajar] mastery gagal dimuat — lanjut tanpa riwayat', e);
     }
   }
   const plSesudah = perbarui(plSebelum, benar, PARAM_BKT[soal.tipe]);
@@ -100,8 +100,8 @@ export async function jawabSoal(args: {
         }),
         BATAS_MUAT_MS,
       );
-    } catch {
-      console.warn('[belajar] simpan jawaban gagal — hasil tetap dikembalikan');
+    } catch (e) {
+      console.warn('[belajar] simpan jawaban gagal — hasil tetap dikembalikan', e);
     }
   }
   return { benar, plSebelum, plSesudah };
@@ -460,8 +460,53 @@ export async function selesaikanArtikel(args: {
  * pertama kali / +4 ulang / +2 salah; tamu dihitung di memori) +
  * hari aktif bila hari ini sudah ≥ 5 soal dijawab + cek lencana.
  * `sudahDijawab` = id soal sesi ini (dipakai tamu; User+ memakai DB).
+ * R3-20: SEMUA panggilan antre SATU jalur (antreanKuis) — di HP Alvin
+ * (log restart42 sesi 18:49) 10 jawaban kuis ⇒ 10 rantai simpan latar
+ * jalan BERSAMAAN (≈12 putaran DB tiap rantai) di SATU koneksi
+ * expo-sqlite; tiap putaran beranggaran 30 dtk tapi denganBatasWaktu
+ * TIDAK membatalkan kueri yang sudah antre — yang timeout tetap jalan
+ * dan antrean tidak pernah kosong ⇒ SEMUA tulis + semua muat
+ * (gamifikasi/progres/riwayat) timeout ⇒ hub tampil 0 XP. Satu jalur
+ * membatasi tumpukan jadi satu rantai: tiap putaran jalan saat antrean
+ * kosong/dangkal, jadi cepat; rantai berikut mulai sesudah sebelumnya
+ * selesai. UI tetap fire-and-forget — antrean tidak menahan umpan
+ * balik (R3-9).
  */
 export async function prosesJawabanKuis(args: {
+  pengguna: Pengguna | null;
+  soal: Soal;
+  jawaban: JawabanSoal;
+  mode: string;
+  hari?: string;
+  sudahDijawab?: string[];
+  repoMastery?: MasteryRepository;
+  repoJawaban?: KuisJawabanRepository;
+  repoGamifikasi?: GamifikasiRepository;
+  repoProgres?: ProgresBacaRepository;
+  repoSkor?: KuisSkorRepository;
+  repoLencana?: LencanaRepository;
+  topikIds?: string[];
+}): Promise<{ hasil: HasilJawab; xp: number; lencanaBaru: string[]; streak: number }> {
+  return antrekanSimpanKuis(() => prosesJawabanKuisDalam(args));
+}
+
+/**
+ * Antrean simpan kuis (R3-20): satu jalur, tidak pernah rusak —
+ * rantai yang gagal/timeout tetap resolve sehingga rantai berikut
+ * jalan; pemanggil tetap dapat hasil/throw-nya sendiri.
+ */
+let antreanKuis: Promise<unknown> = Promise.resolve();
+
+function antrekanSimpanKuis<T>(kerja: () => Promise<T>): Promise<T> {
+  const jalan = antreanKuis.then(kerja, kerja);
+  antreanKuis = jalan.then(
+    () => undefined,
+    () => undefined,
+  );
+  return jalan;
+}
+
+async function prosesJawabanKuisDalam(args: {
   pengguna: Pengguna | null;
   soal: Soal;
   jawaban: JawabanSoal;
@@ -490,8 +535,8 @@ export async function prosesJawabanKuis(args: {
         repo.pernahBenar(pengguna.id, soal.id),
         BATAS_MUAT_MS,
       );
-    } catch {
-      console.warn('[belajar] pernahBenar gagal — anggap belum pernah benar');
+    } catch (e) {
+      console.warn('[belajar] pernahBenar gagal — anggap belum pernah benar', e);
       pernahBenarSebelumnya = false;
     }
   } else {
@@ -565,9 +610,10 @@ export async function prosesJawabanKuis(args: {
       BATAS_MUAT_MS,
     );
     return { hasil, xp, lencanaBaru, streak };
-  } catch {
+  } catch (e) {
     console.warn(
       '[belajar] XP/lencana gagal disimpan — hasil tetap dikembalikan',
+      e,
     );
     return { hasil, xp: 0, lencanaBaru: [], streak: 0 };
   }

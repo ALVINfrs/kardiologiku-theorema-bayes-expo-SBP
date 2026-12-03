@@ -12,6 +12,8 @@ import * as modulNative from '../../lib/modulNative';
 import { useSesi } from '../../store/sesi';
 import { GLOSARIUM } from '../../content/glosarium';
 import { ARTIKEL } from '../../content/artikel';
+import { ARTIKEL_KONDUKSI_EKG } from '../../content/artikel/konduksiEkg';
+import { artikelSeedKeArtikel } from '../../data/seed';
 import {
   EDUKASI_ARTIKEL_TAK_DITEMUKAN,
   EDUKASI_BLOK_TAK_DIKENAL,
@@ -620,5 +622,27 @@ describe('R3-18: tandai selesai tulis lokal dulu', () => {
     await waitFor(() =>
       expect(screen.getByTestId('pembaca-sudah-dibaca')).toBeTruthy(),
     );
+  });
+});
+
+describe('R3-20: footer artikel video PQRST', () => {
+  it('artikel PQRST asli (3 video + gif + widget) ⇒ tombol Tandai selesai + Kuis topik tampil', async () => {
+    pasangRepoProgres();
+    // B22: video bundel + gambar aman dimuat lewat muatModul — kembalikan
+    // modul yang di-mock di file ini TANPA dynamic import asli (Jest
+    // tanpa --experimental-vm-modules menolak import()).
+    jest.spyOn(modulNative, 'muatModul').mockImplementation(async (nama: string) => {
+      if (nama === 'expo-video') return jest.requireMock('expo-video');
+      if (nama === 'expo-image') return jest.requireMock('expo-image');
+      return null;
+    });
+    const artikelPqrst = artikelSeedKeArtikel(ARTIKEL_KONDUKSI_EKG);
+    await render(
+      <PembacaArtikel artikel={artikelPqrst} pengguna={penggunaU1()} />,
+    );
+    expect(screen.getByText('Membaca EKG: Gelombang PQRST dan Jalur Konduksi')).toBeTruthy();
+    expect(screen.getByText(EDUKASI_TANDA_SELESAI)).toBeTruthy();
+    expect(screen.getByText(EDUKASI_KUIS_TOPIK_INI)).toBeTruthy();
+    expect(screen.getByTestId('video-pemutar-konduksi')).toBeTruthy();
   });
 });
