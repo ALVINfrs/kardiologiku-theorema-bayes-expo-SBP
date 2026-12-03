@@ -896,7 +896,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
-### R3-19: Jurnal — cache dulu, semua fase berbatas + ber-log, tombol coba lagi — [x] (R3-19 commit menyusul)
+### R3-19: Jurnal — cache dulu, semua fase berbatas + ber-log, tombol coba lagi — [x] (93b4005)
 - Laporan Alvin 18:27 WIB: Jurnal stuck "Memuat jurnal..." (koneksi
   HP 0,74 KB/s); log restart41 sesi 18:25 NOL baris [jurnal] — fetch
   tidak nge-log. Akar: B15 hanya membatasi fase jaringan; simpan
