@@ -786,7 +786,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   vitest + jest hijau + export android OK. Gerbang Fase 5
   TETAP BUKA sampai re-tes HP lolos + persetujuan Alvin.
 
-### R3-7: Preload KB pakai anggaran 60 dtk (Mode Pakar) — [x] (hash menyusul — komit ini)
+### R3-7: Preload KB pakai anggaran 60 dtk (Mode Pakar) — [x] (c9b41f3)
 - Perintah Alvin 14:15 WIB: Mode Pakar tidak bisa dibuka sama
   sekali. Akar: butir `kb` di `muatCacheAwal` memakai anggaran
   30 dtk (BATAS_MUAT_MS) seperti butir lain — 11 butir berebut
