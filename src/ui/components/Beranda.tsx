@@ -24,6 +24,7 @@ import {
 import { useTema } from '../useTema';
 import { Button } from './Button';
 import { Card } from './Card';
+import { KartuKuisKilat, KartuLanjutkanBeranda, KartuMitosFakta } from './KartuBeranda';
 import { TraceDraw } from './motion';
 import { EkgStrip } from '../sim/EkgStrip';
 import { RUANG_TAB_BAWAH } from '../theme';
@@ -108,6 +109,13 @@ export function Beranda() {
           {SIMULASI_NOTE}
         </Text>
       </View>
+
+      {/* R3-17: komponen dashboard — lanjutkan membaca (cache),
+          kuis kilat (statis), mitos & fakta (konten seed). Tanpa
+          loading baru: ketiganya tampil instan atau tidak tampil. */}
+      <KartuLanjutkanBeranda />
+      <KartuKuisKilat />
+      <KartuMitosFakta />
 
       {adaBukti && teratas && (
         <View className="mt-6">

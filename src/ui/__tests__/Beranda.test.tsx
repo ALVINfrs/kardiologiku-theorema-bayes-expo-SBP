@@ -6,12 +6,24 @@ import { Dimensions } from 'react-native';
 import {
   BERANDA_HALO,
   BERANDA_HASIL_TERAKHIR,
+  BERANDA_KUIS_KILAT_ISI,
+  BERANDA_KUIS_KILAT_JUDUL,
+  BERANDA_KUIS_KILAT_TOMBOL,
+  BERANDA_MITOS_LAINNYA,
   BERANDA_MULAI_DETEKSI,
+  EDUKASI_LANJUTKAN_JUDUL,
+  EDUKASI_LANJUTKAN_PERSEN,
+  EDUKASI_LANJUTKAN_TOMBOL,
+  EDUKASI_MITOS_JUDUL,
   EMERGENCY_BUTTON,
 } from '../../content/strings';
+import { MITOS_FAKTA } from '../../content/mitos';
+import type { ArtikelRingkasan, ProgresBaca } from '../../data/repositories/belajar';
 import type { Bukti } from '../../engine/types';
+import * as cacheAwal from '../../services/cacheAwal';
 import { DeteksiService } from '../../services/deteksi';
 import { useDeteksi } from '../../store/deteksi';
+import { useSesi } from '../../store/sesi';
 import { Beranda } from '../components/Beranda';
 import * as tautan from '../../lib/tautan';
 
@@ -100,5 +112,114 @@ describe('Strip hero full-bleed (T-429)', () => {
     expect(
       screen.getByTestId('beranda-strip-penuh').props.style.marginHorizontal,
     ).toBe(-24);
+  });
+});
+
+describe('Beranda dashboard (R3-17)', () => {
+  const mockBelum = jest.fn(async (): Promise<ProgresBaca[]> => []);
+  const mockRingkasan = jest.fn(async (): Promise<ArtikelRingkasan[]> => []);
+  const PROGRES_PALSU: ProgresBaca[] = [
+    {
+      userId: 'u2',
+      artikelId: 'a-fa',
+      persen: 55,
+      selesai: 0,
+      diperbarui: '2026-12-03T00:00:00.000Z',
+    },
+  ];
+  const ARTIKEL_PALSU: ArtikelRingkasan[] = [
+    {
+      id: 'a-fa',
+      kategori: 'fibrilasi_atrium',
+      judul: 'Irama Sinus Normal',
+      ringkasan: null,
+      hipotesisId: null,
+      sumberId: 'mayo_aritmia',
+      divalidasi: 0,
+      bawaan: 1,
+      topikId: 'fibrilasi_atrium',
+      blokJson: '[]',
+      menitBaca: 3,
+      status: 'siap',
+    },
+  ];
+
+  function penggunaUser() {
+    return {
+      id: 'u2',
+      nama: 'Alvin',
+      email: 'a@contoh.id',
+      passwordHash: 'hash',
+      salt: 'garam',
+      kdf: 'pbkdf2',
+      role: 'user' as const,
+      createdAt: '2026-12-02',
+      lastLoginAt: null,
+      disabled: false,
+    };
+  }
+
+  beforeEach(() => {
+    mockDorong.mockClear();
+    aturBukti({});
+    useSesi.setState({ pengguna: null, tamu: true });
+    mockBelum.mockClear();
+    mockRingkasan.mockClear();
+    mockBelum.mockImplementation(async () => []);
+    mockRingkasan.mockImplementation(async () => []);
+    jest
+      .spyOn(cacheAwal, 'bacaProgresBelumSelesai')
+      .mockImplementation(() => mockBelum());
+    jest
+      .spyOn(cacheAwal, 'bacaArtikelRingkasan')
+      .mockImplementation(() => mockRingkasan());
+  });
+
+  it('pengguna dengan bacaan belum selesai ⇒ kartu Lanjutkan tampil + ketuk buka artikel', async () => {
+    useSesi.setState({ pengguna: penggunaUser(), tamu: false });
+    mockBelum.mockImplementation(async () => PROGRES_PALSU);
+    mockRingkasan.mockImplementation(async () => ARTIKEL_PALSU);
+    await render(<Beranda />);
+    await expect(
+      screen.findByText(EDUKASI_LANJUTKAN_JUDUL),
+    ).resolves.toBeTruthy();
+    await expect(screen.findByText('Irama Sinus Normal')).resolves.toBeTruthy();
+    await expect(
+      screen.findByText(EDUKASI_LANJUTKAN_PERSEN.replace('{persen}', '55%')),
+    ).resolves.toBeTruthy();
+    fireEvent.press(await screen.findByText(EDUKASI_LANJUTKAN_TOMBOL));
+    expect(mockDorong).toHaveBeenCalledWith('/edukasi/artikel/a-fa');
+  });
+
+  it('tamu / tanpa bacaan ⇒ kartu Lanjutkan tidak tampil', async () => {
+    await render(<Beranda />);
+    await expect(screen.findByText(BERANDA_HALO)).resolves.toBeTruthy();
+    expect(screen.queryByText(EDUKASI_LANJUTKAN_JUDUL)).toBeNull();
+  });
+
+  it('kartu Kuis kilat tampil + ketuk mulai latihan 10 soal', async () => {
+    await render(<Beranda />);
+    await expect(
+      screen.findByText(BERANDA_KUIS_KILAT_JUDUL),
+    ).resolves.toBeTruthy();
+    await expect(screen.findByText(BERANDA_KUIS_KILAT_ISI)).resolves.toBeTruthy();
+    fireEvent.press(await screen.findByText(BERANDA_KUIS_KILAT_TOMBOL));
+    expect(mockDorong).toHaveBeenCalledWith({
+      pathname: '/kuis/[mode]',
+      params: { mode: 'latihan' },
+    });
+  });
+
+  it('kartu Mitos & Fakta tampil + Lainnya ganti ke item berikutnya', async () => {
+    const idx = new Date().getDate() % MITOS_FAKTA.length;
+    await render(<Beranda />);
+    await expect(screen.findByText(EDUKASI_MITOS_JUDUL)).resolves.toBeTruthy();
+    await expect(
+      screen.findByText(MITOS_FAKTA[idx].pernyataan),
+    ).resolves.toBeTruthy();
+    fireEvent.press(await screen.findByText(BERANDA_MITOS_LAINNYA));
+    await expect(
+      screen.findByText(MITOS_FAKTA[(idx + 1) % MITOS_FAKTA.length].pernyataan),
+    ).resolves.toBeTruthy();
   });
 });

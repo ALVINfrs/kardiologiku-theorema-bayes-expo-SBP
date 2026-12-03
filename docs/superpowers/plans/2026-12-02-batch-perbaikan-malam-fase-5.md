@@ -896,6 +896,20 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
+### R3-17: Dashboard Beranda — 3 komponen UI interaktif — [x] (R3-17 commit menyusul)
+- Perintah Alvin 17:34 WIB: dashboard ditambah komponen UI
+  supaya tidak hanya gambar. Perbaikan (DEC-96): (1)
+  KartuLanjutkanBeranda — satu artikel belum selesai dari cache
+  progres + judul dari cache ringkasan, lengkap dengan bilah
+  progres + tombol Lanjutkan ke artikel; tamu/tanpa bacaan/gagal
+  ⇒ kartu tidak tampil (bukan Muatan). (2) KartuKuisKilat —
+  kartu statis, satu ketuk langsung mulai latihan (10 soal). (3)
+  KartuMitosFakta — satu item mitos/fakta dari konten seed (12
+  item, tanpa DB), indeks awal = tanggal hari ini, tombol Fakta
+  lainnya ganti ke item berikut. Semua tampil instan — tanpa
+  loading baru. Tes baru 4 jest. TOTAL 1177 hijau (vitest 598 +
+  jest 579).
+
 ### R3-16: Berita bergambar + 8 berita terkait lokal — [x] (50be9ca)
 - Perintah Alvin 17:34 WIB: berita harus ada gambarnya dan
   banyak berita terkait, tanpa loading. Akar: tabel berita tidak

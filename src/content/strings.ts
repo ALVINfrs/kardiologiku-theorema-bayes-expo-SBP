@@ -347,6 +347,10 @@ export const BERANDA_SIMULASI = 'Simulasi 3D';
 export const BERANDA_KUIS = 'Kuis';
 export const BERANDA_TAP_NADI = 'Tap Nadi';
 export const BERANDA_HASIL_TERAKHIR = 'Hasil terakhir';
+export const BERANDA_KUIS_KILAT_JUDUL = 'Kuis kilat';
+export const BERANDA_KUIS_KILAT_ISI = '10 soal latihan — uji pemahamanmu tentang aritmia.';
+export const BERANDA_KUIS_KILAT_TOMBOL = 'Mulai kuis kilat';
+export const BERANDA_MITOS_LAINNYA = 'Fakta lainnya';
 
 // Pengaturan (T-111).
 export const PENGATURAN_JUDUL = 'Pengaturan';
