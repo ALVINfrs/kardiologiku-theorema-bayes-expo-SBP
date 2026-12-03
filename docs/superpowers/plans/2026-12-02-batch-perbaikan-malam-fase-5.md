@@ -798,7 +798,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   (dapatkanDb 120ms > anggaran tes 50ms ⇒ butir kb tetap
   dimuat; MERAH sebelum perbaikan).
 
-### R3-8: Pembaca + hub Pakar baca dari cache + lencana Sudah dibaca — [x] (hash menyusul — komit ini)
+### R3-8: Pembaca + hub Pakar baca dari cache + lencana Sudah dibaca — [x] (1503bd5)
 - Perintah Alvin 15:08 WIB + 3 screenshot (15:03–15:04): artikel
   masih loading, Mode Pakar masih loading, artikel sudah dibaca
   dibuka ulang masih menampilkan tombol tandai. Bukti log
