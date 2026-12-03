@@ -54,6 +54,7 @@ import { mulberry32 } from '../../src/lib/rng';
 import * as layananBelajar from '../../src/services/belajar';
 import {
   bacaBankSoal,
+  bacaJawabanLalu,
   bacaMastery,
   bacaPetaHipotesis,
   bacaTopik,
@@ -221,8 +222,8 @@ export default function LayarKuisMode() {
   const [jawaban, setJawaban] = useState<JawabanSoal | null>(null);
   const [fase, setFase] = useState<'jawab' | 'umpan'>('jawab');
   const [hasil, setHasil] = useState<HasilJawab | null>(null);
-  // B17: loading Cek + pesan bila Cek tanpa jawaban.
-  const [memeriksa, setMemeriksa] = useState(false);
+  // B17: pesan bila Cek tanpa jawaban. (R3-9: tidak ada lagi state
+  // "memeriksa" — umpan balik lokal tampil seketika, simpan di latar.)
   const [peringatanCek, setPeringatanCek] = useState<string | null>(null);
   const [sudah, setSudah] = useState<string[]>([]);
   const [duaTerakhir, setDuaTerakhir] = useState<string[]>([]);
@@ -309,10 +310,11 @@ export default function LayarKuisMode() {
                 topikId: m.topikId,
                 pL: m.pl,
               }));
-              const lalu = (await rj.daftar(pengguna.id)).map((j) => ({
-                soalId: j.soalId,
-                dijawabPada: j.dibuatPada,
-              }));
+              // R3-9: riwayat jawaban dari cache (Gerbang sudah memuat) —
+              // daftar() langsung ke DB di sini yang timeout 30 dtk di
+              // log restart40 (buka kuis lama) — pemilih soal butuh
+              // soalId + dijawabPada saja.
+              const lalu = await bacaJawabanLalu(pengguna.id);
               return {
                 repoM: rm,
                 repoJ: rj,
@@ -441,7 +443,7 @@ export default function LayarKuisMode() {
   }
 
   const cek = async () => {
-    if (!soal || memeriksa) return;
+    if (!soal) return;
     const mulai = mulaiKetuk();
     // B17: Cek tanpa jawaban ⇒ pesan terlihat, bukan diam.
     if (jawaban === null) {
@@ -450,58 +452,20 @@ export default function LayarKuisMode() {
       return;
     }
     setPeringatanCek(null);
-    setMemeriksa(true);
     catatKetuk('cek-kuis', mulai);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    let r: {
-      hasil: HasilJawab;
-      xp: number;
-      lencanaBaru: string[];
-      streak: number;
+    // R3-9: umpan balik dihitung LOKAL dan tampil seketika (fungsi murni,
+    // tanpa DB) — tombol Cek tidak boleh muter menunggu simpan. Simpan
+    // (mastery/XP/lencana) jalan di latar, best-effort; gagal ⇒ umpan
+    // balik tetap tampil, XP sesi tetap 0 untuk soal ini.
+    const plSebelum =
+      mastery.find((m) => m.topikId === soal.topikId)?.pL ?? PL_AWAL;
+    const benar = benarUntuk(soal, jawaban);
+    const h: HasilJawab = {
+      benar,
+      plSebelum,
+      plSesudah: perbarui(plSebelum, benar, PARAM_BKT[soal.tipe]),
     };
-    try {
-      // B17: proses jawaban dibatasi 5 detik; timeout/gagal ⇒ fallback
-      // lokal (murni) di bawah — umpan balik tidak boleh hilang.
-      r = await denganBatasWaktu(
-        prosesJawabanKuis({
-          pengguna,
-          soal,
-          jawaban,
-          mode,
-          sudahDijawab: sudah,
-          topikIds: topik.map((t) => t.id),
-          repoMastery: repoMastery ?? undefined,
-          repoJawaban: repoJawaban ?? undefined,
-          repoGamifikasi: repoGamifikasi ?? undefined,
-          repoProgres: repoProgres ?? undefined,
-          repoSkor: repoSkor ?? undefined,
-          repoLencana: repoLencana ?? undefined,
-        }),
-        BATAS_MUAT_MS,
-      );
-    } catch {
-      console.warn('[kuis] proses jawaban gagal/timeout — umpan balik lokal');
-      const plSebelum =
-        mastery.find((m) => m.topikId === soal.topikId)?.pL ?? PL_AWAL;
-      const benar = benarUntuk(soal, jawaban);
-      r = {
-        hasil: {
-          benar,
-          plSebelum,
-          plSesudah: perbarui(plSebelum, benar, PARAM_BKT[soal.tipe]),
-        },
-        xp: 0,
-        lencanaBaru: [],
-        streak: 0,
-      };
-    } finally {
-      setMemeriksa(false);
-    }
-    const h = r.hasil;
-    setXpSesi((x) => x + r.xp);
-    if (r.lencanaBaru.length > 0) {
-      setLencanaBaru((lama) => [...lama, ...r.lencanaBaru.filter((id) => !lama.includes(id))]);
-    }
     const masteryBaru = mastery.some((m) => m.topikId === soal.topikId)
       ? mastery.map((m) => (m.topikId === soal.topikId ? { ...m, pL: h.plSesudah } : m))
       : [...mastery, { topikId: soal.topikId, pL: h.plSesudah }];
@@ -529,6 +493,33 @@ export default function LayarKuisMode() {
     setFase('umpan');
     // B23: simpan langkah ke riwayat (soal + jawaban + hasil saat dijawab).
     setRiwayat((r) => [...r, { soal, jawaban, hasil: h }]);
+    void (async () => {
+      try {
+        const r = await denganBatasWaktu(
+          prosesJawabanKuis({
+            pengguna,
+            soal,
+            jawaban,
+            mode,
+            sudahDijawab: sudah,
+            topikIds: topik.map((t) => t.id),
+            repoMastery: repoMastery ?? undefined,
+            repoJawaban: repoJawaban ?? undefined,
+            repoGamifikasi: repoGamifikasi ?? undefined,
+            repoProgres: repoProgres ?? undefined,
+            repoSkor: repoSkor ?? undefined,
+            repoLencana: repoLencana ?? undefined,
+          }),
+          BATAS_MUAT_MS,
+        );
+        setXpSesi((x) => x + r.xp);
+        if (r.lencanaBaru.length > 0) {
+          setLencanaBaru((lama) => [...lama, ...r.lencanaBaru.filter((id) => !lama.includes(id))]);
+        }
+      } catch {
+        console.warn('[kuis] simpan jawaban gagal — umpan balik lokal tetap');
+      }
+    })();
   };
 
   /** B23: kembali ke soal yang sudah dijawab (tampilkan jawaban + umpan
@@ -798,7 +789,6 @@ export default function LayarKuisMode() {
                     label={KUIS_CEK}
                     onPress={() => void cek()}
                     varian={jawaban === null ? 'netral' : 'primary'}
-                    loading={memeriksa}
                   />
                   {peringatanCek && jawaban === null ? (
                     <Text className="font-sans text-[13px] leading-[18px] text-ink">

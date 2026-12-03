@@ -816,3 +816,22 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   baca topik dari `bacaTopik()`. Tes baru 4 (1 repo daftar, 1
   bacaProgresArtikel, 2 lencana); tes rute + editor Pakar
   dikonversi ke reader spy.
+
+### R3-9: Kuis tanpa loading — riwayat jawaban di preload + Cek jawaban umpan balik lokal seketika — [x] (hash menyusul — komit ini)
+- Perintah Alvin 16:51 WIB + screenshot 16:50: buka kuis lama +
+  tombol "Cek jawaban" muter lama. Bukti log restart40: preload
+  11/11 dalam 209ms + bank 70 dalam 2ms (cache hidup), TAPI tahap
+  mastery/jawaban timeout 30 dtk (`[db-lambat] mastery/jawaban...`)
+  dan `[ketuk] cek-kuis` tanpa baris penyelesaian (cek menunggu
+  `prosesJawabanKuis` sampai anggaran 30 dtk habis). Akar:
+  satu-satunya query DB di tahap buka kuis adalah `rj.daftar()`
+  (seluruh riwayat jawaban) — di luar Gerbang antrean sudah sibuk;
+  cek menahan umpan balik di balik await simpan (B17). Perbaikan
+  (DEC-88): butir preload baru `'jawaban'` (12 butir) + pembaca
+  `bacaJawabanLalu()`; tahap mastery/jawaban baca dari cache;
+  `cek()` hitung benar/plSesudah LOKAL dan tampil seketika,
+  `prosesJawabanKuis` jalan di latar (hanya XP + lencana menyusul);
+  state `memeriksa` + prop `loading` tombol Cek dihapus. Tes baru
+  1 vitest (preload jawaban); tes Kuis B17 diperbarui (proses
+  menggantung ⇒ umpan balik langsung + tombol tidak memuat; simpan
+  di latar ditunggu via waitFor).

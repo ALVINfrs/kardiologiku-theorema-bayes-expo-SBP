@@ -37,6 +37,8 @@ export interface CachePengguna {
   riwayatTerbaru?: RiwayatTersimpan | null;
   mastery?: Mastery[];
   lencana?: string[];
+  /** Riwayat jawaban kuis (soal + waktu) — dipakai pemilih soal (R3-9). */
+  jawabanLalu?: { soalId: string; dijawabPada: string }[];
 }
 
 export const cachePengguna = new Map<string, CachePengguna>();

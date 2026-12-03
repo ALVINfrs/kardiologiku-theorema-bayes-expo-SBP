@@ -10,6 +10,7 @@ import {
 import type {
   ArtikelRingkasan,
   Gamifikasi,
+  KuisJawabanRepository,
   LencanaRepository,
   Mastery,
   MasteryRepository,
@@ -33,6 +34,7 @@ import type {
 import {
   buatArtikelRepository,
   buatGamifikasiRepository,
+  buatKuisJawabanRepository,
   buatLencanaRepository,
   buatMasteryRepository,
   buatProgresBacaRepository,
@@ -60,6 +62,7 @@ export interface DepsCacheAwal {
   repoRiwayat?: RiwayatRepository;
   repoMastery?: MasteryRepository;
   repoLencana?: LencanaRepository;
+  repoJawaban?: KuisJawabanRepository;
   daftarBeritaFn?: () => Promise<Berita[]>;
 }
 
@@ -168,6 +171,13 @@ export async function muatCacheAwal(
       ['lencana', async () => {
         const repo = deps.repoLencana ?? (await buatLencanaRepository());
         entri(id).lencana = await repo.daftar(id);
+      }],
+      ['jawaban', async () => {
+        const repo = deps.repoJawaban ?? (await buatKuisJawabanRepository());
+        entri(id).jawabanLalu = (await repo.daftar(id)).map((j) => ({
+          soalId: j.soalId,
+          dijawabPada: j.dibuatPada,
+        }));
       }],
     );
   }
@@ -312,4 +322,18 @@ export async function bacaLencana(
   const daftar = await denganBatasWaktu(repo.daftar(penggunaId), BATAS_MUAT_MS);
   entri(penggunaId).lencana = daftar;
   return daftar;
+}
+
+/** Riwayat jawaban kuis (pemilih soal hindari pengulangan) — dari cache. */
+export async function bacaJawabanLalu(
+  penggunaId: string,
+  deps: DepsCacheAwal = {},
+): Promise<{ soalId: string; dijawabPada: string }[]> {
+  const cached = cachePengguna.get(penggunaId)?.jawabanLalu;
+  if (cached !== undefined) return cached;
+  const repo = deps.repoJawaban ?? (await buatKuisJawabanRepository());
+  const daftar = await denganBatasWaktu(repo.daftar(penggunaId), BATAS_MUAT_MS);
+  const lalu = daftar.map((j) => ({ soalId: j.soalId, dijawabPada: j.dibuatPada }));
+  entri(penggunaId).jawabanLalu = lalu;
+  return lalu;
 }

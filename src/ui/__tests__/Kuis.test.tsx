@@ -87,6 +87,8 @@ function pasangRepoPalsu(bank: typeof SOAL = SOAL.filter((s) => s.id === 'S-sinu
     .spyOn(cacheAwal, 'bacaPetaHipotesis')
     .mockResolvedValue({ sinus: ['normal', 'sinus_takikardia', 'sinus_bradikardia'] });
   jest.spyOn(cacheAwal, 'bacaMastery').mockResolvedValue([]);
+  // R3-9: riwayat jawaban dari cache (bukan rj.daftar).
+  jest.spyOn(cacheAwal, 'bacaJawabanLalu').mockResolvedValue([]);
   jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
     daftar: async () => [],
     muat: async () => null,
@@ -368,21 +370,26 @@ describe('sesi kuis (latihan, bank 1 soal)', () => {
     fireEvent.press(screen.getByText(KUIS_CEK));
     await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy());
     expect(screen.getByText(/Irama sinus normal/)).toBeTruthy();
-    expect(mockSimpanMastery).toHaveBeenCalledWith(
-      'u1',
-      'sinus',
-      expect.any(Number),
-      1,
+    // R3-9: simpan jalan di latar — tunggu sampai selesai.
+    await waitFor(() =>
+      expect(mockSimpanMastery).toHaveBeenCalledWith(
+        'u1',
+        'sinus',
+        expect.any(Number),
+        1,
+      ),
     );
-    expect(mockCatatJawaban).toHaveBeenCalledWith(
-      expect.objectContaining({ soalId: 'S-sinus-01', benar: 1 }),
+    await waitFor(() =>
+      expect(mockCatatJawaban).toHaveBeenCalledWith(
+        expect.objectContaining({ soalId: 'S-sinus-01', benar: 1 }),
+      ),
     );
     fireEvent.press(screen.getByText(KUIS_LANJUT));
     await waitFor(() => expect(screen.getByText(KUIS_RINGKASAN_JUDUL)).toBeTruthy());
     expect(screen.getByTestId('ringkasan-skor')).toBeTruthy();
     expect(screen.getByText('1/1')).toBeTruthy();
     // XP sesi: 1 jawaban benar pertama +10 (latihan tanpa bonus selesai).
-    expect(screen.getByText('+10 XP')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('+10 XP')).toBeTruthy());
     await waitFor(() =>
       expect(mockSimpanSkor).toHaveBeenCalledWith(
         expect.objectContaining({ userId: 'u1', benar: 1, jumlah: 1 }),
@@ -658,10 +665,11 @@ describe('B17: soal bisa dijawab di semua mode', () => {
     await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy(), {
       timeout: 8000,
     });
-    expect(mockCatatJawaban).toHaveBeenCalled();
+    // R3-9: simpan jalan di latar — tunggu sampai selesai.
+    await waitFor(() => expect(mockCatatJawaban).toHaveBeenCalled());
   });
 
-  it('proses jawaban menggantung ⇒ tombol Cek memuat + umpan balik lokal tampil', async () => {
+  it('proses jawaban menggantung ⇒ umpan balik lokal langsung tampil, tombol tidak memuat (R3-9)', async () => {
     pasangRepoPalsu();
     jest
       .spyOn(layananBelajar, 'prosesJawabanKuis')
@@ -680,20 +688,10 @@ describe('B17: soal bisa dijawab di semua mode', () => {
       ).toEqual({ selected: true, disabled: false }),
     );
     fireEvent.press(screen.getByText(KUIS_CEK));
-    // Loading terlihat selama proses berjalan (jendela 50 mdtk di tes —
-    // polling rapat supaya keburu terlihat sebelum batas waktu habis).
-    await waitFor(
-      () =>
-        expect(
-          (
-            screen.getByLabelText(KUIS_CEK).props as Record<string, unknown>
-          ).accessibilityState,
-        ).toEqual({ disabled: true, busy: true }),
-      { interval: 5, timeout: 1000 },
-    );
-    await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy(), {
-      timeout: 8000,
-    });
+    // R3-9: umpan balik tampil seketika tanpa menunggu simpan — tombol
+    // Cek langsung berganti Lanjut (tidak ada jendela "memuat").
+    await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy());
+    expect(screen.getByText(KUIS_LANJUT)).toBeTruthy();
     expect(mockCatatJawaban).not.toHaveBeenCalled();
   });
 

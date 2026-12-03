@@ -29,6 +29,7 @@ import {
   bacaBankSoal,
   bacaBerita,
   bacaGamifikasi,
+  bacaJawabanLalu,
   bacaLencana,
   bacaMastery,
   bacaPetaHipotesis,
@@ -148,10 +149,10 @@ afterEach(() => {
 });
 
 describe('cacheAwal (R3-1) — muat sekali, baca dari memori', () => {
-  it('muatCacheAwal(u1) memuat 11 butir; pembaca mengembalikan data cache', async () => {
+  it('muatCacheAwal(u1) memuat 12 butir; pembaca mengembalikan data cache', async () => {
     const ringkasan = await muatCacheAwal('u1');
     expect(ringkasan.gagal).toEqual([]);
-    expect(ringkasan.dimuat).toHaveLength(11);
+    expect(ringkasan.dimuat).toHaveLength(12);
     expect((await bacaTopik()).length).toBe(14);
     expect((await bacaArtikelRingkasan()).length).toBe(16);
     expect((await bacaBankSoal()).length).toBe(70);
@@ -164,6 +165,26 @@ describe('cacheAwal (R3-1) — muat sekali, baca dari memori', () => {
     expect((await bacaRiwayatTerbaru('u1'))?.id).toBe('r1');
     expect(await bacaMastery('u1')).toHaveLength(1);
     expect(await bacaLencana('u1')).toEqual(['penguasa_bayes']);
+    expect(await bacaJawabanLalu('u1')).toEqual([]);
+  });
+
+  it('R3-9: preload memuat riwayat jawaban kuis (pemilih soal)', async () => {
+    await new KuisJawabanRepository(ex).catat({
+      id: 'j1',
+      userId: 'u1',
+      soalId: 'S-sinus-01',
+      topikId: 'sinus',
+      benar: 1,
+      mode: 'latihan',
+      plSebelum: 0.2,
+      plSesudah: 0.35,
+    });
+    const ringkasan = await muatCacheAwal('u1');
+    expect(ringkasan.dimuat).toContain('jawaban');
+    const lalu = await bacaJawabanLalu('u1');
+    expect(lalu).toHaveLength(1);
+    expect(lalu[0].soalId).toBe('S-sinus-01');
+    expect(typeof lalu[0].dijawabPada).toBe('string');
   });
 
   it('pembaca cache: repo hanya dipanggil 1x untuk 2x baca', async () => {
