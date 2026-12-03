@@ -881,3 +881,17 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   Prior + ikon, 3 diagram berikon). Pelajaran tes: testID di ikon
   Lucide (host SVG) tidak ditemukan `getByTestId` — bungkus ikon
   dalam View bertestID.
+
+### R3-13: Berita — daftar lokal disegarkan saat fokus kembali — [x] (hash menyusul — komit ini)
+- Perintah Alvin 16:55 WIB: berita buatannya harus tampil dari
+  lokal, tanpa fetch dan tanpa loading. Verifikasi: R3-4 memang
+  local-first (cache dulu, feed di latar, seed tanpa URL feed ⇒
+  default tanpa fetch; muatFeed hanya upsert id `feed:<url>`,
+  tidak menghapus berita buatan). Yang patah: layar publik hanya
+  memuat sekali saat mount — layar tetap terpasang di stack, jadi
+  pulang dari CRUD sesudah tambah/ubah/hapus daftarnya basi.
+  Perbaikan (DEC-92): muat lokal pindah ke efek `useIsFocused`
+  (mount + setiap fokus kembali); efek mount hanya menjalankan
+  blok feed latar. Tes baru 1 jest (buat b3 di CRUD ⇒ fokus
+  kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
+  perbaikan).

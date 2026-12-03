@@ -57,9 +57,11 @@ jest.mock('../../services/berita', () => ({
 }));
 
 const mockDorong = jest.fn();
+const mockIsFocused = jest.fn(() => true);
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: jest.fn(), push: mockDorong, back: jest.fn() }),
   useLocalSearchParams: () => ({}),
+  useIsFocused: () => mockIsFocused(),
   Redirect: () => null,
 }));
 
@@ -290,5 +292,49 @@ describe('R3-4: daftar lokal dulu, feed di latar', () => {
     await waitFor(() =>
       expect(screen.getByText('Berita baru dari feed')).toBeTruthy(),
     );
+  });
+});
+
+describe('R3-13: kembali dari CRUD ⇒ daftar lokal disegarkan (tanpa fetch)', () => {
+  const BERITA_BUATAN: Berita = {
+    id: 'b3',
+    judul: 'Berita buatan sendiri',
+    ringkasan: 'Ditulis Alvin.',
+    sumberNama: 'Jurnal Jantung',
+    url: 'https://contoh.id/berita/3',
+    tanggal: '2026-12-03',
+    dibuatOleh: 'u1',
+    diambilPada: '2026-12-03T00:00:00.000Z',
+  };
+
+  beforeEach(() => {
+    useSesi.setState({ pengguna: penggunaUser(), tamu: false });
+    mockIsFocused.mockReturnValue(true);
+    jest.spyOn(cacheAwal, 'bacaBerita').mockImplementation(() => mockBacaBerita());
+    mockBacaBerita.mockClear();
+    mockBacaBerita.mockImplementation(async () => BERITA_PALSU);
+    mockBacaFeedUrl.mockClear();
+    mockBacaFeedUrl.mockImplementation(async () => null);
+    mockMuatFeed.mockClear();
+  });
+
+  it('berita buatan sendiri muncul sesudah fokus kembali; tanpa fetch', async () => {
+    const { rerender } = await render(<LayarBerita />);
+    await waitFor(() =>
+      expect(screen.getByText('Studi baru soal fibrilasi atrium')).toBeTruthy(),
+    );
+    expect(screen.queryByText('Berita buatan sendiri')).toBeNull();
+    // Simulasi: berita dibuat di layar CRUD (cache batal, DB berisi b3).
+    mockBacaBerita.mockImplementation(async () => [BERITA_PALSU[0], BERITA_BUATAN]);
+    // Hilang fokus (ke CRUD) lalu kembali — layar tetap terpasang, jadi
+    // tanpa segarkan-saat-fokus daftarnya basi selamanya.
+    mockIsFocused.mockReturnValue(false);
+    await rerender(<LayarBerita />);
+    mockIsFocused.mockReturnValue(true);
+    await rerender(<LayarBerita />);
+    await waitFor(() =>
+      expect(screen.getByText('Berita buatan sendiri')).toBeTruthy(),
+    );
+    expect(mockMuatFeed).not.toHaveBeenCalled();
   });
 });

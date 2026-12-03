@@ -3,7 +3,7 @@
 // selalu tampil. Pakar/Admin melihat tombol ke layar CRUD.
 import { useEffect, useState } from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import {
   EDUKASI_BERITA_BUKA,
   EDUKASI_BERITA_JUDUL,
@@ -29,12 +29,19 @@ import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
 export default function LayarBerita() {
   const { push } = useRouter();
   const pengguna = useSesi((s) => s.pengguna);
+  const fokus = useIsFocused();
   const [daftar, setDaftar] = useState<Berita[] | null>(null);
 
+  // R3-13: daftar lokal dimuat + disegarkan setiap kali layar fokus —
+  // termasuk saat kembali dari CRUD sesudah tambah/ubah/hapus. Layar
+  // tetap terpasang di stack, jadi efek mount tidak jalan lagi; tanpa
+  // ini berita buatan sendiri tidak muncul sampai aplikasi di-restart.
+  // Baca dari cache/DB lokal saja (tanpa fetch, tanpa Muatan — daftar
+  // lama tetap tampil sementara disegarkan).
   useEffect(() => {
+    if (!fokus) return;
     let terpasang = true;
     void (async () => {
-      // R3-4: daftar lokal tampil dulu — jangan gerbang oleh jaringan.
       try {
         const rows = await denganBatasWaktu(bacaBerita(), BATAS_MUAT_MS);
         if (terpasang) setDaftar(rows);
@@ -43,9 +50,17 @@ export default function LayarBerita() {
         console.warn('[db-lambat] berita DB lambat/gagal — tampilkan daftar kosong');
         if (terpasang) setDaftar([]);
       }
-      // Feed di latar: muat lalu segarkan daftar (muatFeed membatalkan
-      // cache berita, jadi bacaBerita sesudahnya baca DB yang baru).
-      // Offline/feed gagal ⇒ daftar lokal tetap tampil.
+    })();
+    return () => {
+      terpasang = false;
+    };
+  }, [fokus]);
+
+  useEffect(() => {
+    let terpasang = true;
+    void (async () => {
+      // R3-4: feed di latar — daftar lokal sudah tampil dulu (efek
+      // fokus di atas). Offline/feed gagal ⇒ daftar lokal tetap tampil.
       try {
         const urlFeed = await denganBatasWaktu(bacaFeedUrl(), BATAS_MUAT_MS);
         if (!urlFeed) return;
