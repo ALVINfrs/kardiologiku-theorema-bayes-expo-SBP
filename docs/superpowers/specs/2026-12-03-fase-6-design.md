@@ -101,8 +101,10 @@ menurut bukti yang ada).
   prior, likelihood, cara `infer` bekerja + contoh hitung), isi
   kb-seed.json (12 hipotesis + tabel prior, 24 variabel, status
   estimasi), arsitektur + struktur folder, cara jalanin (Expo Go + APK),
-  pengujian (1220 tes + evaluasi T-601), peran + keamanan + batasan
-  (bukan alat diagnosis, data lokal), keputusan penting, atribusi.
+  pengujian (1220 tes + evaluasi T-601), **hasil evaluasi T-601
+  (top-1/top-3 + ringkasan HASIL.md — perintah Alvin 21:28 WIB, biar
+  lengkap)**, peran + keamanan + batasan (bukan alat diagnosis, data
+  lokal), keputusan penting, atribusi.
 - (b) README ringkas + dokumen terpisah (DITOLAK): melawan permintaan
   Alvin.
 
