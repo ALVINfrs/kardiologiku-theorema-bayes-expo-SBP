@@ -896,6 +896,20 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
+### R3-15: "Baca artikel terkait" membuka artikel topik itu — [x] (hash menyusul — komit ini)
+- Perintah Alvin 17:34 WIB: tombol dipencet tidak terjadi
+  apa-apa, baik di kuis maupun di hub Edukasi. Akar ada dua:
+  (1) KartuRekomendasi + RingkasanSesi mendorong ke
+  `/(tabs)/edukasi` — dari hub itu no-op (sudah di tab itu),
+  dari kuis mendarat di daftar, bukan artikel. (2) Kuis memakai
+  query DB langsung tanpa batas waktu — di antrean macet ketuk
+  menggantung selamanya. Perbaikan (DEC-94): helper bersama
+  `bukaArtikelTerkait(topikId, push)` — artikel dicari dari
+  cache; ada ⇒ `/edukasi/artikel/<id>`, tidak ada/gagal ⇒
+  daftar Edukasi. Dipakai ketiga tempat itu. Tes baru 3 jest
+  (kartu ⇒ artikel a1; tanpa artikel ⇒ daftar; kuis
+  umpan-balik ⇒ artikel a-sinus).
+
 ### R3-14: Tandai selesai — lencana lengket + simpan coba-ulang — [x] (9781c84)
 - Perintah Alvin 17:34 WIB + screenshot 17:30:36/17:30:43
   (lencana tampil lalu balik jadi tombol 7 dtk kemudian) —

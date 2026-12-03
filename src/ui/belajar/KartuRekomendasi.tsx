@@ -11,6 +11,7 @@ import { EmptyState } from '../components/EmptyState';
 import { susun, type Rekomendasi } from '../../engine/rekomendasi';
 import { BATAS_MUAT_MS, denganBatasWaktu } from '../../lib/batasWaktu';
 import { bacaMastery, bacaPetaHipotesis, bacaTopik } from '../../services/cacheAwal';
+import { bukaArtikelTerkait } from './artikelTerkait';
 import { useSesi } from '../../store/sesi';
 import {
   EDUKASI_REKOMENDASI_JUDUL,
@@ -117,7 +118,7 @@ export function KartuRekomendasi({
             <Button
               label={KUIS_BACA_ARTIKEL}
               varian="secondary"
-              onPress={() => push('/(tabs)/edukasi')}
+              onPress={() => void bukaArtikelTerkait(r.topikId, push)}
             />
             <Button
               label={KUIS_TOPIK}

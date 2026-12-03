@@ -11,6 +11,7 @@ import { statusPenguasaan } from '../../engine/bkt';
 import { namaLencana } from '../../engine/gamifikasi';
 import type { Rekomendasi } from '../../engine/rekomendasi';
 import { formatPersen } from '../../lib/format';
+import { bukaArtikelTerkait } from './artikelTerkait';
 import {
   GAMIFIKASI_LENCANA_BARU,
   KUIS_BACA_ARTIKEL,
@@ -113,7 +114,7 @@ export function RingkasanSesi({
                 <Button
                   label={KUIS_BACA_ARTIKEL}
                   varian="secondary"
-                  onPress={() => push('/(tabs)/edukasi')}
+                  onPress={() => void bukaArtikelTerkait(r.topikId, push)}
                 />
                 <Button
                   label={KUIS_TOPIK}

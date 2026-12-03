@@ -72,6 +72,7 @@ import { Card } from '../../src/ui/components/Card';
 import { EmptyState } from '../../src/ui/components/EmptyState';
 import { ProbBar } from '../../src/ui/components/ProbBar';
 import { RingkasanSesi, type PerubahanPl } from '../../src/ui/belajar/RingkasanSesi';
+import { bukaArtikelTerkait } from '../../src/ui/belajar/artikelTerkait';
 import { SoalBs } from '../../src/ui/belajar/soal/SoalBs';
 import { SoalCocok } from '../../src/ui/belajar/soal/SoalCocok';
 import { SoalEkg } from '../../src/ui/belajar/soal/SoalEkg';
@@ -647,10 +648,9 @@ export default function LayarKuisMode() {
 
   const bacaArtikel = async () => {
     if (!soal) return;
-    const repo = await layananBelajar.buatArtikelRepository();
-    const artikel = await repo.daftar(soal.topikId);
-    if (artikel.length > 0) push(`/edukasi/artikel/${artikel[0].id}`);
-    else push('/(tabs)/edukasi');
+    // R3-15: artikel dari cache (tanpa query DB langsung tanpa batas
+    // waktu — di HP antrean macet ⇒ ketuk menggantung selamanya).
+    await bukaArtikelTerkait(soal.topikId, push);
   };
 
   const namaTopik: Record<string, string> = Object.fromEntries(

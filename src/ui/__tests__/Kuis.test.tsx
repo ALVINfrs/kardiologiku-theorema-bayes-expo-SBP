@@ -7,6 +7,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { SOAL } from '../../content/soal';
 import {
+  KUIS_BACA_ARTIKEL,
   KUIS_BENAR,
   KUIS_CEK,
   KUIS_JUDUL,
@@ -808,5 +809,48 @@ describe('E2E-3: kuis harian jalan walau topik kosong', () => {
     await render(<LayarKuisMode />);
     await waitFor(() => expect(screen.getByText('Soal 1 dari 5')).toBeTruthy());
     expect(screen.queryByText(KUIS_RINGKASAN_JUDUL)).toBeNull();
+  });
+});
+
+describe('R3-15: "Baca artikel terkait" di kuis membuka artikel topik soal', () => {
+  const ARTIKEL_SINUS = {
+    id: 'a-sinus',
+    kategori: 'umum',
+    judul: 'Irama sinus normal',
+    ringkasan: 'Ringkasan sinus.',
+    hipotesisId: null,
+    sumberId: null,
+    divalidasi: 0,
+    bawaan: 1,
+    topikId: 'sinus',
+    blokJson: '[]',
+    menitBaca: 3,
+    status: 'siap' as const,
+  };
+
+  it('umpan balik ⇒ ketuk ⇒ pindah ke artikel topik itu', async () => {
+    pasangRepoPalsu();
+    jest
+      .spyOn(cacheAwal, 'bacaArtikelRingkasan')
+      .mockResolvedValue([ARTIKEL_SINUS]);
+    await render(<LayarKuisMode />);
+    await waitFor(() =>
+      expect(
+        screen.getByText('Berapa rentang denyut istirahat normal?'),
+      ).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByText('60–100 kali/menit'));
+    await waitFor(() =>
+      expect(
+        (screen.getByTestId('pg-opsi-1').props as Record<string, unknown>)
+          .accessibilityState,
+      ).toEqual({ selected: true, disabled: false }),
+    );
+    fireEvent.press(screen.getByText(KUIS_CEK));
+    await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy());
+    fireEvent.press(screen.getByText(KUIS_BACA_ARTIKEL));
+    await waitFor(() =>
+      expect(mockDorong).toHaveBeenCalledWith('/edukasi/artikel/a-sinus'),
+    );
   });
 });
