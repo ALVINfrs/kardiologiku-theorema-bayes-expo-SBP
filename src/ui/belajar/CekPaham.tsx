@@ -18,7 +18,11 @@ import type { JawabanSoal } from '../../engine/penilaian';
 import { BATAS_MUAT_MS, denganBatasWaktu } from '../../lib/batasWaktu';
 import { catatKetuk, mulaiKetuk } from '../../lib/ketuk';
 import * as layananBelajar from '../../services/belajar';
-import { prosesJawabanKuis } from '../../services/belajar';
+import { prosesJawabanKuis, xpOptimisUntukJawaban } from '../../services/belajar';
+import {
+  bacaJawabanLaluLokal,
+  tambahXpLokal,
+} from '../../services/cacheBelajar';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { SoalBs } from './soal/SoalBs';
@@ -67,6 +71,18 @@ export function CekPaham({
     setTerkunci(true);
     catatKetuk('cek-paham', mulai);
     if (!pengguna) return;
+    // R3-24: XP optimis — tampil seketika; simpan latar hanya mengoreksi
+    // ke nilai otoritatif (setXpDidapat di resolve). Riwayat dari cache;
+    // slot belum dimuat ⇒ lewati bump.
+    const deltaOptimis = xpOptimisUntukJawaban({
+      soal,
+      jawaban,
+      riwayat: bacaJawabanLaluLokal(pengguna.id),
+    });
+    if (deltaOptimis !== null) {
+      tambahXpLokal(pengguna.id, deltaOptimis);
+      setXpDidapat(deltaOptimis);
+    }
     void (async () => {
       try {
         const repos = await denganBatasWaktu(

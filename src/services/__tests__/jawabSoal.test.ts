@@ -16,7 +16,7 @@ import {
 } from '../../data/repositories/belajar';
 import type { Pengguna } from '../../data/repositories/user';
 import { seedBelajarIfNeeded, seedKbIfNeeded, seedKontenIfNeeded, seedTopikIfNeeded } from '../../data/seed';
-import { jawabSoal, prosesJawabanKuis } from '../belajar';
+import { jawabSoal, prosesJawabanKuis, xpOptimisUntukJawaban } from '../belajar';
 
 vi.mock('expo-crypto', () => ({
   getRandomBytes: (n: number) => {
@@ -338,5 +338,39 @@ describe('prosesJawabanKuis (R3-20: antrean simpan satu jalur)', () => {
     expect(a.xp).toBe(10);
     expect(b.xp).toBe(4);
     db.tutup();
+  });
+});
+
+/** XP optimis (R3-24): delta dari aturan yang sama dengan beriXp, tapi
+    pernahBenar dibaca dari riwayat yang DIKETAHUI (bukan DB). */
+describe('xpOptimisUntukJawaban (R3-24)', () => {
+  const soal = SOAL.find((s) => s.id === 'S-sinus-01') as (typeof SOAL)[number];
+  it('benar pertama ⇒ +10', () => {
+    expect(
+      xpOptimisUntukJawaban({ soal, jawaban: '60–100 kali/menit', riwayat: [] }),
+    ).toBe(10);
+  });
+  it('benar ulang (soal ada di riwayat) ⇒ +4', () => {
+    expect(
+      xpOptimisUntukJawaban({
+        soal,
+        jawaban: '60–100 kali/menit',
+        riwayat: [{ soalId: 'S-sinus-01' }],
+      }),
+    ).toBe(4);
+  });
+  it('salah ⇒ +2 walau pernah dijawab', () => {
+    expect(
+      xpOptimisUntukJawaban({
+        soal,
+        jawaban: '40–60 kali/menit',
+        riwayat: [{ soalId: 'S-sinus-01' }],
+      }),
+    ).toBe(2);
+  });
+  it('riwayat belum dimuat (null) ⇒ null (lewati bump)', () => {
+    expect(
+      xpOptimisUntukJawaban({ soal, jawaban: '60–100 kali/menit', riwayat: null }),
+    ).toBeNull();
   });
 });

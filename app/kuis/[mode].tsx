@@ -64,8 +64,10 @@ import {
   periksaLencana,
   prosesJawabanKuis,
   simpanSkorSesi,
+  xpOptimisUntukJawaban,
   type HasilJawab,
 } from '../../src/services/belajar';
+import { tambahXpLokal } from '../../src/services/cacheBelajar';
 import { useSesi } from '../../src/store/sesi';
 import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
@@ -217,6 +219,10 @@ export default function LayarKuisMode() {
   const [lencanaBaru, setLencanaBaru] = useState<string[]>([]);
   const skorTersimpan = useRef(false);
   const [jawabanLalu, setJawabanLalu] = useState<{ soalId: string; dijawabPada: string }[]>([]);
+  // R3-24: apakah riwayat jawaban berhasil dimuat di tahap mastery —
+  // bump optimis hanya jalan bila riwayat DIKETAHUI (gagal muat ⇒
+  // jawabanLalu [] tidak bisa dibedakan dari "belum pernah menjawab").
+  const [riwayatDimuat, setRiwayatDimuat] = useState(false);
   const [topik, setTopik] = useState<{ id: string; nama: string }[]>([]);
   const [peta, setPeta] = useState<Record<string, string[]>>({});
   const [soal, setSoal] = useState<Soal | null>(null);
@@ -263,6 +269,8 @@ export default function LayarKuisMode() {
       let bankMuatan: Soal[] = SOAL;
       let masteryMuatan: MasteryRingkas[] = [];
       let laluMuatan: { soalId: string; dijawabPada: string }[] = [];
+      // R3-24: riwayat diketahui hanya bila tahap ini berhasil.
+      let riwayatOk = false;
       let repoM: MasteryRepository | null = null;
       let repoJ: KuisJawabanRepository | null = null;
       let repoG: GamifikasiRepository | null = null;
@@ -338,6 +346,7 @@ export default function LayarKuisMode() {
           repoP = hasilTahap.repoP;
           masteryMuatan = hasilTahap.masteryMuatan;
           laluMuatan = hasilTahap.laluMuatan;
+          riwayatOk = true;
         } catch (e) {
           console.warn(
             '[db-lambat] mastery/jawaban DB lambat/gagal — lanjut tanpa riwayat kuis',
@@ -355,6 +364,8 @@ export default function LayarKuisMode() {
         if (terpasang) setTahap(75);
       } else {
         bankMuatan = SOAL;
+        // Tamu: riwayat = sesi ini saja (`sudah`) — diketahui.
+        riwayatOk = true;
         if (terpasang) setTahap(50);
       }
       if (!terpasang) return;
@@ -363,6 +374,7 @@ export default function LayarKuisMode() {
       setBank(bankMuatan);
       setMastery(masteryMuatan);
       setJawabanLalu(laluMuatan);
+      setRiwayatDimuat(riwayatOk);
       setRepoMastery(repoM);
       setRepoJawaban(repoJ);
       setRepoGamifikasi(repoG);
@@ -496,6 +508,26 @@ export default function LayarKuisMode() {
     setFase('umpan');
     // B23: simpan langkah ke riwayat (soal + jawaban + hasil saat dijawab).
     setRiwayat((r) => [...r, { soal, jawaban, hasil: h }]);
+    // R3-24: XP optimis — langsung nambah di state + cache begitu
+    // dijawab, tanpa menunggu kaskade simpan latar (yang bisa antre
+    // ber menit-menit di HP Alvin). Riwayat = jawabanLalu (pramuat +
+    // sesi ini) + sudah. Bila riwayat belum dimuat, lewati bump.
+    const deltaOptimis = riwayatDimuat
+      ? xpOptimisUntukJawaban({
+          soal,
+          jawaban,
+          riwayat: [
+            ...jawabanLalu,
+            ...sudah
+              .filter((id) => !jawabanLalu.some((j) => j.soalId === id))
+              .map((soalId) => ({ soalId })),
+          ],
+        })
+      : null;
+    if (deltaOptimis !== null) {
+      if (pengguna) tambahXpLokal(pengguna.id, deltaOptimis);
+      setXpSesi((x) => x + deltaOptimis);
+    }
     void (async () => {
       try {
         const r = await denganBatasWaktu(
@@ -515,7 +547,10 @@ export default function LayarKuisMode() {
           }),
           BATAS_MUAT_MS,
         );
-        setXpSesi((x) => x + r.xp);
+        // R3-24: simpan mendarat ⇒ hanya SELISIH yang ditambahkan
+        // (delta optimis sudah masuk xpSesi; r.xp membawa bonus streak
+        // + koreksi ±6 bila tebakan pernahBenar meleset).
+        setXpSesi((x) => x + (deltaOptimis === null ? r.xp : r.xp - deltaOptimis));
         if (r.lencanaBaru.length > 0) {
           setLencanaBaru((lama) => [...lama, ...r.lencanaBaru.filter((id) => !lama.includes(id))]);
         }

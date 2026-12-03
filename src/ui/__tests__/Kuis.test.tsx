@@ -22,6 +22,11 @@ import {
 } from '../../content/strings';
 import * as layananBelajar from '../../services/belajar';
 import * as cacheAwal from '../../services/cacheAwal';
+import {
+  aturGamifikasiLokal,
+  batalkanCacheBelajar,
+  cachePengguna,
+} from '../../services/cacheBelajar';
 import { useSesi } from '../../store/sesi';
 import LayarKuisMode from '../../../app/kuis/[mode]';
 import { KartuRekomendasi } from '../belajar/KartuRekomendasi';
@@ -852,5 +857,51 @@ describe('R3-15: "Baca artikel terkait" di kuis membuka artikel topik soal', () 
     await waitFor(() =>
       expect(mockDorong).toHaveBeenCalledWith('/edukasi/artikel/a-sinus'),
     );
+  });
+});
+
+/** XP optimis (R3-24): simpan menggantung selamanya ⇒ XP sesi + cache
+    tetap naik seketika, tanpa menunggu kaskade latar. */
+describe('XP optimis — langsung nambah walau simpan menggantung (R3-24)', () => {
+  beforeEach(() => {
+    batalkanCacheBelajar();
+  });
+
+  it('simpan menggantung selamanya ⇒ ringkasan tetap tampil +10 XP', async () => {
+    pasangRepoPalsu();
+    // Slot gamifikasi dimuat (gerbang) — bump optimis butuh basis.
+    aturGamifikasiLokal('u1', {
+      userId: 'u1',
+      xp: 0,
+      streak: 0,
+      streakTerpanjang: 0,
+      hariAktifTerakhir: null,
+      pembekuanMinggu: null,
+    });
+    jest
+      .spyOn(layananBelajar, 'prosesJawabanKuis')
+      .mockImplementation(() => new Promise<never>(() => {}));
+    await render(<LayarKuisMode />);
+    await waitFor(() =>
+      expect(
+        screen.getByText('Berapa rentang denyut istirahat normal?'),
+      ).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByText('60–100 kali/menit'));
+    await waitFor(() =>
+      expect(
+        (screen.getByTestId('pg-opsi-1').props as Record<string, unknown>)
+          .accessibilityState,
+      ).toEqual({ selected: true, disabled: false }),
+    );
+    fireEvent.press(screen.getByText(KUIS_CEK));
+    await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy());
+    fireEvent.press(screen.getByText(KUIS_LANJUT));
+    await waitFor(() =>
+      expect(screen.getByText(KUIS_RINGKASAN_JUDUL)).toBeTruthy(),
+    );
+    // Simpan tidak pernah selesai — XP sesi tetap +10 (optimis).
+    expect(screen.getByText('+10 XP')).toBeTruthy();
+    expect(cachePengguna.get('u1')?.gamifikasi?.xp).toBe(10);
   });
 });

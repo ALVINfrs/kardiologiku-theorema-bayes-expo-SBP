@@ -896,6 +896,52 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
+### R3-24: XP optimis — langsung nambah di state saat jawab, tanpa tunggu simpan DB — [x] (R3-24 commit menyusul)
+- Perintah Alvin 20:00 WIB: XP harus langsung nambah begitu selesai
+  kuis, TANPA loading, kesimpen di STATE — hub baca dari memori, simpan
+  DB jalan di latar. Diagnosis (log restart42 sesi 19:5x + kode):
+  `prosesJawabanKuis` memberi XP di UJUNG kaskade ~15 putaran DB yang
+  antre di `antreanKuis`; tiap putaran ~1-2 dtk saat antrean padat ⇒
+  kaskade >30 dtk ⇒ anggaran luar 30 dtk berbunyi, pemanggil menyerah,
+  XP baru mendarat menit kemudian (atau tidak). Perbaikan: helper
+  sinkron `xpOptimisUntukJawaban` (aturan sama: benar pertama +10 /
+  ulang +4 / salah +2; pernahBenar dari riwayat yang DIKETAHUI, null
+  bila riwayat belum dimuat ⇒ lewati bump) + `tambahXpLokal` (bump
+  cache gamifikasi sinkron; no-op bila slot belum dimuat) — dipanggil
+  di `cek()` kuis + CekPaham SEBELUM simpan latar; resolve simpan
+  hanya menambah SELISIH (r.xp − delta). `aturGamifikasiLokal` jadi
+  monotonik-maks pada xp (tulis DB tidak pernah menurunkan cache di
+  bawah bump optimis; selisih ±6 terkoreksi pada pendaratan berikut).
+  Tes: vitest helper + tambahXpLokal/maks; jest kuis + cek-paham
+  (simpan menggantung selamanya ⇒ '+10 XP' tetap tampil).
+
+### R3-25: Lencana — invalidasi tertarget + tombol single-flight — [ ]
+- Log restart42 sesi 19:5x: `[lencana] muat` 9× (20ms, 7× ~1,1 dtk,
+  26ms). Akar: (a) `jawabSoal`/`periksaLencana` memanggil
+  `batalkanCachePengguna` (hapus SELURUH entri) tiap jawaban — slot
+  lencana ikut terhapus ⇒ tiap muat jatuh ke DB macet; (b) tombol
+  "Lihat semua lencana" tanpa pengaman ⇒ ketuk berkali-kali (lag)
+  ⇒ 7× navigasi ⇒ 7× mount ⇒ 7× muat. Perbaikan: penulis
+  tulis-terus / batalkan HANYA slot yang diubah (jawabSoal:
+  `aturMasteryLokal` + `tambahJawabanLaluLokal`; periksaLencana:
+  batalkan lencana bila ada baru; tandaiArtikelSelesai: batalkan
+  progres; simpanRiwayat: batalkan riwayatTerbaru) + tombol lencana
+  debounce 1000 mdtk (ref timestamp, ketuk kedua diabaikan).
+
+### R3-26: Rampingkan kaskade simpan kuis (akar timeout) — [ ]
+- Hitung putaran per jawaban (kode): pernahBenar 1 + jawabSoal 3 +
+  beriXp 2 + muat-ulang streak 1 + hitungHariIni 1 + tandaiHariAktif
+  0-2 + periksaLencana 8-9 ≈ 15-18 putaran berurutan — di luar
+  anggaran luar 30 dtk saat tiap putaran ~1-2 dtk di antrean padat.
+  Perbaikan: (a) periksaLencana KELUAR dari kaskade per jawaban
+  (efek akhir sesi SUDAH memeriksanya sekali per sesi — tidak ada
+  kehilangan cakupan untuk kuis; cek-paham menunggu akhir sesi /
+  selesai artikel berikutnya); (b) efek akhir sesi menunggu antrean
+  kosong dulu (`tungguAntreanKuis`) sebelum periksaLencana supaya
+  pemeriksaan melihat semua simpan sesi; (c) beriXp kembalikan streak
+  (hapus muat-ulang streak); (d) jawabSoal pakai ulang repo mastery.
+  Target: ~7-9 putaran per jawaban.
+
 ### R3-23: Hub — muat-ulang gagal ⇒ pertahankan angka/kartu lama — [x] (633a96b)
 - Review akhir mandiri atas branch R3-21/R3-22 (executing-plans;
   perintah Alvin 19:23 WIB: ronde fix pakai skills superpowers):

@@ -127,9 +127,50 @@ export function tandaiProgresLokal(penggunaId: string, artikelId: string): void 
  * (tandaiProgresLokal): baris gamifikasi ditulis walau slot belum ada,
  * karena ini baris LENGKAP yang baru saja dibaca dari DB + disimpan —
  * bukan fabrikasi sebagian.
+ * R3-24: monotonik pada xp — baris DB yang LEBIH RENDAH tidak pernah
+ * menurunkan cache. Alasannya: bump optimis (tambahXpLokal) sudah
+ * menaikkan cache di depan; tulis DB mendarat di belakang dan bisa
+ * memuat total yang lebih kecil (kaskade yang lebih dulu antre).
+ * Field lain (streak, hariAktifTerakhir) tetap dari baris DB.
  */
 export function aturGamifikasiLokal(penggunaId: string, baris: Gamifikasi): void {
   const entri = cachePengguna.get(penggunaId) ?? {};
-  entri.gamifikasi = baris;
+  const xpLama = entri.gamifikasi?.xp ?? 0;
+  entri.gamifikasi = { ...baris, xp: Math.max(baris.xp, xpLama) };
   cachePengguna.set(penggunaId, entri);
+}
+
+/**
+ * Bump XP optimis (R3-24): naikkan XP di cache SEKETIKA (sinkron) saat
+ * soal dijawab — hub yang dibaca sesudah kuis langsung menampilkan XP
+ * baru tanpa menunggu simpan DB mendarat. No-op (null) bila slot
+ * gamifikasi belum dimuat — tanpa basis, tidak bisa menebak angka.
+ * Slot null (pengguna tanpa baris) ⇒ baris baru dari 0 + delta, sama
+ * seperti beriXp untuk lama=null.
+ */
+export function tambahXpLokal(penggunaId: string, delta: number): Gamifikasi | null {
+  const entri = cachePengguna.get(penggunaId);
+  if (!entri || entri.gamifikasi === undefined) return null;
+  const lama = entri.gamifikasi;
+  const baris: Gamifikasi = {
+    userId: penggunaId,
+    xp: (lama?.xp ?? 0) + delta,
+    streak: lama?.streak ?? 0,
+    streakTerpanjang: lama?.streakTerpanjang ?? 0,
+    hariAktifTerakhir: lama?.hariAktifTerakhir ?? null,
+    pembekuanMinggu: lama?.pembekuanMinggu ?? null,
+  };
+  entri.gamifikasi = baris;
+  return baris;
+}
+
+/**
+ * Baca riwayat jawaban HANYA dari memori (R3-24): sinkron, tanpa DB —
+ * dipakai CekPaham untuk `pernahBenar` optimis. null bila slot belum
+ * dimuat (pemanggil melewati bump).
+ */
+export function bacaJawabanLaluLokal(
+  penggunaId: string,
+): { soalId: string; dijawabPada: string }[] | null {
+  return cachePengguna.get(penggunaId)?.jawabanLalu ?? null;
 }

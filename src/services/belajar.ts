@@ -461,6 +461,32 @@ export async function selesaikanArtikel(args: {
 }
 
 /**
+ * XP optimis (R3-24): delta XP untuk satu jawaban, dihitung SINKRON
+ * dari aturan yang sama dengan beriXp (benar pertama +10 / ulang +4 /
+ * salah +2) — tapi `pernahBenar` dibaca dari riwayat yang DIKETAHUI
+ * (state layar / cache), bukan dari DB. Dipakai `cek()` supaya XP
+ * langsung nambah di state begitu dijawab, tanpa menunggu kaskade
+ * simpan yang antre di belakang. `riwayat: null` = riwayat belum
+ * dimuat (tidak diketahui) ⇒ null — pemanggil melewati bump, lebih
+ * aman daripada menebak +10 yang bisa terkoreksi turun.
+ */
+export function xpOptimisUntukJawaban(args: {
+  soal: Soal;
+  jawaban: JawabanSoal;
+  riwayat: { soalId: string }[] | null;
+}): number | null {
+  const { soal, jawaban, riwayat } = args;
+  if (riwayat === null) return null;
+  const benar = benarUntuk(soal, jawaban);
+  const kejadian: KejadianXp = benar
+    ? riwayat.some((j) => j.soalId === soal.id)
+      ? { jenis: 'jawaban_benar_ulang' }
+      : { jenis: 'jawaban_benar_pertama' }
+    : { jenis: 'jawaban_salah' };
+  return hitungXp(kejadian);
+}
+
+/**
  * Proses satu jawaban kuis lengkap (T-514): jawabSoal + XP (+10 benar
  * pertama kali / +4 ulang / +2 salah; tamu dihitung di memori) +
  * hari aktif bila hari ini sudah ≥ 5 soal dijawab + cek lencana.

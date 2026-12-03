@@ -10,6 +10,10 @@ import {
   KUIS_PILIH_JAWABAN_DULU,
 } from '../../content/strings';
 import * as layananBelajar from '../../services/belajar';
+import {
+  batalkanCacheBelajar,
+  cachePengguna,
+} from '../../services/cacheBelajar';
 import { CekPaham } from '../belajar/CekPaham';
 import { opsiPilihan } from '../belajar/soal/jawaban';
 
@@ -201,5 +205,37 @@ describe('B19: cek-paham bisa dicek', () => {
       { timeout: 2000 },
     );
     spyPeringat.mockRestore();
+  });
+});
+
+/** XP optimis (R3-24): simpan menggantung selamanya ⇒ +10 XP langsung
+    tampil, tanpa menunggu kaskade latar. */
+describe('XP optimis (R3-24)', () => {
+  beforeEach(() => {
+    batalkanCacheBelajar();
+  });
+
+  it('simpan menggantung selamanya ⇒ +10 XP langsung tampil', async () => {
+    pasangRepoPalsu();
+    // Slot gamifikasi + riwayat dimuat (gerbang) — bump butuh keduanya.
+    cachePengguna.set('u1', {
+      gamifikasi: {
+        userId: 'u1',
+        xp: 0,
+        streak: 0,
+        streakTerpanjang: 0,
+        hariAktifTerakhir: null,
+        pembekuanMinggu: null,
+      },
+      jawabanLalu: [],
+    });
+    jest
+      .spyOn(layananBelajar, 'prosesJawabanKuis')
+      .mockImplementation(() => new Promise<never>(() => {}));
+    await render(<CekPaham soalId={SOAL_PG.id} pengguna={penggunaU1()} />);
+    await jawabBenarLaluCek();
+    await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy());
+    expect(screen.getByText('+10 XP')).toBeTruthy();
+    expect(cachePengguna.get('u1')?.gamifikasi?.xp).toBe(10);
   });
 });
