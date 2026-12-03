@@ -1,10 +1,14 @@
 // B13: batas waktu muat DB — janji yang menggantung tidak boleh membekukan layar.
 import { describe, expect, it } from 'vitest';
-import { BATAS_MUAT_MS, denganBatasWaktu } from '../batasWaktu';
+import { BATAS_MUAT_KB_MS, BATAS_MUAT_MS, denganBatasWaktu } from '../batasWaktu';
 
 describe('denganBatasWaktu (B13)', () => {
-  it('BATAS_MUAT_MS = 10000 (DEC-83: jaring pengaman — muat DB di HP Alvin ~5 dtk)', () => {
-    expect(BATAS_MUAT_MS).toBe(10000);
+  it('BATAS_MUAT_MS = 30000 (DEC-84: jaring pengaman — muat DB di HP Alvin 10–25 dtk)', () => {
+    expect(BATAS_MUAT_MS).toBe(30000);
+  });
+
+  it('BATAS_MUAT_KB_MS = 60000 (DEC-84: muat KB 8 SELECT — rantai terpanjang)', () => {
+    expect(BATAS_MUAT_KB_MS).toBe(60000);
   });
 
   it('janji cepat → nilainya', async () => {

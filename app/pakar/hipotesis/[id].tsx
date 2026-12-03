@@ -9,7 +9,7 @@ import { Button } from '../../../src/ui/components/Button';
 import { Chip } from '../../../src/ui/components/Chip';
 import { Muatan } from '../../../src/ui/components/Muatan';
 import { useSesi } from '../../../src/store/sesi';
-import { BATAS_MUAT_MS, denganBatasWaktu } from '../../../src/lib/batasWaktu';
+import { BATAS_MUAT_KB_MS, denganBatasWaktu } from '../../../src/lib/batasWaktu';
 import {
   detailHipotesis,
   muatKb,
@@ -93,7 +93,7 @@ function LayarDalam() {
       try {
         const [d, k] = await denganBatasWaktu(
           Promise.all([detailHipotesis(id), muatKb()]),
-          BATAS_MUAT_MS,
+          BATAS_MUAT_KB_MS,
         );
         if (!terpasang) return;
         if (!d) {

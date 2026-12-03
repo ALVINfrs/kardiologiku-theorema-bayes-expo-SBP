@@ -31,6 +31,7 @@ import type { HasilImpor } from '../../services/kb';
 jest.mock('../../lib/batasWaktu', () => ({
   ...(jest.requireActual('../../lib/batasWaktu') as Record<string, unknown>),
   BATAS_MUAT_MS: 50,
+  BATAS_MUAT_KB_MS: 50,
 }));
 
 const KB_PALSU: BasisPengetahuan = {

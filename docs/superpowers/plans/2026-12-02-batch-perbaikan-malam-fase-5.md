@@ -669,3 +669,18 @@ verifikasi penuh; cek HP: lencana buka ≤~5 dtk atau galat + coba lagi.
 `setMuatUlang(n+1)` + log `[lencana] muat <n>ms`. Tes baru 3 (semua FAIL
 sebelum perbaikan); tes B11 tetap hijau. BATAS_MUAT_MS di-mock 50 di
 PetaBelajar.test.tsx.
+
+## RONDE 2 (R2) — verdict HP 3 Des 07:21–07:25 WIB: semua 5 butir ronde 1 MASIH gagal
+
+Bukti log `restart32.log`: init DB 7103ms → 11804ms (seed 0 baris —
+bukan seed); artikel 16 10833ms; pakar/lencana/rekomendasi/tandai-selesai
+semua 'batas-waktu' di 10 dtk. Bundle BARU terbukti dipakai (teks Lencana
+E2E-5). GL error membuktikan Remote JS Debugging MASIH NYALA.
+- [ ] **R2-1:** Alvin matikan debugging + tutup penuh Expo Go + buka lagi
+  (eksperimen penentu).
+- [x] **R2-2 (DEC-84):** BATAS_MUAT_MS 10 → 30 dtk; BATAS_MUAT_KB_MS 60 dtk
+  (hub + editor Pakar). SELESAI 3 Des ~07:37 WIB — komit `768d4fa`.
+- [ ] **R2-3:** paralelkan query independen (lencana topik+lencana;
+  kartu topik+peta+mastery) via Promise.all.
+- [ ] **R2-4:** janji in-flight di `muatKb` (Coba lagi gabung load yang
+  jalan). Preload latar DITUNDA (risiko antrekan DB seri).

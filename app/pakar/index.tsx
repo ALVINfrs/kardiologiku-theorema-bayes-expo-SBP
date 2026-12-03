@@ -10,7 +10,7 @@ import { Button } from '../../src/ui/components/Button';
 import { Dialog } from '../../src/ui/components/Dialog';
 import { Muatan } from '../../src/ui/components/Muatan';
 import { useSesi } from '../../src/store/sesi';
-import { BATAS_MUAT_MS, denganBatasWaktu } from '../../src/lib/batasWaktu';
+import { BATAS_MUAT_KB_MS, BATAS_MUAT_MS, denganBatasWaktu } from '../../src/lib/batasWaktu';
 import {
   bagikanKb,
   daftarLog,
@@ -104,7 +104,7 @@ function LayarDalam() {
       const mulai = Date.now();
       setGagalMuat(false);
       // KB wajib ada untuk tampil — gagal/timeout ⇒ galat + coba lagi.
-      const kbBaru = await denganBatasWaktu(muatKb(), BATAS_MUAT_MS).catch(
+      const kbBaru = await denganBatasWaktu(muatKb(), BATAS_MUAT_KB_MS).catch(
         (e: unknown) => {
           console.warn(
             '[pakar] muat KB gagal — hub tidak tampil',
