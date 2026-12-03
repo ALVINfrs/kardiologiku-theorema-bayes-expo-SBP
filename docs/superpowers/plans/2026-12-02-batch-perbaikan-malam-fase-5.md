@@ -915,7 +915,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   Tes: vitest helper + tambahXpLokal/maks; jest kuis + cek-paham
   (simpan menggantung selamanya ⇒ '+10 XP' tetap tampil).
 
-### R3-25: Lencana — invalidasi tertarget + tombol single-flight — [ ]
+### R3-25: Lencana — invalidasi tertarget + tombol single-flight — [x] (R3-25 commit menyusul)
 - Log restart42 sesi 19:5x: `[lencana] muat` 9× (20ms, 7× ~1,1 dtk,
   26ms). Akar: (a) `jawabSoal`/`periksaLencana` memanggil
   `batalkanCachePengguna` (hapus SELURUH entri) tiap jawaban — slot

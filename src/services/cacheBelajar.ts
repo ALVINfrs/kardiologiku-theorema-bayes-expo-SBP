@@ -174,3 +174,67 @@ export function bacaJawabanLaluLokal(
 ): { soalId: string; dijawabPada: string }[] | null {
   return cachePengguna.get(penggunaId)?.jawabanLalu ?? null;
 }
+
+/** Batalkan SATU slot cache pengguna (R3-25) — penulis hanya membatalkan
+    slot yang diubahnya, bukan seluruh entri (dulu `batalkanCachePengguna`
+    menghapus gamifikasi/progres/lencana/masteri sekaligus tiap jawaban,
+    sehingga tiap muat lencana jatuh ke DB macet). */
+export function batalkanMasteryLokal(penggunaId: string): void {
+  const entri = cachePengguna.get(penggunaId);
+  if (entri) delete entri.mastery;
+}
+
+export function batalkanJawabanLaluLokal(penggunaId: string): void {
+  const entri = cachePengguna.get(penggunaId);
+  if (entri) delete entri.jawabanLalu;
+}
+
+export function batalkanLencanaLokal(penggunaId: string): void {
+  const entri = cachePengguna.get(penggunaId);
+  if (entri) delete entri.lencana;
+}
+
+export function batalkanProgresLokal(penggunaId: string): void {
+  const entri = cachePengguna.get(penggunaId);
+  if (entri) delete entri.progres;
+}
+
+export function batalkanRiwayatLokal(penggunaId: string): void {
+  const entri = cachePengguna.get(penggunaId);
+  if (entri) delete entri.riwayatTerbaru;
+}
+
+/**
+ * Tulis-terus mastery (R3-25): sesudah simpan mastery berhasil, cache
+ * langsung memegang pl + jumlahJawab baru — tanpa menghapus slot lain.
+ * No-op bila slot mastery belum dimuat (tidak membuat daftar sebagian).
+ */
+export function aturMasteryLokal(
+  penggunaId: string,
+  topikId: string,
+  pl: number,
+  jumlahJawab: number,
+): void {
+  const entri = cachePengguna.get(penggunaId);
+  if (!entri?.mastery) return;
+  const diperbarui = new Date().toISOString();
+  const ada = entri.mastery.find((m) => m.topikId === topikId);
+  if (ada) {
+    ada.pl = pl;
+    ada.jumlahJawab = jumlahJawab;
+    ada.diperbarui = diperbarui;
+  } else {
+    entri.mastery.push({ userId: penggunaId, topikId, pl, jumlahJawab, diperbarui });
+  }
+}
+
+/**
+ * Tulis-terus riwayat jawaban (R3-25): sesudah catat jawaban berhasil,
+ * cache langsung mendapat butir baru — slot tetap hangat untuk bump
+ * optimis CekPaham berikutnya. No-op bila slot belum dimuat.
+ */
+export function tambahJawabanLaluLokal(penggunaId: string, soalId: string): void {
+  const entri = cachePengguna.get(penggunaId);
+  if (!entri?.jawabanLalu) return;
+  entri.jawabanLalu.push({ soalId, dijawabPada: new Date().toISOString() });
+}

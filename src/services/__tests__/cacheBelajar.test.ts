@@ -4,9 +4,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   aturGamifikasiLokal,
+  aturMasteryLokal,
   bacaJawabanLaluLokal,
   batalkanCacheBelajar,
+  batalkanLencanaLokal,
   cachePengguna,
+  tambahJawabanLaluLokal,
   tambahXpLokal,
 } from '../cacheBelajar';
 import type { Gamifikasi } from '../../data/repositories/belajar';
@@ -60,5 +63,44 @@ describe('tambahXpLokal + bacaJawabanLaluLokal (R3-24)', () => {
     expect(bacaJawabanLaluLokal('u1')).toEqual([
       { soalId: 'S-sinus-01', dijawabPada: '2026-12-02T00:00:00.000Z' },
     ]);
+  });
+});
+
+describe('invalidasi tertarget + tulis-terus (R3-25)', () => {
+  beforeEach(() => batalkanCacheBelajar());
+
+  it('aturMasteryLokal: topik ada ⇒ pl + jumlahJawab diperbarui; baru ⇒ ditambah', () => {
+    cachePengguna.set('u1', {
+      mastery: [
+        { userId: 'u1', topikId: 'sinus', pl: 0.2, jumlahJawab: 1, diperbarui: '2026-12-02T00:00:00.000Z' },
+      ],
+    });
+    aturMasteryLokal('u1', 'sinus', 0.5526, 2);
+    expect(cachePengguna.get('u1')?.mastery).toEqual([
+      { userId: 'u1', topikId: 'sinus', pl: 0.5526, jumlahJawab: 2, diperbarui: expect.any(String) },
+    ]);
+    aturMasteryLokal('u1', 'pvc', 0.3, 1);
+    expect(cachePengguna.get('u1')?.mastery).toHaveLength(2);
+  });
+
+  it('aturMasteryLokal: slot belum dimuat ⇒ no-op', () => {
+    aturMasteryLokal('u1', 'sinus', 0.5, 1);
+    expect(cachePengguna.has('u1')).toBe(false);
+  });
+
+  it('tambahJawabanLaluLokal: slot belum dimuat ⇒ no-op; dimuat ⇒ menambah', () => {
+    tambahJawabanLaluLokal('u1', 'S-sinus-01');
+    expect(cachePengguna.has('u1')).toBe(false);
+    cachePengguna.set('u1', { jawabanLalu: [] });
+    tambahJawabanLaluLokal('u1', 'S-sinus-01');
+    expect(cachePengguna.get('u1')?.jawabanLalu).toHaveLength(1);
+    expect(cachePengguna.get('u1')?.jawabanLalu?.[0].soalId).toBe('S-sinus-01');
+  });
+
+  it('batalkanLencanaLokal: hanya lencana yang hilang, gamifikasi tetap', () => {
+    cachePengguna.set('u1', { gamifikasi: BARIS(120), lencana: ['a', 'b'] });
+    batalkanLencanaLokal('u1');
+    expect(cachePengguna.get('u1')?.lencana).toBeUndefined();
+    expect(cachePengguna.get('u1')?.gamifikasi?.xp).toBe(120);
   });
 });

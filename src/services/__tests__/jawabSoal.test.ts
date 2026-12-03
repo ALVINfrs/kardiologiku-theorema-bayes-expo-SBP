@@ -2,7 +2,7 @@
 // (User+), tamu tidak menulis DB. Vitest, adapter node:sqlite +
 // repository disuntik (tanpa dapatkanDb). expo-crypto di-mock
 // (modul aslinya menarik rantai expo yang butuh __DEV__).
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SOAL } from '../../content/soal';
 import { buatDbMemori } from '../../data/__tests__/bantuanNode';
 import { jalankanMigrasi } from '../../data/migrations';
@@ -17,6 +17,7 @@ import {
 import type { Pengguna } from '../../data/repositories/user';
 import { seedBelajarIfNeeded, seedKbIfNeeded, seedKontenIfNeeded, seedTopikIfNeeded } from '../../data/seed';
 import { jawabSoal, prosesJawabanKuis, xpOptimisUntukJawaban } from '../belajar';
+import { batalkanCacheBelajar, cachePengguna } from '../cacheBelajar';
 
 vi.mock('expo-crypto', () => ({
   getRandomBytes: (n: number) => {
@@ -372,5 +373,42 @@ describe('xpOptimisUntukJawaban (R3-24)', () => {
     expect(
       xpOptimisUntukJawaban({ soal, jawaban: '60–100 kali/menit', riwayat: null }),
     ).toBeNull();
+  });
+});
+
+/** jawabSoal tulis-terus (R3-25): tidak lagi menghapus seluruh entri
+    cache pengguna — slot lencana/gamifikasi tetap hangat. */
+describe('jawabSoal tulis-terus (R3-25)', () => {
+  beforeEach(() => batalkanCacheBelajar());
+  it('jawabSoal tidak menghapus slot lencana/gamifikasi; mastery + jawaban ditulis-terus', async () => {
+    const db = await siapkanDb();
+    cachePengguna.set('u1', {
+      gamifikasi: {
+        userId: 'u1',
+        xp: 120,
+        streak: 5,
+        streakTerpanjang: 5,
+        hariAktifTerakhir: '2026-12-02',
+        pembekuanMinggu: null,
+      },
+      lencana: ['kuis_perdana'],
+      mastery: [],
+      jawabanLalu: [],
+    });
+    const h = await jawabSoal({
+      pengguna: PENGGUNA,
+      soal: SOAL_SINUS(),
+      jawaban: '60–100 kali/menit',
+      mode: 'latihan',
+      repoMastery: db.repoM,
+      repoJawaban: db.repoJ,
+    });
+    expect(h.benar).toBe(true);
+    const entri = cachePengguna.get('u1');
+    expect(entri?.lencana).toEqual(['kuis_perdana']);
+    expect(entri?.gamifikasi?.xp).toBe(120);
+    expect(entri?.mastery?.find((m) => m.topikId === 'sinus')?.pl).toBeCloseTo(0.5526, 4);
+    expect(entri?.jawabanLalu?.some((j) => j.soalId === 'S-sinus-01')).toBe(true);
+    db.tutup();
   });
 });

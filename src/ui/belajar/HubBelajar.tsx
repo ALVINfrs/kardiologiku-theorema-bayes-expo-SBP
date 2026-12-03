@@ -69,6 +69,9 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
   const dimuatRef = useRef(false);
   const progresDimuatRef = useRef(false);
   const riwayatDimuatRef = useRef(false);
+  // R3-25: stempel ketuk lencana terakhir (single-flight — ketuk
+  // berkali-kali saat lag hanya menghasilkan satu navigasi).
+  const terakhirKetukLencana = useRef(0);
   // B18: null = belum dimuat; [] = tidak ada yang sedang dibaca.
   const [lanjutkan, setLanjutkan] = useState<KartuLanjutkan[] | null>(null);
   // B21: null = belum dimuat; [] = belum ada deteksi. E2E-4: daftar kosong
@@ -304,7 +307,14 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
         <Button
           label={EDUKASI_LIHAT_LENCANA}
           varian="secondary"
-          onPress={() => router.push('/edukasi/lencana')}
+          onPress={() => {
+            const kini = Date.now();
+            // R3-25: single-flight — ketuk kedua dalam 1 detik diabaikan
+            // (log restart42: 7× muat lencana dari ketuk berkali-kali).
+            if (kini - terakhirKetukLencana.current < 1000) return;
+            terakhirKetukLencana.current = kini;
+            router.push('/edukasi/lencana');
+          }}
         />
       </View>
     </View>

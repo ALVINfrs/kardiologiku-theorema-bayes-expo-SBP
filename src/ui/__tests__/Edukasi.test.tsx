@@ -25,6 +25,7 @@ import {
   EDUKASI_LANJUTKAN_KOSONG,
   EDUKASI_LANJUTKAN_PERSEN,
   EDUKASI_LANJUTKAN_TOMBOL,
+  EDUKASI_LIHAT_LENCANA,
   EDUKASI_MASUK_SIMPAN,
   EDUKASI_MITOS_JUDUL,
   EDUKASI_REKOMENDASI_KOSONG,
@@ -652,5 +653,23 @@ describe('Edukasi hub — muat-ulang gagal ⇒ angka lama dipertahankan (R3-23)'
     await rerender(<LayarEdukasi />);
     await waitFor(() => expect(spyProgres).toHaveBeenCalledTimes(2));
     expect(screen.getByTestId('lanjutkan-a1')).toBeTruthy();
+  });
+});
+
+/** Tombol lencana single-flight (R3-25): ketuk berkali-kali saat lag
+    (log restart42: 7× muat lencana) hanya menghasilkan satu navigasi.
+    DUA press dalam satu tes — describe ini TERAKHIR di file (temuan
+    R3-22: dua press meracuni render tes sesudahnya). */
+describe('Tombol lencana single-flight (R3-25)', () => {
+  it('ketuk dua kali berurutan ⇒ hanya satu navigasi', async () => {
+    pasangRepoPalsu();
+    await render(<LayarEdukasi />);
+    await waitFor(() =>
+      expect(screen.getByText(EDUKASI_LIHAT_LENCANA)).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByText(EDUKASI_LIHAT_LENCANA));
+    fireEvent.press(screen.getByText(EDUKASI_LIHAT_LENCANA));
+    expect(mockDorong).toHaveBeenCalledTimes(1);
+    expect(mockDorong).toHaveBeenCalledWith('/edukasi/lencana');
   });
 });

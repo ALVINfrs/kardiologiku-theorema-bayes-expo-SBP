@@ -28,7 +28,7 @@ import {
   type KejadianXp,
 } from '../engine/gamifikasi';
 import { benarUntuk, type JawabanSoal } from '../engine/penilaian';
-import { aturGamifikasiLokal, batalkanCachePengguna, bacaProgresLokal, tandaiProgresLokal } from './cacheBelajar';
+import { aturGamifikasiLokal, aturMasteryLokal, bacaProgresLokal, batalkanLencanaLokal, batalkanProgresLokal, tambahJawabanLaluLokal, tandaiProgresLokal } from './cacheBelajar';
 import { keHex } from './kataSandi';
 
 export interface HasilJawab {
@@ -83,8 +83,9 @@ export async function jawabSoal(args: {
         repoM.simpan(pengguna.id, soal.topikId, plSesudah, jumlahJawab + 1),
         BATAS_MUAT_MS,
       );
-      // R3-1: mastery berubah ⇒ cache pengguna batal (baca berikut muat ulang).
-      batalkanCachePengguna(pengguna.id);
+      // R3-25: tulis-terus mastery (bukan batalkan seluruh entri) — slot
+      // lencana/gamifikasi/progres tetap hangat.
+      aturMasteryLokal(pengguna.id, soal.topikId, plSesudah, jumlahJawab + 1);
       const repoJ =
         repoJawaban ??
         (await denganBatasWaktu(buatKuisJawabanRepository(), BATAS_MUAT_MS));
@@ -101,6 +102,8 @@ export async function jawabSoal(args: {
         }),
         BATAS_MUAT_MS,
       );
+      // R3-25: tulis-terus riwayat jawaban — slot tetap hangat.
+      tambahJawabanLaluLokal(pengguna.id, soal.id);
     } catch (e) {
       console.warn('[belajar] simpan jawaban gagal — hasil tetap dikembalikan', e);
     }
@@ -275,8 +278,9 @@ export async function periksaLencana(args: {
   const sudah = new Set(await repoL.daftar(pengguna.id));
   const baru = cekLencana(keadaan).filter((id) => !sudah.has(id));
   for (const id of baru) await repoL.simpan(pengguna.id, id);
-  // R3-1: lencana baru ⇒ cache pengguna batal.
-  if (baru.length > 0) batalkanCachePengguna(pengguna.id);
+  // R3-25: hanya slot lencana yang berubah — slot lain tetap hangat
+  // (dulu batalkan seluruh entri ⇒ muat lencana berikut jatuh ke DB).
+  if (baru.length > 0) batalkanLencanaLokal(pengguna.id);
   return baru;
 }
 
@@ -312,8 +316,8 @@ export async function tandaiArtikelSelesai(args: {
   const lama = await repoP.muat(args.pengguna.id, args.artikelId);
   const sudah = lama?.selesai === 1;
   await repoP.simpan(args.pengguna.id, args.artikelId, 100, 1);
-  // R3-1: progres berubah ⇒ cache pengguna batal.
-  batalkanCachePengguna(args.pengguna.id);
+  // R3-25: hanya slot progres yang berubah.
+  batalkanProgresLokal(args.pengguna.id);
   const baca = await repoP.muat(args.pengguna.id, args.artikelId);
   return { sudahSelesaiSebelumnya: sudah, tersimpan: baca?.selesai === 1 };
 }
