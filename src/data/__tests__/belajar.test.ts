@@ -248,6 +248,26 @@ describe('repository gamifikasi (T-514)', () => {
     tutup();
   });
 
+  it('ProgresBaca: selesai tidak pernah turun + persen tidak mundur (R3-10)', async () => {
+    const { executor, tutup } = await dbLengkap();
+    const repo = new ProgresBacaRepository(executor);
+    await repo.simpan('u1', 'art-bayes', 100, 1);
+    // Simpan scroll yang datang belakangan (closure basi selesai=false,
+    // atau momentum scroll sesudah ketuk "Tandai selesai") tidak boleh
+    // menimpa selesai=1 — inilah yang bikin lencana "Sudah dibaca"
+    // muncul lalu hilang di HP Alvin (baca-balik kosong, log restart40).
+    await repo.simpan('u1', 'art-bayes', 40, 0);
+    const baca = await repo.muat('u1', 'art-bayes');
+    expect(baca?.persen).toBe(100);
+    expect(baca?.selesai).toBe(1);
+    // Maju tetap bisa: 45 → 80 (belum selesai) naik seperti biasa.
+    await repo.simpan('u1', 'art-konduksi-ekg', 45, 0);
+    await repo.simpan('u1', 'art-konduksi-ekg', 80, 0);
+    expect((await repo.muat('u1', 'art-konduksi-ekg'))?.persen).toBe(80);
+    expect((await repo.muat('u1', 'art-konduksi-ekg'))?.selesai).toBe(0);
+    tutup();
+  });
+
   it('KuisJawaban: hitungBenarPerTipe + pernahBenar + hitungHariIni', async () => {
     const { executor, tutup } = await dbLengkap();
     const repo = new KuisJawabanRepository(executor);

@@ -424,10 +424,17 @@ export class ProgresBacaRepository {
 
   async simpan(userId: string, artikelId: string, persen: number, selesai: number): Promise<void> {
     await pastikanPenggunaAda(this.ex, userId);
+    // R3-10: progres MONOTONIK — selesai=1 tidak boleh ditimpa jadi 0,
+    // persen tidak boleh mundur. Di HP Alvin, simpan scroll (fire-and-
+    // forget, closure `selesai` basi) mendarat SESUDAH simpan "Tandai
+    // selesai" tapi SEBELUM baca-baliknya — baris kembali selesai=0,
+    // lencana "Sudah dibaca" muncul lalu hilang (log restart40).
     await this.ex.runAsync(
       `INSERT INTO belajar_progres (user_id, artikel_id, persen, selesai, diperbarui) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT(user_id, artikel_id) DO UPDATE SET
-         persen = excluded.persen, selesai = excluded.selesai, diperbarui = excluded.diperbarui`,
+         persen = MAX(excluded.persen, belajar_progres.persen),
+         selesai = MAX(excluded.selesai, belajar_progres.selesai),
+         diperbarui = excluded.diperbarui`,
       [userId, artikelId, persen, selesai, sekarang()],
     );
   }

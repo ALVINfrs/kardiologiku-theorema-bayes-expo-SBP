@@ -835,3 +835,19 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   1 vitest (preload jawaban); tes Kuis B17 diperbarui (proses
   menggantung ⇒ umpan balik langsung + tombol tidak memuat; simpan
   di latar ditunggu via waitFor).
+
+### R3-10: Progres baca monotonik — lencana Sudah dibaca nempel — [x] (hash menyusul — komit ini)
+- Perintah Alvin 16:55 WIB + 2 screenshot 16:52 (7 dtk berselang):
+  lencana "Sudah dibaca" MUNCUL lalu HILANG — dibuka lagi balik
+  jadi "Tandai selesai". Bukti log restart40: `[ketuk]
+  tandai-selesai` ×3 lalu `[pembaca] tandai-selesai belum tersimpan
+  (baca-balik kosong)`. Akar (balapan tulis-tulis): simpan scroll
+  fire-and-forget (closure `selesai` basi = false) mendarat sesudah
+  simpan tandai (100,1) tapi sebelum baca-baliknya — baris kembali
+  selesai=0. Perbaikan (DEC-89): `ProgresBacaRepository.simpan`
+  UPSERT monotonik — `persen/selesai = MAX(...)` — selesai=1 tidak
+  bisa ditimpa 0 oleh penulis mana pun, persen tidak mundur. Tes
+  baru 1 vitest (100/1 lalu 40/0 ⇒ tetap 100/1; 45→80 tetap naik).
+  Catatan: 1 run Jest sempat 2 gagal di 1 suite, 2 run penuh
+  berikutnya 544/544 hijau — flake timing paralel (pola B4 R3-2),
+  bukan regresi.
