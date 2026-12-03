@@ -44,6 +44,8 @@ npx eas build --platform android --profile preview --non-interactive
 
 Profil `preview` di `eas.json` menghasilkan APK (`buildType: apk`, `distribution: internal`). Login akun Expo dulu (`npx eas login`) sebelum build; build gratis di tier free — bila Expo meminta pembayaran, berhenti dan tanyakan pemilik.
 
+**Download APK preview (build 79e7eaf0, selesai 3 Des 2026, commit 41a3f24):** https://expo.dev/artifacts/eas/2oK-qwGBECcQQms6AowPaXNNP2ZmMNMtnamXs8riiDI.apk — instal langsung di HP Android (tanpa Expo Go). Halaman build: https://expo.dev/accounts/alvinfrss/projects/kardiologiku/builds/79e7eaf0-5bf5-4689-adbc-00d19317a96c
+
 ## Alur pengguna
 
 Lima tab: **Beranda, Simulasi, Deteksi, Edukasi, Profil.**
