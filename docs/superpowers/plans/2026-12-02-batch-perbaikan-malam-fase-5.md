@@ -896,6 +896,18 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
+### R3-19: Jurnal — cache dulu, semua fase berbatas + ber-log, tombol coba lagi — [x] (R3-19 commit menyusul)
+- Laporan Alvin 18:27 WIB: Jurnal stuck "Memuat jurnal..." (koneksi
+  HP 0,74 KB/s); log restart41 sesi 18:25 NOL baris [jurnal] — fetch
+  tidak nge-log. Akar: B15 hanya membatasi fase jaringan; simpan
+  cache 10× + baca cache offline tanpa batas ⇒ menggantung di antrean
+  macet. Perbaikan (DEC-98): helper `bacaCacheSegar` berbatas +
+  ekspor `bacaJurnalCache`; simpan cache best-effort berbatas; semua
+  jalur ber-log `[jurnal]`; layar cache-dulu + segarkan di latar
+  (pelindung balapan) + EmptyState dengan tombol "Coba lagi". Tes
+  baru 6 (3 layanan + 3 layar). TOTAL 1187 hijau (vitest 604 +
+  jest 583).
+
 ### R3-18: Tandai selesai — satu pernyataan + tulis lokal dulu — [x] (b64f109)
 - Laporan Alvin 18:23 WIB: tandai selesai masih balik jadi tombol
   sesudah keluar app. Bukti log restart40 sesi 18:1x (bundle R3-16):

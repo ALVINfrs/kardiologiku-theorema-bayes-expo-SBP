@@ -9,8 +9,9 @@ import {
   EDUKASI_JURNAL_BUKA,
   EDUKASI_JURNAL_TERSIMPAN,
   EDUKASI_JURNAL_TIDAK_ADA,
+  GERBANG_COBA_LAGI,
 } from '../../content/strings';
-import type { HasilJurnal } from '../../services/pubmed';
+import type { HasilJurnal, Jurnal } from '../../services/pubmed';
 
 const JURNAL_PALSU: HasilJurnal = {
   jurnal: [
@@ -36,6 +37,9 @@ const JURNAL_PALSU: HasilJurnal = {
   dariCache: false,
 };
 
+const mockBacaCache = jest.fn(
+  async (_hipotesisId?: string): Promise<Jurnal[]> => [],
+);
 const mockCariJurnal = jest.fn(
   async (_query: string, _hipotesisId?: string): Promise<HasilJurnal> => JURNAL_PALSU,
 );
@@ -43,11 +47,14 @@ jest.mock('../../services/pubmed', () => ({
   // Bungkus fungsi: pabrik jest.mock dievaluasi sebelum const
   // mockCariJurnal terinisialisasi — referensi langsung jadi undefined.
   cariJurnal: (...args: [string, string?]) => mockCariJurnal(...args),
+  bacaJurnalCache: (...args: [string?]) => mockBacaCache(...args),
   kueriHipotesis: (id: string) => `kueri-${id}`,
 }));
 
 describe('Layar Jurnal (T-503)', () => {
   beforeEach(() => {
+    mockBacaCache.mockClear();
+    mockBacaCache.mockImplementation(async () => []);
     mockCariJurnal.mockClear();
     mockCariJurnal.mockImplementation(async () => JURNAL_PALSU);
     jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
@@ -121,5 +128,75 @@ describe('B15: cariJurnal menolak ⇒ EmptyState, bukan Muatan abadi', () => {
     await render(<LayarJurnal />);
     await waitFor(() => expect(screen.getByText(EDUKASI_JURNAL_TIDAK_ADA)).toBeTruthy());
     expect(screen.queryByTestId('muatan')).toBeNull();
+  });
+});
+
+describe('R3-19: Jurnal — cache dulu, coba lagi', () => {
+  // R3-19 describe ada di luar 'Layar Jurnal (T-503)' — beforeEach
+  // di sana tidak berlaku di sini, jadi reset mock sendiri (kalau
+  // tidak, implementasi mock dari tes sebelumnya menempel).
+  beforeEach(() => {
+    mockBacaCache.mockClear();
+    mockBacaCache.mockImplementation(async () => []);
+    mockCariJurnal.mockClear();
+    mockCariJurnal.mockImplementation(async () => JURNAL_PALSU);
+  });
+
+  const JURNAL_CACHE: Jurnal[] = [
+    {
+      pmid: '777',
+      judul: 'Artikel cache lama',
+      penulis: 'Cache A',
+      jurnal: 'Cache J',
+      tahun: 2019,
+      doi: null,
+      url: 'https://pubmed.ncbi.nlm.nih.gov/777/',
+    },
+  ];
+
+  it('cache tampil duluan + label tersimpan, jaringan menyusul ganti daftar', async () => {
+    mockBacaCache.mockImplementation(async () => JURNAL_CACHE);
+    let selesaikanJaringan!: (v: HasilJurnal) => void;
+    const janjiJaringan = new Promise<HasilJurnal>((selesai) => {
+      selesaikanJaringan = selesai;
+    });
+    mockCariJurnal.mockImplementation(() => janjiJaringan);
+    await render(<LayarJurnal />);
+    await expect(screen.findByText('Artikel cache lama')).resolves.toBeTruthy();
+    expect(screen.getByTestId('jurnal-tersimpan')).toBeTruthy();
+    expect(screen.queryByTestId('muatan')).toBeNull();
+    selesaikanJaringan(JURNAL_PALSU);
+    await expect(
+      screen.findByText('Atrial fibrillation: a review'),
+    ).resolves.toBeTruthy();
+    expect(screen.queryByText('Artikel cache lama')).toBeNull();
+    expect(screen.queryByTestId('jurnal-tersimpan')).toBeNull();
+  });
+
+  it('cache kosong + jaringan gagal ⇒ EmptyState + Coba lagi; ketuk ⇒ cari lagi', async () => {
+    mockCariJurnal.mockImplementation(async () => {
+      throw new Error('jaringan mati');
+    });
+    await render(<LayarJurnal />);
+    await expect(screen.findByText(EDUKASI_JURNAL_TIDAK_ADA)).resolves.toBeTruthy();
+    expect(screen.getByText(GERBANG_COBA_LAGI)).toBeTruthy();
+    fireEvent.press(screen.getByText(GERBANG_COBA_LAGI));
+    await waitFor(() => expect(mockCariJurnal).toHaveBeenCalledTimes(2));
+  });
+
+  it('jaringan mendarat duluan ⇒ cache yang datang belakangan tidak menimpa', async () => {
+    let selesaikanCache!: (v: Jurnal[]) => void;
+    const janjiCache = new Promise<Jurnal[]>((selesai) => {
+      selesaikanCache = selesai;
+    });
+    mockBacaCache.mockImplementation(() => janjiCache);
+    await render(<LayarJurnal />);
+    await expect(
+      screen.findByText('Atrial fibrillation: a review'),
+    ).resolves.toBeTruthy();
+    selesaikanCache(JURNAL_CACHE);
+    await new Promise((lanjut) => setTimeout(lanjut, 50));
+    expect(screen.getByText('Atrial fibrillation: a review')).toBeTruthy();
+    expect(screen.queryByText('Artikel cache lama')).toBeNull();
   });
 });

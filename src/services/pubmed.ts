@@ -3,8 +3,12 @@
 // — hanya metadata + tautan. Batas ≤ 3 permintaan/detik. Cache
 // jurnal_cache 7 hari; offline ⇒ cache + dariCache true.
 // B15: fase jaringan dibatasi BATAS_MUAT_MS — fetch menggantung ⇒
-// timeout ⇒ cache (bukan Muatan selamanya). Modul murni jaringan +
-// cache: tanpa react/react-native.
+// timeout ⇒ cache (bukan Muatan selamanya). R3-19: SEMUA fase DB
+// (baca cache, simpan cache) ikut berbatas + ber-log `[jurnal]` —
+// B15 saja tidak cukup: di HP Alvin layar Jurnal muter selamanya
+// karena simpan cache (10× tanpa batas) atau baca cache saat offline
+// menggantung di antrean DB macet, BUKAN karena fetch-nya. Modul
+// murni jaringan + cache: tanpa react/react-native.
 import { buatExecutor, dapatkanDb } from '../data/db';
 import { JurnalCacheRepository } from '../data/repositories/jurnal';
 import { BATAS_MUAT_MS, denganBatasWaktu } from '../lib/batasWaktu';
@@ -57,7 +61,7 @@ export interface DepsPubMed {
   tunggu?: (ms: number) => Promise<void>;
   /** Default: repository atas DB aplikasi (dibuat malas). */
   repoCache?: JurnalCacheRepository;
-  /** B15: batas waktu fase jaringan. Default: BATAS_MUAT_MS (5000). */
+  /** B15: batas waktu fase jaringan. Default: BATAS_MUAT_MS. */
   batasMuatMs?: number;
 }
 
@@ -117,6 +121,8 @@ function jurnalDari(pmid: string, mentah: RingkasanMentah): Jurnal {
 export interface KlienPubMed {
   cariJurnal: (query: string, hipotesisId?: string) => Promise<HasilJurnal>;
   ringkasanJurnal: (pmids: string[]) => Promise<Jurnal[]>;
+  /** R3-19: cache segar (≤ 7 hari) saja — layar tampil duluan. */
+  bacaJurnalCache: (hipotesisId?: string) => Promise<Jurnal[]>;
 }
 
 /** Klien dengan pembatas laju sendiri (satu instance = satu antrean). */
@@ -159,6 +165,7 @@ export function buatKlienPubMed(deps: DepsPubMed = {}): KlienPubMed {
   }
 
   async function cariJurnal(query: string, hipotesisId?: string): Promise<HasilJurnal> {
+    console.log('[jurnal] cari', hipotesisId ?? '?');
     try {
       // B15: SATU anggaran waktu untuk fase jaringan (esearch +
       // esummary) — timeout ⇒ catch di bawah ⇒ cache segar.
@@ -176,24 +183,53 @@ export function buatKlienPubMed(deps: DepsPubMed = {}): KlienPubMed {
         deps.batasMuatMs ?? BATAS_MUAT_MS,
       );
       if (daftar.length === 0) return { jurnal: [], dariCache: false };
-      const repoCache = await repo();
-      const sekarangIso = new Date(kini()).toISOString();
-      for (const j of daftar) {
-        await repoCache.simpan({
-          ...j,
-          hipotesisId: hipotesisId ?? null,
-          diambilPada: sekarangIso,
-        });
+      // R3-19: simpan cache best-effort + berbatas — antrean DB macet
+      // tidak boleh menahan hasil jaringan (dulu: 10 simpan tanpa
+      // batas ⇒ layar Muatan selamanya di HP Alvin).
+      try {
+        const repoCache = await denganBatasWaktu(
+          repo(),
+          deps.batasMuatMs ?? BATAS_MUAT_MS,
+        );
+        const sekarangIso = new Date(kini()).toISOString();
+        await denganBatasWaktu(
+          (async () => {
+            for (const j of daftar) {
+              await repoCache.simpan({
+                ...j,
+                hipotesisId: hipotesisId ?? null,
+                diambilPada: sekarangIso,
+              });
+            }
+          })(),
+          deps.batasMuatMs ?? BATAS_MUAT_MS,
+        );
+      } catch (e) {
+        console.warn('[jurnal] simpan cache gagal', e);
       }
+      console.log('[jurnal] dapat', daftar.length, 'jurnal');
       return { jurnal: daftar, dariCache: false };
-    } catch {
-      // Offline / galat jaringan ⇒ cache segar (≤ 7 hari) + label.
-      const repoCache = await repo();
-      const segar = (await repoCache.daftar(hipotesisId)).filter(
-        (j) => kini() - new Date(j.diambilPada).getTime() <= CACHE_MS,
+    } catch (e) {
+      // Offline / galat jaringan / timeout ⇒ cache segar + label.
+      console.warn('[jurnal] jaringan gagal — pakai cache', e);
+      return { jurnal: await bacaCacheSegar(hipotesisId), dariCache: true };
+    }
+  }
+
+  /** Cache segar (≤ 7 hari) — SEMUA fase berbatas (R3-19); gagal ⇒ []. */
+  async function bacaCacheSegar(hipotesisId?: string): Promise<Jurnal[]> {
+    try {
+      const repoCache = await denganBatasWaktu(
+        repo(),
+        deps.batasMuatMs ?? BATAS_MUAT_MS,
       );
-      return {
-        jurnal: segar.map((j) => ({
+      const segar = await denganBatasWaktu(
+        repoCache.daftar(hipotesisId),
+        deps.batasMuatMs ?? BATAS_MUAT_MS,
+      );
+      return segar
+        .filter((j) => kini() - new Date(j.diambilPada).getTime() <= CACHE_MS)
+        .map((j) => ({
           pmid: j.pmid,
           judul: j.judul,
           penulis: j.penulis,
@@ -201,13 +237,14 @@ export function buatKlienPubMed(deps: DepsPubMed = {}): KlienPubMed {
           tahun: j.tahun,
           doi: j.doi,
           url: j.url,
-        })),
-        dariCache: true,
-      };
+        }));
+    } catch (e) {
+      console.warn('[jurnal] baca cache gagal', e);
+      return [];
     }
   }
 
-  return { cariJurnal, ringkasanJurnal };
+  return { cariJurnal, ringkasanJurnal, bacaJurnalCache: bacaCacheSegar };
 }
 
 /** Klien bawaan (dipakai layar): fetch asli + cache DB aplikasi. */
@@ -215,6 +252,11 @@ const klienBawaan = buatKlienPubMed();
 
 export async function cariJurnal(query: string, hipotesisId?: string): Promise<HasilJurnal> {
   return klienBawaan.cariJurnal(query, hipotesisId);
+}
+
+/** R3-19: cache segar saja — layar Jurnal tampil duluan. */
+export async function bacaJurnalCache(hipotesisId?: string): Promise<Jurnal[]> {
+  return klienBawaan.bacaJurnalCache(hipotesisId);
 }
 
 export async function ringkasanJurnal(pmids: string[]): Promise<Jurnal[]> {

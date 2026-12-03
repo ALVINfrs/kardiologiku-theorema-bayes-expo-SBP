@@ -269,3 +269,104 @@ describe('cariJurnal + ringkasanJurnal (T-503)', () => {
     d.tutup();
   });
 });
+
+describe('R3-19: Jurnal — cache dulu, semua fase berbatas, tanpa spinner tanpa ujung', () => {
+  it('simpan cache menggantung ⇒ hasil jaringan tetap kembali', async () => {
+    const d = await dbSiap();
+    const ambil = vi.fn(async (url: string) => {
+      if (url.includes('esearch.fcgi')) return tanggapanJson(ESEARCH_FA);
+      return tanggapanJson(ESUMMARY_FA);
+    });
+    const repoGantung = {
+      simpan: vi.fn(() => new Promise<never>(() => {})),
+      daftar: vi.fn(async () => []),
+    } as never;
+    // Pembatas laju 334 ms (esearch → esummary) harus instan di tes —
+    // kalau pakai waktu asli, anggaran 50 ms habis di jeda itu, bukan
+    // di simpan cache yang sedang diuji.
+    let jam = 1000000;
+    const klien = buatKlienPubMed({
+      ambil: ambil as unknown as typeof fetch,
+      repoCache: repoGantung,
+      kini: () => jam,
+      tunggu: async (ms: number) => {
+        jam += ms;
+      },
+      batasMuatMs: 50,
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const hasil = await klien.cariJurnal(
+      kueriHipotesis('fibrilasi_atrium'),
+      'fibrilasi_atrium',
+    );
+    expect(hasil.dariCache).toBe(false);
+    expect(hasil.jurnal).toHaveLength(2);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('[jurnal]'),
+      expect.anything(),
+    );
+    warn.mockRestore();
+    d.tutup();
+  });
+
+  it('baca cache menggantung saat offline ⇒ [] + dariCache true', async () => {
+    const ambil = vi.fn(async () => {
+      throw new Error('jaringan mati');
+    });
+    const repoGantung = {
+      simpan: vi.fn(async () => {}),
+      daftar: vi.fn(() => new Promise<never>(() => {})),
+    } as never;
+    const klien = buatKlienPubMed({
+      ambil: ambil as unknown as typeof fetch,
+      repoCache: repoGantung,
+      batasMuatMs: 50,
+    });
+    const hasil = await klien.cariJurnal(kueriHipotesis('svt'), 'svt');
+    expect(hasil).toEqual({ jurnal: [], dariCache: true });
+  });
+
+  it('bacaJurnalCache: segar dikembalikan, basi dibuang; repo gagal ⇒ []', async () => {
+    const d = await dbSiap();
+    const sekarang = new Date('2026-12-02T10:00:00.000Z');
+    await d.repoCache.simpan({
+      pmid: '123',
+      judul: 'Atrial fibrillation: a review',
+      penulis: 'Smith J',
+      jurnal: 'Heart Rhythm',
+      tahun: 2021,
+      doi: null,
+      url: 'https://pubmed.ncbi.nlm.nih.gov/123/',
+      hipotesisId: 'fibrilasi_atrium',
+      diambilPada: '2026-12-01T10:00:00.000Z',
+    });
+    await d.repoCache.simpan({
+      pmid: '999',
+      judul: 'Artikel basi',
+      penulis: null,
+      jurnal: null,
+      tahun: null,
+      doi: null,
+      url: 'https://pubmed.ncbi.nlm.nih.gov/999/',
+      hipotesisId: 'fibrilasi_atrium',
+      diambilPada: '2026-11-20T10:00:00.000Z',
+    });
+    const klien = buatKlienPubMed({
+      repoCache: d.repoCache,
+      kini: () => sekarang.getTime(),
+    });
+    const segar = await klien.bacaJurnalCache('fibrilasi_atrium');
+    expect(segar).toHaveLength(1);
+    expect(segar[0].pmid).toBe('123');
+    const klienRusak = buatKlienPubMed({
+      repoCache: {
+        daftar: vi.fn(async () => {
+          throw new Error('db mati');
+        }),
+        simpan: vi.fn(),
+      } as never,
+    });
+    expect(await klienRusak.bacaJurnalCache('fibrilasi_atrium')).toEqual([]);
+    d.tutup();
+  });
+});
