@@ -928,7 +928,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   progres; simpanRiwayat: batalkan riwayatTerbaru) + tombol lencana
   debounce 1000 mdtk (ref timestamp, ketuk kedua diabaikan).
 
-### R3-26: Rampingkan kaskade simpan kuis (akar timeout) — [x] (R3-26 commit menyusul)
+### R3-26: Rampingkan kaskade simpan kuis (akar timeout) — [x] (f66874b)
 - Hitung putaran per jawaban (kode): pernahBenar 1 + jawabSoal 3 +
   beriXp 2 + muat-ulang streak 1 + hitungHariIni 1 + tandaiHariAktif
   0-2 + periksaLencana 8-9 ≈ 15-18 putaran berurutan — di luar
