@@ -942,7 +942,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   (hapus muat-ulang streak); (d) jawabSoal pakai ulang repo mastery.
   Target: ~7-9 putaran per jawaban.
 
-### R3-27: Footer artikel PQRST hilang — widget konduksi tanpa tinggi pasti — [x] (R3-27 commit menyusul)
+### R3-27: Footer artikel PQRST hilang — widget konduksi tanpa tinggi pasti — [x] (fa46481)
 - Laporan Alvin 20:50 WIB (screenshot): artikel PQRST, sesudah teks
   "Konduksi WPW" hanya blank background sampai bawah — tombol "Tandai
   selesai" + "Kuis topik ini" tidak ada, padahal blok sesudah widget
