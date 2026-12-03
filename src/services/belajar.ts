@@ -56,12 +56,13 @@ export async function jawabSoal(args: {
   const benar = benarUntuk(soal, jawaban);
   let plSebelum = PL_AWAL;
   let jumlahJawab = 0;
+  // R3-26: repo mastery dibuat SEKALI dan dipakai ulang (dulu dua kali —
+  // sekali untuk muat, sekali untuk simpan).
+  let repoM: MasteryRepository | null = repoMastery ?? null;
   if (pengguna) {
     // B17: muat mastery best-effort — gagal/timeout ⇒ lanjut dari PL_AWAL.
     try {
-      const repoM =
-        repoMastery ??
-        (await denganBatasWaktu(buatMasteryRepository(), BATAS_MUAT_MS));
+      repoM ??= await denganBatasWaktu(buatMasteryRepository(), BATAS_MUAT_MS);
       const lama = await denganBatasWaktu(
         repoM.muat(pengguna.id, soal.topikId),
         BATAS_MUAT_MS,
@@ -76,9 +77,7 @@ export async function jawabSoal(args: {
   if (pengguna) {
     // B17: simpan best-effort — gagal/timeout ⇒ hasil tetap dikembalikan.
     try {
-      const repoM =
-        repoMastery ??
-        (await denganBatasWaktu(buatMasteryRepository(), BATAS_MUAT_MS));
+      repoM ??= await denganBatasWaktu(buatMasteryRepository(), BATAS_MUAT_MS);
       await denganBatasWaktu(
         repoM.simpan(pengguna.id, soal.topikId, plSesudah, jumlahJawab + 1),
         BATAS_MUAT_MS,
@@ -173,7 +172,7 @@ export async function beriXp(args: {
   pengguna: Pengguna;
   kejadian: KejadianXp;
   repoGamifikasi?: GamifikasiRepository;
-}): Promise<{ xp: number; ditambah: number; level: number; naikLevel: boolean }> {
+}): Promise<{ xp: number; ditambah: number; level: number; naikLevel: boolean; streak: number }> {
   const { pengguna, kejadian, repoGamifikasi } = args;
   const repo = repoGamifikasi ?? (await buatGamifikasiRepository());
   const lama = await repo.muat(pengguna.id);
@@ -193,7 +192,9 @@ export async function beriXp(args: {
   // R3-22: tulis-terus ke cache (bukan batalkan) — hub menampilkan XP
   // terbaru tanpa muat-ulang DB.
   aturGamifikasiLokal(pengguna.id, baris);
-  return { xp, ditambah, level: level(xp), naikLevel: level(xp) > levelLama };
+  // R3-26: streak dikembalikan (pemanggil tidak perlu muat-ulang baris
+  // yang baru saja disimpan).
+  return { xp, ditambah, level: level(xp), naikLevel: level(xp) > levelLama, streak: baris.streak };
 }
 
 /**
@@ -541,6 +542,18 @@ function antrekanSimpanKuis<T>(kerja: () => Promise<T>): Promise<T> {
   return jalan;
 }
 
+/**
+ * Tunggu antrean simpan kuis kosong (R3-26): efek akhir sesi menunggu
+ * ini sebelum periksaLencana, supaya pemeriksaan melihat SEMUA simpan
+ * sesi (bukan keadaan DB yang masih ketinggalan kaskade terakhir).
+ */
+export function tungguAntreanKuis(): Promise<void> {
+  return antreanKuis.then(
+    () => undefined,
+    () => undefined,
+  );
+}
+
 async function prosesJawabanKuisDalam(args: {
   pengguna: Pengguna | null;
   soal: Soal;
@@ -607,9 +620,8 @@ async function prosesJawabanKuisDalam(args: {
       BATAS_MUAT_MS,
     );
     let xp = tambah.ditambah;
-    let streak =
-      (await denganBatasWaktu(repoG.muat(pengguna.id), BATAS_MUAT_MS))
-        ?.streak ?? 0;
+    // R3-26: streak dari beriXp (hapus muat-ulang — barisnya baru disimpan).
+    let streak = tambah.streak;
     const hari = args.hari ?? hariIni();
     const repoJawaban =
       repoJ ??
@@ -631,20 +643,10 @@ async function prosesJawabanKuisDalam(args: {
       xp += aktif.bonus;
       streak = aktif.streak;
     }
-    const lencanaBaru = await denganBatasWaktu(
-      periksaLencana({
-        pengguna,
-        topikIds: args.topikIds ?? [],
-        repoMastery: args.repoMastery,
-        repoGamifikasi: repoG,
-        repoJawaban,
-        repoProgres: args.repoProgres,
-        repoSkor: args.repoSkor,
-        repoLencana: args.repoLencana,
-      }),
-      BATAS_MUAT_MS,
-    );
-    return { hasil, xp, lencanaBaru, streak };
+    // R3-26: periksaLencana KELUAR dari kaskade per jawaban (7+ putaran
+    // tiap jawaban — separuh kaskade) — efek akhir sesi sudah
+    // memeriksanya sekali per sesi (sesudah menunggu antrean kosong).
+    return { hasil, xp, lencanaBaru: [], streak };
   } catch (e) {
     console.warn(
       '[belajar] XP/lencana gagal disimpan — hasil tetap dikembalikan',

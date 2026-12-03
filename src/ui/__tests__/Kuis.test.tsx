@@ -905,3 +905,43 @@ describe('XP optimis — langsung nambah walau simpan menggantung (R3-24)', () =
     expect(cachePengguna.get('u1')?.gamifikasi?.xp).toBe(10);
   });
 });
+
+/** Kaskade ramping (R3-26): lencana dicek di akhir sesi (sesudah antrean
+    kosong), bukan per jawaban. */
+describe('Kaskade ramping — lencana dicek di akhir sesi (R3-26)', () => {
+  beforeEach(() => {
+    batalkanCacheBelajar();
+  });
+
+  it('satu jawaban ⇒ daftar lencana dipanggil sekali (akhir sesi, bukan per jawaban)', async () => {
+    pasangRepoPalsu();
+    const mockDaftarLencana = jest.fn(async () => [] as string[]);
+    jest.spyOn(layananBelajar, 'buatLencanaRepository').mockResolvedValue({
+      daftar: mockDaftarLencana,
+      simpan: jest.fn(),
+      sudahPunya: async () => false,
+    } as never);
+    await render(<LayarKuisMode />);
+    await waitFor(() =>
+      expect(
+        screen.getByText('Berapa rentang denyut istirahat normal?'),
+      ).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByText('60–100 kali/menit'));
+    await waitFor(() =>
+      expect(
+        (screen.getByTestId('pg-opsi-1').props as Record<string, unknown>)
+          .accessibilityState,
+      ).toEqual({ selected: true, disabled: false }),
+    );
+    fireEvent.press(screen.getByText(KUIS_CEK));
+    await waitFor(() => expect(screen.getByText(KUIS_BENAR)).toBeTruthy());
+    fireEvent.press(screen.getByText(KUIS_LANJUT));
+    await waitFor(() =>
+      expect(screen.getByText(KUIS_RINGKASAN_JUDUL)).toBeTruthy(),
+    );
+    // Akhir sesi (sudah menunggu antrean kosong): daftar lencana SEKALI.
+    // Bila periksaLencana masih jalan per jawaban, hitungannya jadi 2.
+    await waitFor(() => expect(mockDaftarLencana).toHaveBeenCalledTimes(1));
+  });
+});

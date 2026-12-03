@@ -16,7 +16,12 @@ import {
 } from '../../data/repositories/belajar';
 import type { Pengguna } from '../../data/repositories/user';
 import { seedBelajarIfNeeded, seedKbIfNeeded, seedKontenIfNeeded, seedTopikIfNeeded } from '../../data/seed';
-import { jawabSoal, prosesJawabanKuis, xpOptimisUntukJawaban } from '../belajar';
+import {
+  jawabSoal,
+  prosesJawabanKuis,
+  tungguAntreanKuis,
+  xpOptimisUntukJawaban,
+} from '../belajar';
 import { batalkanCacheBelajar, cachePengguna } from '../cacheBelajar';
 
 vi.mock('expo-crypto', () => ({
@@ -409,6 +414,76 @@ describe('jawabSoal tulis-terus (R3-25)', () => {
     expect(entri?.gamifikasi?.xp).toBe(120);
     expect(entri?.mastery?.find((m) => m.topikId === 'sinus')?.pl).toBeCloseTo(0.5526, 4);
     expect(entri?.jawabanLalu?.some((j) => j.soalId === 'S-sinus-01')).toBe(true);
+    db.tutup();
+  });
+});
+
+/** Kaskade ramping (R3-26): periksaLencana keluar dari tiap jawaban;
+    akhir sesi menunggu antrean kosong dulu. */
+describe('prosesJawabanKuis tanpa periksaLencana per jawaban (R3-26)', () => {
+  beforeEach(() => batalkanCacheBelajar());
+
+  it('satu jawaban ⇒ repo lencana tidak disentuh; XP +10, streak dari beriXp', async () => {
+    const db = await siapkanDb();
+    let daftarDipanggil = 0;
+    let simpanDipanggil = 0;
+    db.repoL.daftar = async () => {
+      daftarDipanggil += 1;
+      return [];
+    };
+    db.repoL.simpan = async () => {
+      simpanDipanggil += 1;
+    };
+    const r = await prosesJawabanKuis({
+      pengguna: PENGGUNA,
+      soal: SOAL_SINUS(),
+      jawaban: '60–100 kali/menit',
+      mode: 'latihan',
+      repoMastery: db.repoM,
+      repoJawaban: db.repoJ,
+      repoGamifikasi: db.repoG,
+      repoProgres: db.repoP,
+      repoSkor: db.repoS,
+      repoLencana: db.repoL,
+      topikIds: ['sinus'],
+    });
+    expect(r.hasil.benar).toBe(true);
+    expect(r.xp).toBe(10);
+    expect(r.streak).toBe(0);
+    expect(r.lencanaBaru).toEqual([]);
+    expect(daftarDipanggil).toBe(0);
+    expect(simpanDipanggil).toBe(0);
+    db.tutup();
+  });
+
+  it('tungguAntreanKuis selesai sesudah rantai yang antre, bukan sebelumnya', async () => {
+    const db = await siapkanDb();
+    let rantaiSelesai = false;
+    const janji = prosesJawabanKuis({
+      pengguna: PENGGUNA,
+      soal: SOAL_SINUS(),
+      jawaban: '60–100 kali/menit',
+      mode: 'latihan',
+      repoMastery: db.repoM,
+      repoJawaban: db.repoJ,
+      repoGamifikasi: db.repoG,
+      repoProgres: db.repoP,
+      repoSkor: db.repoS,
+      repoLencana: db.repoL,
+      topikIds: ['sinus'],
+    }).then((r) => {
+      rantaiSelesai = true;
+      return r;
+    });
+    // Bila tungguAntreanKuis sekadar Promise.resolve(), callback ini
+    // jalan SEBELUM rantai selesai (urutan microtask) ⇒ flag false.
+    let tungguSesudahRantai = false;
+    const tunggu = tungguAntreanKuis().then(() => {
+      tungguSesudahRantai = rantaiSelesai;
+    });
+    await janji;
+    await tunggu;
+    expect(tungguSesudahRantai).toBe(true);
     db.tutup();
   });
 });

@@ -64,6 +64,7 @@ import {
   periksaLencana,
   prosesJawabanKuis,
   simpanSkorSesi,
+  tungguAntreanKuis,
   xpOptimisUntukJawaban,
   type HasilJawab,
 } from '../../src/services/belajar';
@@ -663,6 +664,10 @@ export default function LayarKuisMode() {
           });
           tambah += hasilXp.ditambah;
         }
+        // R3-26: tunggu antrean simpan kosong dulu — pemeriksaan lencana
+        // melihat SEMUA simpan sesi (bukan DB yang ketinggalan kaskade
+        // terakhir). Per jawaban sudah tidak memeriksa lagi.
+        await tungguAntreanKuis();
         baru.push(
           ...(await periksaLencana({
             pengguna,
