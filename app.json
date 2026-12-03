@@ -1,6 +1,7 @@
 {
   "expo": {
     "android": {
+      "package": "com.alvinfrss.kardiologiku",
       "adaptiveIcon": {
         "backgroundColor": "#FBF1EE",
         "foregroundImage": "./assets/icon-foreground-1024.png",
@@ -37,6 +38,17 @@
       "resizeMode": "contain"
     },
     "userInterfaceStyle": "automatic",
-    "version": "1.0.0"
+    "version": "1.0.0",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "07fcf853-f464-48d0-a1b6-142872092d69"
+      }
+    },
+    "owner": "alvinfrss"
   }
 }
