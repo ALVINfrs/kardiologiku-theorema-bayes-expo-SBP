@@ -41,7 +41,12 @@ import {
   batalkanCacheBelajar,
   muatCacheAwal,
 } from '../cacheAwal';
-import { beriXp, jawabSoal, tandaiArtikelSelesai } from '../belajar';
+import {
+  beriXp,
+  jawabSoal,
+  tandaiArtikelSelesai,
+  tandaiArtikelSelesaiDenganCobaUlang,
+} from '../belajar';
 import { tambahBerita } from '../berita';
 import { batalkanCacheKb, ubahStatusArtikel } from '../kb';
 
@@ -352,5 +357,77 @@ describe('cacheAwal (R3-1) — muat sekali, baca dari memori', () => {
     const ringkasan = await muatCacheAwal('u1');
     expect(ringkasan.dimuat).toContain('kb');
     expect(ringkasan.gagal).not.toContain('kb');
+  });
+});
+
+describe('R3-14: tandai selesai dengan coba-ulang', () => {
+  function repoProgresPalsu(gagalSimpanSebanyak: number, bacaBalikKosong = false) {
+    let tersimpan = false;
+    let gagalTersisa = gagalSimpanSebanyak;
+    const hitung = { simpan: 0, muat: 0 };
+    const barisTersimpan = {
+      penggunaId: 'u1',
+      artikelId: 'art-bayes',
+      persen: 100,
+      selesai: 1,
+      diperbarui: '',
+    };
+    const repo = {
+      muat: vi.fn(async () => {
+        hitung.muat += 1;
+        return tersimpan && !bacaBalikKosong ? barisTersimpan : null;
+      }),
+      simpan: vi.fn(async () => {
+        hitung.simpan += 1;
+        if (gagalTersisa > 0) {
+          gagalTersisa -= 1;
+          throw new Error('batas-waktu');
+        }
+        tersimpan = true;
+      }),
+    } as never;
+    return { repo, hitung };
+  }
+
+  it('simpan gagal 2× lalu berhasil ⇒ tersimpan, percobaan 3', async () => {
+    const { repo, hitung } = repoProgresPalsu(2);
+    const hasil = await tandaiArtikelSelesaiDenganCobaUlang({
+      pengguna: PENGGUNA,
+      artikelId: 'art-bayes',
+      repoProgres: repo,
+      jedaMs: 0,
+    });
+    expect(hasil).toEqual({
+      sudahSelesaiSebelumnya: false,
+      tersimpan: true,
+      percobaan: 3,
+    });
+    expect(hitung.simpan).toBe(3);
+  });
+
+  it('simpan selalu gagal ⇒ tersimpan false sesudah 5 percobaan', async () => {
+    const { repo, hitung } = repoProgresPalsu(99);
+    const hasil = await tandaiArtikelSelesaiDenganCobaUlang({
+      pengguna: PENGGUNA,
+      artikelId: 'art-bayes',
+      repoProgres: repo,
+      jedaMs: 0,
+    });
+    expect(hasil.tersimpan).toBe(false);
+    expect(hasil.percobaan).toBe(5);
+    expect(hitung.simpan).toBe(5);
+  });
+
+  it('baca-balik kosong ⇒ coba-ulang sampai maks walau simpan berhasil', async () => {
+    const { repo, hitung } = repoProgresPalsu(0, true);
+    const hasil = await tandaiArtikelSelesaiDenganCobaUlang({
+      pengguna: PENGGUNA,
+      artikelId: 'art-bayes',
+      repoProgres: repo,
+      jedaMs: 0,
+    });
+    expect(hasil.tersimpan).toBe(false);
+    expect(hasil.percobaan).toBe(5);
+    expect(hitung.simpan).toBe(5);
   });
 });

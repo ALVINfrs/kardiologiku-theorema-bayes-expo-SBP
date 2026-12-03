@@ -330,9 +330,15 @@ export function PembacaArtikel({
         BATAS_MUAT_MS,
       ).catch(() => null);
       if (terpasang && tersimpan) {
-        setProgres(tersimpan.persen);
-        progresRef.current = tersimpan.persen;
-        setSelesai(tersimpan.selesai === 1);
+        // R3-14: jangan pernah turunkan — bacaan basi (cache sebelum
+        // ketuk / antrean lambat) tidak boleh mematikan lencana yang
+        // sudah tampil optimistis sesudah ketuk, atau memundurkan
+        // persen baca yang sudah dicapai lewat gulir.
+        if (tersimpan.persen > progresRef.current) {
+          setProgres(tersimpan.persen);
+          progresRef.current = tersimpan.persen;
+        }
+        if (tersimpan.selesai === 1) setSelesai(true);
       }
     })();
     return () => {
@@ -368,17 +374,24 @@ export function PembacaArtikel({
       try {
         repoP = repoRef.current ?? (await layananBelajar.buatProgresBacaRepository());
         repoRef.current = repoP;
-        const tandai = await denganBatasWaktu(
-          layananBelajar.tandaiArtikelSelesai({
-            pengguna,
-            artikelId: artikel.id,
-            repoProgres: repoP,
-          }),
-          BATAS_MUAT_MS,
-        );
+        // R3-14: simpan dengan coba-ulang di latar (maks 5×, tiap
+        // percobaan anggarannya sendiri) — JANGAN dibungkus satu
+        // denganBatasWaktu: satu percobaan yang timeout bukan berarti
+        // tulisnya gagal, antrean akhirnya kosong dan tulisnya
+        // mendarat (bukti: XP 57 → 91). Lencana sudah tampil di atas;
+        // yang dikejar di sini adalah DB-nya.
+        const tandai = await layananBelajar.tandaiArtikelSelesaiDenganCobaUlang({
+          pengguna,
+          artikelId: artikel.id,
+          repoProgres: repoP,
+        });
         sudahSebelumnya = tandai.sudahSelesaiSebelumnya;
         if (!tandai.tersimpan) {
-          console.warn('[pembaca] tandai-selesai belum tersimpan (baca-balik kosong)');
+          // R3-14: simpan tidak terkonfirmasi sesudah 5 percobaan —
+          // hadiah tetap jalan seperti dulu (best-effort); lencana
+          // sudah tampil optimistis di atas. Putaran coba-ulang sudah
+          // lewat, jadi tidak ada lagi yang bisa ditunggu di sini.
+          console.warn('[pembaca] tandai-selesai gagal sesudah coba-ulang');
         }
       } catch (e) {
         console.warn('[pembaca] simpan tandai-selesai gagal', e);

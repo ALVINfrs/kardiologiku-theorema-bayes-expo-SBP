@@ -895,3 +895,30 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   blok feed latar. Tes baru 1 jest (buat b3 di CRUD ⇒ fokus
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
+
+### R3-14: Tandai selesai — lencana lengket + simpan coba-ulang — [x] (hash menyusul — komit ini)
+- Perintah Alvin 17:34 WIB + screenshot 17:30:36/17:30:43
+  (lencana tampil lalu balik jadi tombol 7 dtk kemudian) —
+  padahal R3-10 sudah dikomit. Log restart40 sesi 17:30
+  (bundle SUDAH 12/12 — Metro melayani ulang dari tree terkini):
+  3× `[ketuk] tandai-selesai` lalu 3× `WARN [pembaca] simpan
+  tandai-selesai gagal [Error: batas-waktu]` — simpan (3 putaran
+  DB dalam satu anggaran 30 dtk) tidak pernah selesai, jadi
+  baca-balik tidak pernah mengonfirmasi dan buka-ulang membaca
+  selesai=0. Bukti tulis akhirnya mendarat: XP 57 → 91.
+  Perbaikan (DEC-93): (1)
+  `tandaiArtikelSelesaiDenganCobaUlang` — coba lagi di latar
+  maks 5× jeda 5 dtk, tiap percobaan anggarannya sendiri;
+  pemanggil dilarang membungkusnya dalam satu denganBatasWaktu.
+  (2) Efek progres pembaca tidak pernah menurunkan
+  selesai/progres (hanya naik) — bacaan basi tidak boleh
+  mematikan lencana optimistis. (3) Hadiah tetap jalan walau
+  simpan tak terkonfirmasi (perilaku lama). Tes baru 3 vitest
+  (gagal 2× lalu berhasil ⇒ percobaan 3; selalu gagal ⇒ 5
+  percobaan; baca-balik kosong ⇒ 5 percobaan) + 1 jest (bacaan
+  basi sesudah ketuk tidak mematikan lencana); tes lama "streak
+  hari pertama" diubah mock repo-nya jadi baca-balik stateful
+  (kalau muat selalu null, coba-ulang menunda hadiah 20 dtk).
+  Pelajaran tes: mock repo yang baca-baliknya selalu null
+  membuat pembungkus coba-ulang mengulang — mock harus stateful
+  seperti DB asli.

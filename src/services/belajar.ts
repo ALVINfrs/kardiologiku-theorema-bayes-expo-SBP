@@ -314,6 +314,61 @@ export async function tandaiArtikelSelesai(args: {
 }
 
 /**
+ * Tandai selesai dengan coba-ulang (R3-14): di HP Alvin satu percobaan
+ * `tandaiArtikelSelesai` (3 putaran DB dalam satu anggaran 30 dtk) bisa
+ * timeout 3× berturut-turut padahal antrean akhirnya kosong dan tulisnya
+ * mendarat juga (bukti: XP 57 → 91). Satu percobaan yang timeout TIDAK
+ * membatalkan simpan — lencana sudah tampil optimistis di layar, jadi
+ * tugas fungsi ini memastikan DB akhirnya cocok dengan lencana itu:
+ * coba lagi di latar (maks 5×, jeda 5 dtk) sampai baca-balik
+ * mengonfirmasi selesai=1. Tiap percobaan punya anggarannya sendiri;
+ * pemanggil TIDAK boleh membungkus fungsi ini dalam satu
+ * denganBatasWaktu (itu memotong seluruh putaran). UPSERT-nya monotonik
+ * (DEC-89) sehingga percobaan ganda tidak pernah merusak baris.
+ */
+export async function tandaiArtikelSelesaiDenganCobaUlang(args: {
+  pengguna: Pengguna;
+  artikelId: string;
+  repoProgres?: ProgresBacaRepository;
+  maksPercobaan?: number;
+  jedaMs?: number;
+}): Promise<{
+  sudahSelesaiSebelumnya: boolean;
+  tersimpan: boolean;
+  percobaan: number;
+}> {
+  const maks = args.maksPercobaan ?? 5;
+  const jeda = args.jedaMs ?? 5000;
+  let sudahSebelumnya = false;
+  for (let percobaan = 1; percobaan <= maks; percobaan++) {
+    try {
+      const tandai = await denganBatasWaktu(
+        tandaiArtikelSelesai({
+          pengguna: args.pengguna,
+          artikelId: args.artikelId,
+          repoProgres: args.repoProgres,
+        }),
+        BATAS_MUAT_MS,
+      );
+      sudahSebelumnya = tandai.sudahSelesaiSebelumnya;
+      if (tandai.tersimpan) {
+        if (percobaan > 1) {
+          console.warn('[pembaca] tandai-selesai tersimpan sesudah coba-ulang');
+        }
+        return { sudahSelesaiSebelumnya: sudahSebelumnya, tersimpan: true, percobaan };
+      }
+      console.warn('[pembaca] tandai-selesai belum tersimpan (baca-balik kosong)');
+    } catch (e) {
+      console.warn('[pembaca] simpan tandai-selesai gagal', e);
+    }
+    if (percobaan < maks) {
+      await new Promise<void>((lanjut) => setTimeout(lanjut, jeda));
+    }
+  }
+  return { sudahSelesaiSebelumnya: sudahSebelumnya, tersimpan: false, percobaan: maks };
+}
+
+/**
  * Hadiah sesudah artikel ditandai selesai (E2E-2): +20 XP bila syarat
  * terpenuhi, hari aktif + bonus streak, cek lencana. Boleh gagal tanpa
  * membatalkan simpan — pemanggil menangkapnya sebagai best-effort.

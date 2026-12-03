@@ -175,6 +175,20 @@ describe('PembacaArtikel (T-509)', () => {
 
   it('"Tandai selesai" menyimpan progres 100% + bonus streak hari pertama', async () => {
     pasangRepoProgres();
+    // R3-14: repo baca-balik mengembalikan baris yang baru disimpan
+    // (seperti DB asli) — kalau muat selalu null, pembungkus coba-ulang
+    // mengulang 5× dan tahap hadiah tertunda 20 dtk lebih.
+    const simpan: { nilai: { persen: number; selesai: number } | null } = {
+      nilai: null,
+    };
+    jest.spyOn(layananBelajar, 'buatProgresBacaRepository').mockResolvedValue({
+      simpan: jest.fn(async (u: string, a: string, p: number, s: number) => {
+        simpan.nilai = { persen: p, selesai: s };
+        mockSimpan(u, a, p, s);
+      }),
+      muat: async () => simpan.nilai,
+      hitungSelesai: async () => (simpan.nilai?.selesai === 1 ? 1 : 0),
+    } as never);
     await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
     fireEvent.press(screen.getByText(EDUKASI_TANDA_SELESAI));
     await waitFor(() =>
@@ -391,11 +405,11 @@ describe('pemutar video bundel tanpa modul native (B22)', () => {
 });
 
 describe('B20: simpan "Tandai selesai" gagal ⇒ tanpa crash + warn', () => {
-  it('tandaiArtikelSelesai menolak ⇒ artikel tetap tampil + warn [pembaca]', async () => {
+  it('tandaiArtikelSelesaiDenganCobaUlang menolak ⇒ artikel tetap tampil + warn [pembaca]', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     pasangRepoProgres();
     jest
-      .spyOn(layananBelajar, 'tandaiArtikelSelesai')
+      .spyOn(layananBelajar, 'tandaiArtikelSelesaiDenganCobaUlang')
       .mockRejectedValue(new Error('db rusak'));
     await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
     fireEvent.press(screen.getByText(EDUKASI_TANDA_SELESAI));
@@ -536,5 +550,48 @@ describe('R3-8: lencana "Sudah dibaca" dari cache', () => {
       expect(screen.getByText(EDUKASI_TANDA_SELESAI)).toBeTruthy(),
     );
     expect(screen.queryByTestId('pembaca-sudah-dibaca')).toBeNull();
+  });
+});
+
+describe('R3-14: lencana "Sudah dibaca" tidak pernah balik', () => {
+  it('bacaan progres basi yang datang sesudah ketuk tidak mematikan lencana', async () => {
+    pasangRepoProgres();
+    // Tahan bacaan progres sampai sesudah ketuk (di HP: efek mount
+    // bisa mendarat belakangan karena antrean DB lambat).
+    let selesaikanProgres!: (
+      v: Awaited<ReturnType<typeof cacheAwal.bacaProgresArtikel>>,
+    ) => void;
+    const janjiProgres = new Promise<
+      Awaited<ReturnType<typeof cacheAwal.bacaProgresArtikel>>
+    >((selesai) => {
+      selesaikanProgres = selesai;
+    });
+    jest
+      .spyOn(cacheAwal, 'bacaProgresArtikel')
+      .mockImplementation(() => janjiProgres);
+    jest
+      .spyOn(layananBelajar, 'tandaiArtikelSelesaiDenganCobaUlang')
+      .mockResolvedValue({
+        sudahSelesaiSebelumnya: false,
+        tersimpan: true,
+        percobaan: 1,
+      });
+    await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
+    fireEvent.press(screen.getByText(EDUKASI_TANDA_SELESAI));
+    await waitFor(() =>
+      expect(screen.getByTestId('pembaca-sudah-dibaca')).toBeTruthy(),
+    );
+    // Bacaan basi (belum selesai) mendarat sesudah ketuk.
+    selesaikanProgres({
+      userId: 'u1',
+      artikelId: 'a-fa',
+      persen: 0,
+      selesai: 0,
+      diperbarui: '2026-12-03T00:00:00.000Z',
+    });
+    // Beri waktu efek memproses bacaan basi itu.
+    await new Promise((lanjut) => setTimeout(lanjut, 50));
+    expect(screen.getByTestId('pembaca-sudah-dibaca')).toBeTruthy();
+    expect(screen.queryByText(EDUKASI_TANDA_SELESAI)).toBeNull();
   });
 });
