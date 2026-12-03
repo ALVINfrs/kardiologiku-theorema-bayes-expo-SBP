@@ -203,11 +203,13 @@ Bukti: 5 screenshot Alvin + log Metro `restart37.log` (30 baris): `[db] dapatkan
 
 ## FASE 6: Pengujian dan finalisasi
 
-- [ ] **T-601** Evaluasi akurasi vs kasus rujukan
-- [ ] **T-602** Uji usability (SUS)
-- [ ] **T-603** QA aksesibilitas dan performa
-- [ ] **T-604** Build dan dokumentasi
-- [ ] **T-605** (Opsional) Adapter server
+Scope diputuskan 3 Des 21:23 WIB (DEC-108, brainstorming): HANYA T-601 + T-604. TIDAK dikerjakan: T-602 (SUS — tidak ada responden), T-603 (QA a11y/performa), T-605 (adapter server), backlog Beranda. Deadline: 15 Desember 2026. Design: `docs/superpowers/specs/2026-12-03-fase-6-design.md`; plan: `docs/superpowers/plans/2026-12-03-fase-6.md`.
+
+- [ ] **T-601** Evaluasi akurasi vs kasus rujukan (≥ 30 kasus bersumber, `scripts/evaluasi.ts`, `docs/eval/HASIL.md`)
+- [x] **T-602** Uji usability (SUS) — DIBATALKAN (DEC-108): tidak ada responden sebelum deadline
+- [x] **T-603** QA aksesibilitas dan performa — DIBATALKAN (DEC-108)
+- [ ] **T-604** Build dan dokumentasi (README super-lengkap, diagram Mermaid terekspor, EAS build preview APK akun Expo Alvin)
+- [x] **T-605** (Opsional) Adapter server — DIBATALKAN (DEC-108)
 
 ## Catatan sesi
 
