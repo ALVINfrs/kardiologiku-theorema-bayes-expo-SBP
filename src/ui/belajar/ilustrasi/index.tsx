@@ -11,6 +11,7 @@ import { IlBpmKategori } from './IlBpmKategori';
 import { IlBayesAlur } from './IlBayesAlur';
 import { IlNadiCara } from './IlNadiCara';
 import { buatIlEkg } from './IlEkg';
+import { Miniatur } from './Miniatur';
 
 export const ILUSTRASI: Record<string, ComponentType> = {
   il_konduksi: IlKonduksi,
@@ -21,12 +22,15 @@ export const ILUSTRASI: Record<string, ComponentType> = {
   ...Object.fromEntries(IRAMA.map((s) => [`il_ekg_${s.id}`, buatIlEkg(s.id)])),
 };
 
-/** Render ilustrasi berdasarkan id; id tak dikenal ⇒ null (bukan crash). */
-export function Ilustrasi({ id }: { id: string }) {
+/** Render ilustrasi berdasarkan id; id tak dikenal ⇒ null (bukan crash).
+ * `mini` = varian thumbnail 64×64 (R3-12) — untuk kotak kecil; varian
+ * penuh di kotak kecil hanya menampilkan pojok kiri-atasnya (crop). */
+export function Ilustrasi({ id, mini = false }: { id: string; mini?: boolean }) {
   const Komponen = ILUSTRASI[id];
   if (!Komponen) {
     console.warn(`[ilustrasi] id tak dikenal: ${id}`);
     return null;
   }
+  if (mini) return <Miniatur id={id} />;
   return <Komponen />;
 }

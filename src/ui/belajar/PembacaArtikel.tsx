@@ -457,7 +457,7 @@ export function PembacaArtikel({
           testID={`artikel-gambar-${artikel.id}`}
           className="h-16 w-16 overflow-hidden rounded-card bg-paper"
         >
-          <Ilustrasi id={ilustrasiPertama(artikel.blokJson)} />
+          <Ilustrasi id={ilustrasiPertama(artikel.blokJson)} mini />
         </View>
         <View className="flex-1">
           <Text className="font-display text-[28px] leading-[34px] text-ink">

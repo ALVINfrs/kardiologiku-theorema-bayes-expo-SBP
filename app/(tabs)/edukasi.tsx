@@ -186,7 +186,7 @@ export default function Layar() {
                           testID={`artikel-gambar-${a.id}`}
                           className="h-16 w-16 overflow-hidden rounded-card bg-paper"
                         >
-                          <Ilustrasi id={ilustrasiPertama(a.blokJson)} />
+                          <Ilustrasi id={ilustrasiPertama(a.blokJson)} mini />
                         </View>
                         <View className="flex-1">
                           <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">

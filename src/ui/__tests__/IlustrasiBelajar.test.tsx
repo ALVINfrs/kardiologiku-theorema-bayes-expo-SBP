@@ -58,3 +58,35 @@ describe('ilustrasi belajar (T-510)', () => {
     expect(berkas).toEqual(['gif', 'video']);
   });
 });
+
+describe('miniatur 64×64 (R3-12)', () => {
+  it.each(ID_F5)('miniatur %s render + testID sama dengan varian penuh', async (id) => {
+    await render(<Ilustrasi id={id} mini />);
+    expect(screen.getByTestId(`ilustrasi-${id}`)).toBeTruthy();
+  });
+
+  it('miniatur strip tanpa label teks (tidak terpotong di kotak kecil)', async () => {
+    await render(<Ilustrasi id="il_ekg_normal" mini />);
+    expect(screen.queryByText('Irama Sinus Normal')).toBeNull();
+  });
+
+  it('miniatur pqrst tanpa label P (tidak terpotong di kotak kecil)', async () => {
+    await render(<Ilustrasi id="il_gelombang_pqrst" mini />);
+    expect(screen.queryByText('P')).toBeNull();
+  });
+
+  it('miniatur bayes tanpa kotak/× (tidak terpotong di kotak kecil)', async () => {
+    await render(<Ilustrasi id="il_bayes_alur" mini />);
+    expect(screen.queryByText('×')).toBeNull();
+    expect(screen.queryByText('Prior')).toBeNull();
+    expect(screen.getByTestId('miniatur-ikon-il_bayes_alur')).toBeTruthy();
+  });
+
+  it.each(['il_konduksi', 'il_bpm_kategori', 'il_nadi_cara'])(
+    'miniatur diagram %s memakai ikon (bukan teks terpotong)',
+    async (id) => {
+      await render(<Ilustrasi id={id} mini />);
+      expect(screen.getByTestId(`miniatur-ikon-${id}`)).toBeTruthy();
+    },
+  );
+});

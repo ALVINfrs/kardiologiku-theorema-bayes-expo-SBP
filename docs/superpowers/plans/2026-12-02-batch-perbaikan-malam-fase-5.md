@@ -863,3 +863,21 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   gagal ⇒ warn, umpan balik tetap. Tes baru 1 jest (layanan
   menggantung ⇒ umpan balik tampil + warn tercatat; MERAH sebelum
   perbaikan).
+
+### R3-12: Thumbnail artikel — varian mini 64×64 — [x] (hash menyusul — komit ini)
+- Perintah Alvin 16:55 WIB ("benerin gambar artikelnya") +
+  screenshot daftar Edukasi 16:53: thumbnail rusak — strip jadi
+  satu garis tipis, ada yang cuma huruf "P", teks terpotong
+  "N Cepa*", ada "×", dua titik merah. Akar: ilustrasi penuh
+  320×140 + label; di kotak 64×64 (overflow-hidden) ia tidak
+  diskalakan — hanya pojok kiri-atasnya yang tampil (crop).
+  Perbaikan (DEC-91): `Ilustrasi` prop `mini` + komponen
+  `Miniatur`: strip ⇒ `StripStatis` 64×64 jendela 1,6 dtk (~2
+  detak, tanpa label); diagram ⇒ satu ikon Lucide tanpa teks
+  (konduksi→Route, bpm→Gauge, bayes→Sigma, nadi→HeartPulse).
+  Daftar artikel + header pembaca memakai `mini`; blok gambar
+  badan artikel tetap penuh. Tes baru 23 jest (17 mini render +
+  testID, strip tanpa label, pqrst tanpa "P", bayes tanpa "×"/
+  Prior + ikon, 3 diagram berikon). Pelajaran tes: testID di ikon
+  Lucide (host SVG) tidak ditemukan `getByTestId` — bungkus ikon
+  dalam View bertestID.
