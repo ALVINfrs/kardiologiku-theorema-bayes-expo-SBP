@@ -211,6 +211,7 @@ Scope diputuskan 3 Des 21:23 WIB (DEC-108, brainstorming): HANYA T-601 + T-604. 
 - [x] **T-602** Uji usability (SUS) — DIBATALKAN (DEC-108): tidak ada responden sebelum deadline
 - [x] **T-603** QA aksesibilitas dan performa — DIBATALKAN (DEC-108)
 - [ ] **T-604** Build dan dokumentasi (README super-lengkap, diagram Mermaid terekspor, EAS build preview APK akun Expo Alvin)
+  - Task 3 SELESAI 3 Des ~21:5x WIB: `README.md` super-lengkap (gambaran + setup dari nol, alur, Teorema Bayes + contoh hitung G01 terverifikasi dari seed — AF 81,9%, tabel Prior 12 baris, 24 variabel, arsitektur, pengujian, hasil T-601 top-1 29/30 + top-3 30/30, peran/keamanan/batasan, keputusan, atribusi) + tes `scripts/__tests__/readme.test.ts` (4 tes: 12 id hipotesis, tabel Prior = seed ±1e-9, Expo Go + APK/EAS, angka T-601 = HASIL.md) — RED dulu (ENOENT), hijau sesudah README ditulis.
 - [x] **T-605** (Opsional) Adapter server — DIBATALKAN (DEC-108)
 
 ## Catatan sesi
