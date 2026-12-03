@@ -896,7 +896,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
-### R3-23: Hub — muat-ulang gagal ⇒ pertahankan angka/kartu lama — [x] (R3-23 commit menyusul)
+### R3-23: Hub — muat-ulang gagal ⇒ pertahankan angka/kartu lama — [x] (633a96b)
 - Review akhir mandiri atas branch R3-21/R3-22 (executing-plans;
   perintah Alvin 19:23 WIB: ronde fix pakai skills superpowers):
   catch ketiga rantai hub menghapus state pada setiap gagal —
