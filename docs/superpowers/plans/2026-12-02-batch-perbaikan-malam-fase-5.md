@@ -896,7 +896,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
-### R3-22: Hub — XP tidak tampil 0 saat muat + tulis-terus gamifikasi + muat ulang saat fokus — [x] (R3-22 commit menyusul)
+### R3-22: Hub — XP tidak tampil 0 saat muat + tulis-terus gamifikasi + muat ulang saat fokus — [x] (4300562)
 - Laporan Alvin 19:18 WIB: hub kadang refresh sendiri lalu tampil
   Level 1 / 0 XP lagi; XP habis kuis tidak nambah. Log restart42 sesi
   19:1x: simpan kuis + muat hub MASIH timeout walau antrean R3-20
