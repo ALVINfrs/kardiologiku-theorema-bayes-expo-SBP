@@ -225,3 +225,32 @@ describe('E2E-5: LencanaView gagal ⇒ galat + Coba lagi', () => {
     expect(screen.queryByTestId('lencana-galat-muat')).toBeNull();
   });
 });
+
+describe('R2-3: LencanaView muat topik + lencana bareng', () => {
+  it('pabrik lencana dipanggil sebelum daftar topik selesai (bukan seri)', async () => {
+    let selesaikanTopik: (v: typeof TOPIK_PALSU) => void = () => {};
+    const janjiTopik = new Promise<typeof TOPIK_PALSU>((selesai) => {
+      selesaikanTopik = selesai;
+    });
+    jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
+      daftar: () => janjiTopik,
+      petaHipotesis: async () => ({}),
+    } as never);
+    const spyLencana = jest
+      .spyOn(layananBelajar, 'buatLencanaRepository')
+      .mockResolvedValue({
+        daftar: async () => [],
+        simpan: jest.fn(),
+        sudahPunya: async () => false,
+      } as never);
+    await render(<LencanaView pengguna={penggunaU1()} />);
+    // Dengan kode seri, pabrik lencana baru dipanggil sesudah daftar()
+    // selesai — janji topik masih menggantung di sini, jadi tes ini
+    // MERAH sebelum R2-3 dan hijau sesudahnya.
+    expect(spyLencana).toHaveBeenCalled();
+    selesaikanTopik(TOPIK_PALSU);
+    await waitFor(() =>
+      expect(screen.getByTestId('lencana-penguasa_bayes')).toBeTruthy(),
+    );
+  });
+});

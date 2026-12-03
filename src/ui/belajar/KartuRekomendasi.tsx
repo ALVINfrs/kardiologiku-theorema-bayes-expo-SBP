@@ -52,14 +52,24 @@ export function KartuRekomendasi({
       try {
         const [topik, peta, mastery] = await denganBatasWaktu(
           (async () => {
-            const repoTopik = await layananBelajar.buatTopikRepository();
-            const topik = await repoTopik.daftar();
-            const peta = await repoTopik.petaHipotesis();
-            const mastery = pengguna
-              ? await (
-                  await layananBelajar.buatMasteryRepository()
-                ).daftar(pengguna.id)
-              : [];
+            // R2-3: tiga query independen jalan bareng — di HP Alvin tiap
+            // query berdetik-detik, jadi rantai seri 3× biaya jadi ~1×.
+            const janjiTopik = (async () => {
+              const repoTopik = await layananBelajar.buatTopikRepository();
+              return Promise.all([
+                repoTopik.daftar(),
+                repoTopik.petaHipotesis(),
+              ]);
+            })();
+            const janjiMastery = (async () => {
+              if (!pengguna) return [];
+              const repo = await layananBelajar.buatMasteryRepository();
+              return repo.daftar(pengguna.id);
+            })();
+            const [[topik, peta], mastery] = await Promise.all([
+              janjiTopik,
+              janjiMastery,
+            ]);
             return [topik, peta, mastery] as const;
           })(),
           BATAS_MUAT_MS,

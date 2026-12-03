@@ -166,6 +166,7 @@ Bukti: 5 screenshot Alvin + log Metro `restart32.log` (87 baris): `[db] dapatkan
 
 - [ ] **R2-1: Alvin matikan Remote JS Debugging + tutup penuh Expo Go + buka lagi link, lalu kabari hasil** (eksperimen penentu — bila load jadi <1 dtk, debugging adalah akar kecepatan).
 - [x] **R2-2: DEC-84 — BATAS_MUAT_MS 10 dtk → 30 dtk + BATAS_MUAT_KB_MS 60 dtk untuk muatKb** — SELESAI 3 Des ~07:37 WIB. Alasan: load yang SUKSES saja makan 10–25 dtk, jadi batas 10 dtk mengubah keberhasilan lambat menjadi galat. 30 dtk = jaring pengaman baru; KB (8 SELECT + rakit 600 baris) dapat anggaran sendiri 60 dtk, dipakai hub + editor Mode Pakar. Tes: batasWaktu diperbarui (30000 + 60000); mock ModePakar ditambah BATAS_MUAT_KB_MS: 50.
+- [x] **R2-3: query independen dijalanin bareng (Promise.all)** — SELESAI 3 Des ~07:45 WIB. LencanaView: topik.daftar + lencana.daftar; KartuRekomendasi: topik.daftar + petaHipotesis + mastery.daftar (petaHipotesis query langsung, independen dari daftar). Di HP Alvin tiap query berdetik-detik, jadi rantai seri 2–3× biaya jadi ~1×. Tes baru 2 (bukti konkurensi deterministik — pabrik kedua dipanggil SEBELUM janji pertama selesai; MERAH di kode seri, hijau sesudahnya): R2-3 LencanaView di PetaBelajar.test.tsx + file baru KartuRekomendasi.test.tsx. TOTAL 1108 hijau (vitest 571 + jest 537); tsc 0, lint 0, cek:kelas OK, export dist 26M.
 
 ## FASE 6: Pengujian dan finalisasi
 

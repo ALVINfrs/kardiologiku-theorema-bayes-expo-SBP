@@ -39,14 +39,19 @@ export function LencanaView({ pengguna }: { pengguna: Pengguna | null }) {
       try {
         const [daftar, daftarLencana] = await denganBatasWaktu(
           (async () => {
-            const repoTopik = await layananBelajar.buatTopikRepository();
-            const daftar = await repoTopik.daftar();
-            let daftarLencana: string[] = [];
-            if (pengguna) {
-              const repoL = await layananBelajar.buatLencanaRepository();
-              daftarLencana = await repoL.daftar(pengguna.id);
-            }
-            return [daftar, daftarLencana] as const;
+            // R2-3: dua query independen jalan bareng — di HP Alvin tiap
+            // query berdetik-detik, jadi rantai seri 2× biaya jadi ~1×.
+            const janjiTopik = (async () => {
+              const repoTopik = await layananBelajar.buatTopikRepository();
+              return repoTopik.daftar();
+            })();
+            const janjiLencana = pengguna
+              ? (async () => {
+                  const repoL = await layananBelajar.buatLencanaRepository();
+                  return repoL.daftar(pengguna.id);
+                })()
+              : Promise.resolve([] as string[]);
+            return Promise.all([janjiTopik, janjiLencana]);
           })(),
           BATAS_MUAT_MS,
         );
