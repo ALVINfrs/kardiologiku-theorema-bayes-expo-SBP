@@ -2,7 +2,7 @@
 // kartu XP/level/rangkaian (T-514), rekomendasi (T-512, B21), lanjutkan
 // membaca (B18), kuis hari ini, Peta Belajar (T-514). Segmen yang datanya
 // belum ada tampil EmptyState, bukan mock.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useIsFocused, useRouter } from 'expo-router';
 import { Flame } from 'lucide-react-native';
@@ -59,6 +59,16 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
   const warna = useTema();
   const [gamifikasi, setGamifikasi] = useState<Gamifikasi | null>(null);
   const [dimuat, setDimuat] = useState(false);
+  // R3-23: cermin per rantai untuk closure efek — bila muat-ulang saat
+  // fokus gagal, angka/kartu lama DIPERTAHANKAN (bukan dihapus jadi
+  // kosong). Hanya muat PERTAMA tiap rantai yang boleh menampilkan
+  // keadaan kosong. Satu ref bersama SALAH: rantai-rantai ini berjalan
+  // serentak dan selesai berurutan — gamifikasi yang selesai duluan
+  // tidak boleh menandai progres/riwayat sebagai "sudah dimuat"
+  // (temuan review R3-23: tes B18/B21 menggantung jadi timeout).
+  const dimuatRef = useRef(false);
+  const progresDimuatRef = useRef(false);
+  const riwayatDimuatRef = useRef(false);
   // B18: null = belum dimuat; [] = tidak ada yang sedang dibaca.
   const [lanjutkan, setLanjutkan] = useState<KartuLanjutkan[] | null>(null);
   // B21: null = belum dimuat; [] = belum ada deteksi. E2E-4: daftar kosong
@@ -97,11 +107,15 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
           BATAS_MUAT_MS,
         );
         if (terpasang) setLanjutkan(daftar);
+        progresDimuatRef.current = true;
       } catch (e) {
         // R3-20: sertakan penyebabnya (dulu cuma "gagal" — log restart42
         // sesi 18:49 tidak bisa membedakan timeout antrean vs galat lain).
         console.warn('[edukasi] progres baca gagal dimuat — lanjutkan kosong', e);
-        if (terpasang) setLanjutkan([]);
+        // R3-23: muat-ulang gagal ⇒ pertahankan kartu lama; hanya muat
+        // pertama rantai INI yang boleh mengosongkan.
+        if (terpasang && !progresDimuatRef.current) setLanjutkan([]);
+        progresDimuatRef.current = true;
       }
     })();
     (async () => {
@@ -116,12 +130,16 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
         if (terpasang) {
           setGamifikasi(baris);
           setDimuat(true);
+          dimuatRef.current = true;
         }
       } catch (e) {
         console.warn('[edukasi] gamifikasi gagal dimuat — tampilkan XP kosong', e);
         if (terpasang) {
-          setGamifikasi(null);
+          // R3-23: muat-ulang gagal ⇒ pertahankan XP lama; hanya muat
+          // pertama yang boleh menampilkan teks kosong.
+          if (!dimuatRef.current) setGamifikasi(null);
           setDimuat(true);
+          dimuatRef.current = true;
         }
       }
     })();
@@ -144,9 +162,13 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
               : [],
           );
         }
+        riwayatDimuatRef.current = true;
       } catch (e) {
         console.warn('[edukasi] riwayat gagal dimuat — rekomendasi kosong', e);
-        if (terpasang) setDaftarRekomendasi([]);
+        // R3-23: muat-ulang gagal ⇒ pertahankan rekomendasi lama; hanya
+        // muat pertama rantai INI yang boleh mengosongkan.
+        if (terpasang && !riwayatDimuatRef.current) setDaftarRekomendasi([]);
+        riwayatDimuatRef.current = true;
       }
     })();
     return () => {

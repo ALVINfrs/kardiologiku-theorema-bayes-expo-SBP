@@ -28,6 +28,7 @@ import {
   EDUKASI_MASUK_SIMPAN,
   EDUKASI_MITOS_JUDUL,
   EDUKASI_REKOMENDASI_KOSONG,
+  EDUKASI_XP_KOSONG,
   KUIS_BACA_ARTIKEL,
   KUIS_JUDUL,
   KUIS_MODE_EKG,
@@ -605,5 +606,51 @@ describe('Edukasi hub — XP tidak tampil 0 saat muat + muat ulang saat fokus (R
     mockFokus.mockReturnValue(true);
     await rerender(<LayarEdukasi />);
     await waitFor(() => expect(spyGamifikasi).toHaveBeenCalled());
+  });
+});
+
+describe('Edukasi hub — muat-ulang gagal ⇒ angka lama dipertahankan (R3-23)', () => {
+  it('muat-ulang gamifikasi gagal ⇒ "120 XP" tetap tampil, bukan teks kosong', async () => {
+    const { spyGamifikasi } = pasangRepoPalsu();
+    const { rerender } = await render(<LayarEdukasi />);
+    await waitFor(() => expect(screen.getByText('120 XP')).toBeTruthy());
+    // Muat-ulang saat fokus kembali gagal (antrean macet): tolak janji.
+    spyGamifikasi.mockRejectedValue(new Error('batas-waktu'));
+    mockFokus.mockReturnValue(false);
+    await rerender(<LayarEdukasi />);
+    mockFokus.mockReturnValue(true);
+    await rerender(<LayarEdukasi />);
+    await waitFor(() => expect(spyGamifikasi).toHaveBeenCalledTimes(2));
+    expect(screen.getByText('120 XP')).toBeTruthy();
+    expect(screen.queryByText(EDUKASI_XP_KOSONG)).toBeNull();
+  });
+
+  it('muat-ulang progres gagal ⇒ kartu "Lanjutkan membaca" tetap tampil', async () => {
+    const spyProgres = jest
+      .spyOn(cacheAwal, 'bacaProgresBelumSelesai')
+      .mockResolvedValue([
+        {
+          userId: 'u1',
+          artikelId: 'a1',
+          persen: 55,
+          selesai: 0,
+          diperbarui: '2026-12-02T00:00:00.000Z',
+        },
+      ]);
+    jest.spyOn(cacheAwal, 'bacaArtikelRingkasan').mockResolvedValue(ARTIKEL_PALSU);
+    jest.spyOn(cacheAwal, 'bacaTopik').mockResolvedValue(TOPIK_PALSU);
+    jest.spyOn(cacheAwal, 'bacaPetaHipotesis').mockResolvedValue({});
+    jest.spyOn(cacheAwal, 'bacaGamifikasi').mockResolvedValue(GAMIFIKASI_PALSU);
+    jest.spyOn(cacheAwal, 'bacaMastery').mockResolvedValue([]);
+    jest.spyOn(cacheAwal, 'bacaRiwayatTerbaru').mockResolvedValue(null);
+    const { rerender } = await render(<LayarEdukasi />);
+    await waitFor(() => expect(screen.getByTestId('lanjutkan-a1')).toBeTruthy());
+    spyProgres.mockRejectedValue(new Error('batas-waktu'));
+    mockFokus.mockReturnValue(false);
+    await rerender(<LayarEdukasi />);
+    mockFokus.mockReturnValue(true);
+    await rerender(<LayarEdukasi />);
+    await waitFor(() => expect(spyProgres).toHaveBeenCalledTimes(2));
+    expect(screen.getByTestId('lanjutkan-a1')).toBeTruthy();
   });
 });

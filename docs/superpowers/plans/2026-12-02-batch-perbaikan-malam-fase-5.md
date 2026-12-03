@@ -896,6 +896,16 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
+### R3-23: Hub — muat-ulang gagal ⇒ pertahankan angka/kartu lama — [x] (R3-23 commit menyusul)
+- Review akhir mandiri atas branch R3-21/R3-22 (executing-plans;
+  perintah Alvin 19:23 WIB: ronde fix pakai skills superpowers):
+  catch ketiga rantai hub menghapus state pada setiap gagal —
+  termasuk muat-ulang sesudah muat pertama berhasil. Perbaikan
+  (DEC-102): ref per rantai; hanya gagal muat pertama tiap rantai
+  yang boleh mengosongkan. Percobaan pertama (satu ref bersama)
+  salah — B18/B21 timeout; diperbaiki. Tes baru 2 jest (RED dulu).
+  TOTAL 1199 hijau (vitest 610 + jest 589).
+
 ### R3-22: Hub — XP tidak tampil 0 saat muat + tulis-terus gamifikasi + muat ulang saat fokus — [x] (4300562)
 - Laporan Alvin 19:18 WIB: hub kadang refresh sendiri lalu tampil
   Level 1 / 0 XP lagi; XP habis kuis tidak nambah. Log restart42 sesi
