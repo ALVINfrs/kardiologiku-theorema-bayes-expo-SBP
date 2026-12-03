@@ -896,7 +896,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
-### R3-18: Tandai selesai — satu pernyataan + tulis lokal dulu — [x] (R3-18 commit menyusul)
+### R3-18: Tandai selesai — satu pernyataan + tulis lokal dulu — [x] (b64f109)
 - Laporan Alvin 18:23 WIB: tandai selesai masih balik jadi tombol
   sesudah keluar app. Bukti log restart40 sesi 18:1x (bundle R3-16):
   1 ketuk ⇒ 3× `[pembaca] simpan tandai-selesai gagal [Error:
