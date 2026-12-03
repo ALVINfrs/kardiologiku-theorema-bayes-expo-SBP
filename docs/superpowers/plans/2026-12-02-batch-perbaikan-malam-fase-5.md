@@ -770,14 +770,14 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   dulu; `bacaFeedUrl` + `muatFeed` jalan di latar, refresh
   sesudah selesai. Jangan gerbang daftar lokal oleh jaringan.
 
-### R3-5: Segmen Kuis berisi — [x] (hash menyusul di komit R3-6)
+### R3-5: Segmen Kuis berisi — [x] (8329021)
 - `app/(tabs)/edukasi.tsx` segmen kuis: 5 kartu mode (MODE dari
   `app/kuis/index.tsx` dipindah ke modul bersama
   `src/ui/belajar/modeKuis.ts`, nama+deskripsi+ikon dari kode —
   instan, tanpa DB) + kartu "Kuis hari ini" (dari bank cache) +
   tombol ke `/kuis` tetap ada.
 
-### R3-6: DEC-85 + dokumen + laporan — [ ]
+### R3-6: DEC-85 + dokumen + laporan — [x] (hash menyusul — komit ini)
 - DEC-85 (cache + preload + aturan invalidasi) di DECISIONS.md;
   seksi R3 di PROGRESS.md; MEMORY.md; laporan akhir ke Alvin
   (hash komit, total tes hijau, yang harus dia cek di HP +
