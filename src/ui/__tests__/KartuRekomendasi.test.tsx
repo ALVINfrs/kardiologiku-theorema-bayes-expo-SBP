@@ -4,7 +4,7 @@
 import { render, screen, waitFor } from '@testing-library/react-native';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { KartuRekomendasi } from '../belajar/KartuRekomendasi';
-import * as layananBelajar from '../../services/belajar';
+import * as cacheAwal from '../../services/cacheAwal';
 import { useSesi } from '../../store/sesi';
 import { KUIS_REKOMENDASI_JUDUL } from '../../content/strings';
 
@@ -72,21 +72,14 @@ describe('R2-3: KartuRekomendasi muat topik + peta + mastery bareng', () => {
     const janjiDaftar = new Promise<typeof TOPIK_PALSU>((selesai) => {
       selesaikanDaftar = selesai;
     });
-    const spyPeta = jest.fn(async () => ({}));
-    jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
-      daftar: () => janjiDaftar,
-      petaHipotesis: spyPeta,
-    } as never);
-    const spyMastery = jest.fn(async () => []);
-    jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
-      daftar: spyMastery,
-      muat: async () => null,
-      simpan: jest.fn(),
-    } as never);
+    const spyPeta = jest.spyOn(cacheAwal, 'bacaPetaHipotesis').mockResolvedValue({});
+    jest.spyOn(cacheAwal, 'bacaTopik').mockImplementation(() => janjiDaftar);
+    const spyMastery = jest.spyOn(cacheAwal, 'bacaMastery').mockResolvedValue([]);
     await render(<KartuRekomendasi daftar={[]} tampilkanKosong />);
-    // Dengan kode seri, peta + mastery baru dipanggil sesudah daftar()
-    // selesai — janji daftar masih menggantung di sini, jadi tes ini
-    // MERAH sebelum R2-3 dan hijau sesudahnya.
+    // Dengan kode seri, peta + mastery baru dipanggil sesudah bacaTopik()
+    // selesai — janji topik masih menggantung di sini, jadi tes ini
+    // MERAH sebelum R2-3 dan hijau sesudahnya (tetap hijau di R3-3:
+    // pembaca cache juga jalan bareng).
     expect(spyPeta).toHaveBeenCalled();
     expect(spyMastery).toHaveBeenCalled();
     selesaikanDaftar(TOPIK_PALSU);

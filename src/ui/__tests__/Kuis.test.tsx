@@ -20,6 +20,7 @@ import {
   KUIS_TAMU_CATATAN,
 } from '../../content/strings';
 import * as layananBelajar from '../../services/belajar';
+import * as cacheAwal from '../../services/cacheAwal';
 import { useSesi } from '../../store/sesi';
 import LayarKuisMode from '../../../app/kuis/[mode]';
 import { KartuRekomendasi } from '../belajar/KartuRekomendasi';
@@ -76,9 +77,16 @@ const mockSimpanGamifikasi = jest.fn();
 const mockSimpanSkor = jest.fn();
 
 function pasangRepoPalsu(bank: typeof SOAL = SOAL.filter((s) => s.id === 'S-sinus-01')) {
+  // R3-3: bank/topik/peta/mastery awal dari cache (pembaca cacheAwal);
+  // pabrik repo tetap di-mock untuk repo tulis sesi kuis.
+  jest.spyOn(cacheAwal, 'bacaBankSoal').mockResolvedValue(bank);
   jest
-    .spyOn(layananBelajar, 'buatSoalRepository')
-    .mockResolvedValue({ daftar: async () => bank } as never);
+    .spyOn(cacheAwal, 'bacaTopik')
+    .mockResolvedValue([{ id: 'sinus', urutan: 2, nama: 'Sinus' }]);
+  jest
+    .spyOn(cacheAwal, 'bacaPetaHipotesis')
+    .mockResolvedValue({ sinus: ['normal', 'sinus_takikardia', 'sinus_bradikardia'] });
+  jest.spyOn(cacheAwal, 'bacaMastery').mockResolvedValue([]);
   jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
     daftar: async () => [],
     muat: async () => null,
@@ -108,10 +116,6 @@ function pasangRepoPalsu(bank: typeof SOAL = SOAL.filter((s) => s.id === 'S-sinu
     simpan: jest.fn(),
     muat: async () => null,
     hitungSelesai: async () => 0,
-  } as never);
-  jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
-    daftar: async () => [{ id: 'sinus', urutan: 2, nama: 'Sinus' }],
-    petaHipotesis: async () => ({ sinus: ['normal', 'sinus_takikardia', 'sinus_bradikardia'] }),
   } as never);
 }
 
@@ -473,16 +477,14 @@ describe('B1: bank DB kosong ⇒ fallback ke modul SOAL', () => {
 describe('B4: bank masih null ⇒ Muatan (bukan EmptyState)', () => {
   it('daftar() belum selesai ⇒ Muatan, bukan "Belum ada soal."', async () => {
     jest
-      .spyOn(layananBelajar, 'buatTopikRepository')
-      .mockResolvedValue({
-        daftar: async () => [{ id: 'sinus', urutan: 2, nama: 'Sinus' }],
-        petaHipotesis: async () => ({
-          sinus: ['normal', 'sinus_takikardia', 'sinus_bradikardia'],
-        }),
-      } as never);
+      .spyOn(cacheAwal, 'bacaTopik')
+      .mockResolvedValue([{ id: 'sinus', urutan: 2, nama: 'Sinus' }]);
     jest
-      .spyOn(layananBelajar, 'buatSoalRepository')
-      .mockResolvedValue({ daftar: () => new Promise(() => {}) } as never);
+      .spyOn(cacheAwal, 'bacaPetaHipotesis')
+      .mockResolvedValue({ sinus: ['normal', 'sinus_takikardia', 'sinus_bradikardia'] });
+    jest
+      .spyOn(cacheAwal, 'bacaBankSoal')
+      .mockImplementation(() => new Promise(() => {}));
     await render(<LayarKuisMode />);
     await waitFor(() => expect(screen.getByTestId('muatan')).toBeTruthy());
     expect(screen.queryByText(KUIS_KOSONG)).toBeNull();
@@ -514,11 +516,9 @@ describe('B10: visual di pilihan jawaban kuis', () => {
 describe('B13: bank DB lambat/gagal → fallback modul SOAL', () => {
   it('repo soal menolak → kuis tetap jalan dari modul SOAL', async () => {
     pasangRepoPalsu();
-    jest.spyOn(layananBelajar, 'buatSoalRepository').mockResolvedValue({
-      daftar: async () => {
-        throw new Error('database is locked');
-      },
-    } as never);
+    jest
+      .spyOn(cacheAwal, 'bacaBankSoal')
+      .mockRejectedValue(new Error('database is locked'));
     const spyPeringat = jest.spyOn(console, 'warn').mockImplementation(() => {});
     await render(<LayarKuisMode />);
     await waitFor(() => expect(screen.getByText(KUIS_CEK)).toBeTruthy());
@@ -529,9 +529,9 @@ describe('B13: bank DB lambat/gagal → fallback modul SOAL', () => {
 
   it('repo soal menggantung → kuis tetap jalan sesudah batas waktu', async () => {
     pasangRepoPalsu();
-    jest.spyOn(layananBelajar, 'buatSoalRepository').mockResolvedValue({
-      daftar: () => new Promise<never>(() => {}),
-    } as never);
+    jest
+      .spyOn(cacheAwal, 'bacaBankSoal')
+      .mockImplementation(() => new Promise<never>(() => {}));
     await render(<LayarKuisMode />);
     await waitFor(() => expect(screen.getByText(KUIS_CEK)).toBeTruthy(), {
       timeout: 8000,
@@ -543,11 +543,9 @@ describe('B13: bank DB lambat/gagal → fallback modul SOAL', () => {
 describe('B15: mastery/jawaban menggantung ⇒ kuis tetap jalan', () => {
   it('daftar() mastery tidak pernah selesai ⇒ soal tetap tampil', async () => {
     pasangRepoPalsu();
-    jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
-      daftar: () => new Promise<never>(() => {}),
-      muat: async () => null,
-      simpan: mockSimpanMastery,
-    } as never);
+    jest
+      .spyOn(cacheAwal, 'bacaMastery')
+      .mockImplementation(() => new Promise<never>(() => {}));
     await render(<LayarKuisMode />);
     await waitFor(() => expect(screen.getByText(KUIS_CEK)).toBeTruthy(), {
       timeout: 8000,
@@ -807,10 +805,8 @@ describe('E2E-3: kuis harian jalan walau topik kosong', () => {
     expect(bankLima.length).toBe(5);
     pasangRepoPalsu(bankLima);
     // Topik gagal dimuat (kasus HP Alvin: muat topik timeout) ⇒ daftar kosong.
-    jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
-      daftar: async () => [],
-      petaHipotesis: async () => ({}),
-    } as never);
+    jest.spyOn(cacheAwal, 'bacaTopik').mockResolvedValue([]);
+    jest.spyOn(cacheAwal, 'bacaPetaHipotesis').mockResolvedValue({});
     await render(<LayarKuisMode />);
     await waitFor(() => expect(screen.getByText('Soal 1 dari 5')).toBeTruthy());
     expect(screen.queryByText(KUIS_RINGKASAN_JUDUL)).toBeNull();

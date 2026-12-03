@@ -18,10 +18,10 @@ import {
   KUIS_MODE_UJIAN_DESKRIPSI,
   KUIS_PILIH_MODE,
 } from '../../src/content/strings';
-import * as layananBelajar from '../../src/services/belajar';
 import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
 import { IKON_MODE } from '../../src/ui/belajar/ikonKuis';
+import { bacaTopik } from '../../src/services/cacheAwal';
 import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
 import { useTema } from '../../src/ui/useTema';
 
@@ -43,8 +43,8 @@ export default function LayarKuisIndex() {
     if (!topikId) return;
     let terpasang = true;
     void (async () => {
-      const repo = await layananBelajar.buatTopikRepository();
-      const daftar = await repo.daftar();
+      // R3-3: nama topik dari cache (bukan repo langsung).
+      const daftar = await bacaTopik();
       if (!terpasang) return;
       setNamaTopik(daftar.find((t) => t.id === topikId)?.nama ?? topikId);
     })();

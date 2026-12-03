@@ -8,7 +8,7 @@ import {
   GAMIFIKASI_LENCANA_GAGAL_MUAT,
   GERBANG_COBA_LAGI,
 } from '../../content/strings';
-import * as layananBelajar from '../../services/belajar';
+import * as cacheAwal from '../../services/cacheAwal';
 import { useSesi } from '../../store/sesi';
 import { LencanaView } from '../belajar/LencanaView';
 import { PetaBelajar } from '../belajar/PetaBelajar';
@@ -66,20 +66,17 @@ function penggunaU1() {
 }
 
 function pasangRepoPalsu(mastery: { topikId: string; pl: number }[]) {
-  jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
-    daftar: async () => TOPIK_PALSU,
-    petaHipotesis: async () => ({}),
-  } as never);
-  jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
-    daftar: async () => mastery.map((m) => ({ ...m, userId: 'u1', jumlahJawab: 3, diperbarui: 'x' })),
-    muat: async () => null,
-    simpan: jest.fn(),
-  } as never);
-  jest.spyOn(layananBelajar, 'buatLencanaRepository').mockResolvedValue({
-    daftar: async () => [],
-    simpan: jest.fn(),
-    sudahPunya: async () => false,
-  } as never);
+  // R3-3: komponen baca dari cache (pembaca cacheAwal), bukan pabrik repo.
+  jest.spyOn(cacheAwal, 'bacaTopik').mockResolvedValue(TOPIK_PALSU);
+  jest.spyOn(cacheAwal, 'bacaMastery').mockResolvedValue(
+    mastery.map((m) => ({
+      ...m,
+      userId: 'u1',
+      jumlahJawab: 3,
+      diperbarui: 'x',
+    })),
+  );
+  jest.spyOn(cacheAwal, 'bacaLencana').mockResolvedValue([]);
 }
 
 beforeEach(() => {
@@ -135,15 +132,10 @@ describe('PetaBelajar (T-514)', () => {
 
 describe('LencanaView (T-514)', () => {
   it('25 lencana tampil; yang diraih tanpa label Terkunci', async () => {
-    jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
-      daftar: async () => TOPIK_PALSU,
-      petaHipotesis: async () => ({}),
-    } as never);
-    jest.spyOn(layananBelajar, 'buatLencanaRepository').mockResolvedValue({
-      daftar: async () => ['pembaca_pertama', 'penguasa_sinus'],
-      simpan: jest.fn(),
-      sudahPunya: async () => false,
-    } as never);
+    jest.spyOn(cacheAwal, 'bacaTopik').mockResolvedValue(TOPIK_PALSU);
+    jest
+      .spyOn(cacheAwal, 'bacaLencana')
+      .mockResolvedValue(['pembaca_pertama', 'penguasa_sinus']);
     useSesi.setState({ pengguna: penggunaU1(), tamu: false });
     await render(<LencanaView pengguna={penggunaU1()} />);
     await waitFor(() => expect(screen.getByTestId('lencana-penguasa_bayes')).toBeTruthy());
@@ -155,15 +147,10 @@ describe('LencanaView (T-514)', () => {
 
 describe('B11: LencanaView masih memuat ⇒ Muatan', () => {
   it('topik belum datang ⇒ Muatan, bukan grid kosong', async () => {
-    jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
-      daftar: () => new Promise<never>(() => {}),
-      petaHipotesis: async () => ({}),
-    } as never);
-    jest.spyOn(layananBelajar, 'buatLencanaRepository').mockResolvedValue({
-      daftar: async () => [],
-      simpan: jest.fn(),
-      sudahPunya: async () => false,
-    } as never);
+    jest
+      .spyOn(cacheAwal, 'bacaTopik')
+      .mockImplementation(() => new Promise<never>(() => {}));
+    jest.spyOn(cacheAwal, 'bacaLencana').mockResolvedValue([]);
     useSesi.setState({ pengguna: penggunaU1(), tamu: false });
     await render(<LencanaView pengguna={penggunaU1()} />);
     expect(screen.getByTestId('muatan')).toBeTruthy();
@@ -172,16 +159,12 @@ describe('B11: LencanaView masih memuat ⇒ Muatan', () => {
 
 describe('E2E-5: LencanaView gagal ⇒ galat + Coba lagi', () => {
   function pasangLencana(daftar: string[]) {
-    jest.spyOn(layananBelajar, 'buatLencanaRepository').mockResolvedValue({
-      daftar: async () => daftar,
-      simpan: jest.fn(),
-      sudahPunya: async () => false,
-    } as never);
+    jest.spyOn(cacheAwal, 'bacaLencana').mockResolvedValue(daftar);
   }
 
   it('topik menolak ⇒ galat + Coba lagi (bukan Muatan selamanya)', async () => {
     jest
-      .spyOn(layananBelajar, 'buatTopikRepository')
+      .spyOn(cacheAwal, 'bacaTopik')
       .mockRejectedValue(new Error('db rusak'));
     pasangLencana([]);
     await render(<LencanaView pengguna={penggunaU1()} />);
@@ -194,10 +177,9 @@ describe('E2E-5: LencanaView gagal ⇒ galat + Coba lagi', () => {
   });
 
   it('topik menggantung ⇒ galat sesudah batas waktu', async () => {
-    jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
-      daftar: () => new Promise<never>(() => {}),
-      petaHipotesis: async () => ({}),
-    } as never);
+    jest
+      .spyOn(cacheAwal, 'bacaTopik')
+      .mockImplementation(() => new Promise<never>(() => {}));
     pasangLencana([]);
     await render(<LencanaView pengguna={penggunaU1()} />);
     await waitFor(
@@ -207,12 +189,9 @@ describe('E2E-5: LencanaView gagal ⇒ galat + Coba lagi', () => {
   });
 
   it('Coba lagi ⇒ muat ulang berhasil', async () => {
-    const mockTopik = jest.spyOn(layananBelajar, 'buatTopikRepository');
+    const mockTopik = jest.spyOn(cacheAwal, 'bacaTopik');
     mockTopik.mockRejectedValueOnce(new Error('db rusak'));
-    mockTopik.mockResolvedValue({
-      daftar: async () => TOPIK_PALSU,
-      petaHipotesis: async () => ({}),
-    } as never);
+    mockTopik.mockResolvedValue(TOPIK_PALSU);
     pasangLencana(['pembaca_pertama']);
     await render(<LencanaView pengguna={penggunaU1()} />);
     await waitFor(() =>
@@ -227,26 +206,20 @@ describe('E2E-5: LencanaView gagal ⇒ galat + Coba lagi', () => {
 });
 
 describe('R2-3: LencanaView muat topik + lencana bareng', () => {
-  it('pabrik lencana dipanggil sebelum daftar topik selesai (bukan seri)', async () => {
+  it('baca lencana dipanggil sebelum daftar topik selesai (bukan seri)', async () => {
     let selesaikanTopik: (v: typeof TOPIK_PALSU) => void = () => {};
     const janjiTopik = new Promise<typeof TOPIK_PALSU>((selesai) => {
       selesaikanTopik = selesai;
     });
-    jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
-      daftar: () => janjiTopik,
-      petaHipotesis: async () => ({}),
-    } as never);
+    jest.spyOn(cacheAwal, 'bacaTopik').mockImplementation(() => janjiTopik);
     const spyLencana = jest
-      .spyOn(layananBelajar, 'buatLencanaRepository')
-      .mockResolvedValue({
-        daftar: async () => [],
-        simpan: jest.fn(),
-        sudahPunya: async () => false,
-      } as never);
+      .spyOn(cacheAwal, 'bacaLencana')
+      .mockResolvedValue([]);
     await render(<LencanaView pengguna={penggunaU1()} />);
-    // Dengan kode seri, pabrik lencana baru dipanggil sesudah daftar()
+    // Dengan kode seri, baca lencana baru dipanggil sesudah bacaTopik
     // selesai — janji topik masih menggantung di sini, jadi tes ini
-    // MERAH sebelum R2-3 dan hijau sesudahnya.
+    // MERAH sebelum R2-3 dan hijau sesudahnya (tetap hijau di R3-3:
+    // pembaca cache juga jalan bareng).
     expect(spyLencana).toHaveBeenCalled();
     selesaikanTopik(TOPIK_PALSU);
     await waitFor(() =>

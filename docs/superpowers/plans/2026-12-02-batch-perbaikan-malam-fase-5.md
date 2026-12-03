@@ -738,7 +738,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   simpan di memori, semua layar baca dari memori. DB hanya
   fallback + tulis.
 
-### R3-1: Cache layanan + muatCacheAwal — [ ]
+### R3-1: Cache layanan + muatCacheAwal — [x] (d8bc016)
 - Baru `src/services/cacheAwal.ts`: cache modul (statik: topik,
   artikel ringkas, soal ringkas, berita; dinamis per pengguna:
   gamifikasi, progres belum selesai, riwayat terbaru, mastery,
@@ -749,14 +749,14 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   (jawabSoal/selesaikanArtikel/beriHadiah/simpanRiwayat/berita
   CRUD/ubahStatus*). Vitest baru untuk cache + invalidasi.
 
-### R3-2: Gerbang preload — [ ]
+### R3-2: Gerbang preload — [x] (b38b579)
 - `app/index.tsx`: sesudah `auth.sesiAktif()` (return
   `Pengguna | null`, sekaligus `aturSesi` ke store) panggil
   `muatCacheAwal(pengguna?.id ?? null)` sebelum redirect ke tab.
   Startup +~1–3 dtk (antrean kosong), layar sesudahnya instan.
   Log `[cache] muat-awal` jadi bukti ukur di log HP berikutnya.
 
-### R3-3: Layar baca dari cache — [ ]
+### R3-3: Layar baca dari cache — [x] (hash menyusul di komit R3-4)
 - HubBelajar (gamifikasi/lanjutkan/riwayat), layar Edukasi
   (topik/artikel), Kuis [mode] (bank/topik), LencanaView,
   KartuRekomendasi, PetaBelajar, Berita → pembaca cache;

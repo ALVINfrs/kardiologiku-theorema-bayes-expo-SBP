@@ -15,10 +15,10 @@ import { can } from '../../src/lib/rbac';
 import { BATAS_MUAT_MS, denganBatasWaktu } from '../../src/lib/batasWaktu';
 import {
   bacaFeedUrl,
-  daftarBerita,
   muatFeed,
   type Berita,
 } from '../../src/services/berita';
+import { bacaBerita } from '../../src/services/cacheAwal';
 import { useSesi } from '../../src/store/sesi';
 import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
@@ -46,7 +46,9 @@ export default function LayarBerita() {
             () => undefined,
           );
         }
-        const rows = await denganBatasWaktu(daftarBerita(), BATAS_MUAT_MS);
+        // R3-3: daftar dari cache (Gerbang sudah memuat) — urutan
+        // feed-dulu tetap, penataan ulang ke lokal-dulu ada di R3-4.
+        const rows = await denganBatasWaktu(bacaBerita(), BATAS_MUAT_MS);
         if (terpasang) setDaftar(rows);
       } catch {
         // B15: DB lambat/gagal ⇒ daftar kosong, bukan Muatan selamanya.

@@ -32,8 +32,12 @@ import type { Pengguna } from '../../data/repositories/user';
 import { level, xpUntukLevel } from '../../engine/gamifikasi';
 import { BATAS_MUAT_MS, denganBatasWaktu } from '../../lib/batasWaktu';
 import { formatPersen } from '../../lib/format';
-import * as layananBelajar from '../../services/belajar';
-import * as layananRiwayat from '../../services/riwayat';
+import {
+  bacaArtikelRingkasan,
+  bacaGamifikasi,
+  bacaProgresBelumSelesai,
+  bacaRiwayatTerbaru,
+} from '../../services/cacheAwal';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { EmptyState } from '../components/EmptyState';
@@ -69,21 +73,21 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
     let terpasang = true;
     (async () => {
       // B18: progres baca — gagal/timeout ⇒ EmptyState, bukan Muatan selamanya.
+      // R3-3: judul dari cache artikel ringkas (tanpa N× detail()).
       try {
         const daftar = await denganBatasWaktu(
           (async () => {
-            const repoP = await layananBelajar.buatProgresBacaRepository();
-            const belum = await repoP.daftarBelumSelesai(pengguna.id);
-            const repoA = await layananBelajar.buatArtikelRepository();
-            const kartu = await Promise.all(
-              belum.map(async (p) => {
-                const a = await repoA.detail(p.artikelId);
-                return a
-                  ? { id: p.artikelId, judul: a.judul, persen: p.persen }
+            const belum = await bacaProgresBelumSelesai(pengguna.id);
+            const artikel = await bacaArtikelRingkasan();
+            const judul = new Map(artikel.map((a) => [a.id, a.judul]));
+            return belum
+              .map((p) => {
+                const j = judul.get(p.artikelId);
+                return j
+                  ? { id: p.artikelId, judul: j, persen: p.persen }
                   : null;
-              }),
-            );
-            return kartu.filter((k): k is KartuLanjutkan => k !== null);
+              })
+              .filter((k): k is KartuLanjutkan => k !== null);
           })(),
           BATAS_MUAT_MS,
         );
@@ -94,25 +98,32 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
       }
     })();
     (async () => {
-      const repo = await layananBelajar.buatGamifikasiRepository();
-      const baris = await repo.muat(pengguna.id);
-      if (terpasang) {
-        setGamifikasi(baris);
-        setDimuat(true);
+      // R3-3: gamifikasi TANPA timeout + try/catch dulu ⇒ kartu XP 0
+      // selamanya bila load gantung (log HP Alvin 14:04: 0 XP padahal
+      // 57 XP). Kini dibatasi + gagal ⇒ teks XP kosong (bukan 0).
+      try {
+        const baris = await denganBatasWaktu(
+          bacaGamifikasi(pengguna.id),
+          BATAS_MUAT_MS,
+        );
+        if (terpasang) {
+          setGamifikasi(baris);
+          setDimuat(true);
+        }
+      } catch {
+        console.warn('[edukasi] gamifikasi gagal dimuat — tampilkan XP kosong');
+        if (terpasang) {
+          setGamifikasi(null);
+          setDimuat(true);
+        }
       }
     })();
     (async () => {
-      // B21: deteksi terakhir (riwayat terurut terbaru dulu) — gagal/timeout
-      // ⇒ EmptyState, bukan Muatan selamanya. Hasil lengkap tersimpan
-      // sebagai JSON, jadi hasil.daftar (posterior per hipotesis) dipakai
-      // apa adanya oleh KartuRekomendasi (T-513).
+      // B21: deteksi terakhir — gagal/timeout ⇒ EmptyState, bukan Muatan
+      // selamanya. R3-3: terbaru() (LIMIT 1), bukan daftar() semua baris.
       try {
         const terbaru = await denganBatasWaktu(
-          (async () => {
-            const repo = await layananRiwayat.buatRiwayatRepository();
-            const semua = await repo.daftar(pengguna.id);
-            return semua[0] ?? null;
-          })(),
+          bacaRiwayatTerbaru(pengguna.id),
           BATAS_MUAT_MS,
         );
         if (terpasang) {

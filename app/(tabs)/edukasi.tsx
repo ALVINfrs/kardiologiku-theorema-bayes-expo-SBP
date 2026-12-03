@@ -18,7 +18,7 @@ import {
   MUAT_EDUKASI,
 } from '../../src/content/strings';
 import type { ArtikelRingkasan, Topik } from '../../src/data/repositories/belajar';
-import * as layananBelajar from '../../src/services/belajar';
+import { bacaArtikelRingkasan, bacaTopik } from '../../src/services/cacheAwal';
 import { useSesi } from '../../src/store/sesi';
 import { HubBelajar } from '../../src/ui/belajar/HubBelajar';
 import { SegmenReferensi } from '../../src/ui/belajar/SegmenReferensi';
@@ -59,14 +59,11 @@ export default function Layar() {
   useEffect(() => {
     let terpasang = true;
     (async () => {
-      // B13: muat DB dibatasi 5 detik + try/catch — hub tidak pernah beku.
+      // R3-3: baca dari cache (Gerbang sudah memuat) — fallback DB
+      // di pembaca bila cache kosong; tetap dibatasi + fallback modul.
       let daftarTopik: Topik[] = [];
       try {
-        const repoTopik = await layananBelajar.buatTopikRepository();
-        daftarTopik = await denganBatasWaktu(
-          repoTopik.daftar(),
-          BATAS_MUAT_MS,
-        );
+        daftarTopik = await denganBatasWaktu(bacaTopik(), BATAS_MUAT_MS);
       } catch {
         console.warn('[db-lambat] topik DB lambat/gagal — lanjut tanpa topik');
       }
@@ -75,9 +72,7 @@ export default function Layar() {
       let daftarArtikel: ArtikelRingkasan[] = [];
       try {
         daftarArtikel = await denganBatasWaktu(
-          layananBelajar
-            .buatArtikelRepository()
-            .then((repo) => repo.daftarRingkasan()),
+          bacaArtikelRingkasan(),
           BATAS_MUAT_MS,
         );
       } catch {

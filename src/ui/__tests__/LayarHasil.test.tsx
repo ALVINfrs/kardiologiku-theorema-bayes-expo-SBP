@@ -25,7 +25,7 @@ import { useDeteksi } from '../../store/deteksi';
 import { useSesi } from '../../store/sesi';
 import { LayarHasil } from '../components/LayarHasil';
 import * as tautan from '../../lib/tautan';
-import * as layananBelajar from '../../services/belajar';
+import * as cacheAwal from '../../services/cacheAwal';
 import * as layananEkspor from '../../services/export';
 import * as layananRiwayat from '../../services/riwayat';
 
@@ -43,20 +43,12 @@ const mockBukaDarurat = jest
   .spyOn(tautan, 'bukaDarurat')
   .mockResolvedValue(undefined);
 
-// T-513: LayarHasil memuat KartuRekomendasi — layanan belajar di-spy
-// (tanpa spy, pabrik memanggil dapatkanDb → import('expo-sqlite') dinamis
-// yang gagal di Jest). Topik kosong ⇒ kartu tidak tampil.
-jest
-  .spyOn(layananBelajar, 'buatTopikRepository')
-  .mockResolvedValue({
-    daftar: async () => [],
-    petaHipotesis: async () => ({}),
-  } as never);
-jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
-  daftar: async () => [],
-  muat: async () => null,
-  simpan: jest.fn(),
-} as never);
+// T-513: LayarHasil memuat KartuRekomendasi — pembaca cache di-spy
+// (tanpa spy, pembaca memanggil pabrik → dapatkanDb → import('expo-sqlite')
+// dinamis yang gagal di Jest). Topik kosong ⇒ kartu tidak tampil.
+jest.spyOn(cacheAwal, 'bacaTopik').mockResolvedValue([]);
+jest.spyOn(cacheAwal, 'bacaPetaHipotesis').mockResolvedValue({});
+jest.spyOn(cacheAwal, 'bacaMastery').mockResolvedValue([]);
 
 const BUKTI_G01: Bukti = { bpm: 'lebih_100', ritme: 'tidak_teratur', berdebar: true };
 const BUKTI_G07: Bukti = { bpm: 'lebih_100', qrs: 'lebar', pingsan: true };
@@ -266,9 +258,7 @@ describe('B20: ekspor PDF ⇒ tombol sibuk seketika', () => {
 
 describe('B21: KartuRekomendasi tahan gagal', () => {
   it('topik gagal dimuat ⇒ layar hasil tetap tampil, tanpa crash', async () => {
-    jest
-      .spyOn(layananBelajar, 'buatTopikRepository')
-      .mockRejectedValue(new Error('db rusak'));
+    jest.spyOn(cacheAwal, 'bacaTopik').mockRejectedValue(new Error('db rusak'));
     await render(<LayarHasil />);
     expect(await screen.findByText('FIBRILASI ATRIUM')).toBeTruthy();
     // Beri waktu effect KartuRekomendasi berjalan — tanpa try/catch,

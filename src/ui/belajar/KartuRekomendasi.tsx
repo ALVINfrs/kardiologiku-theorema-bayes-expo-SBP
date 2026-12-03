@@ -10,7 +10,7 @@ import { SectionTitle } from '../components/SectionTitle';
 import { EmptyState } from '../components/EmptyState';
 import { susun, type Rekomendasi } from '../../engine/rekomendasi';
 import { BATAS_MUAT_MS, denganBatasWaktu } from '../../lib/batasWaktu';
-import * as layananBelajar from '../../services/belajar';
+import { bacaMastery, bacaPetaHipotesis, bacaTopik } from '../../services/cacheAwal';
 import { useSesi } from '../../store/sesi';
 import {
   EDUKASI_REKOMENDASI_JUDUL,
@@ -52,22 +52,16 @@ export function KartuRekomendasi({
       try {
         const [topik, peta, mastery] = await denganBatasWaktu(
           (async () => {
-            // R2-3: tiga query independen jalan bareng — di HP Alvin tiap
-            // query berdetik-detik, jadi rantai seri 3× biaya jadi ~1×.
-            const janjiTopik = (async () => {
-              const repoTopik = await layananBelajar.buatTopikRepository();
-              return Promise.all([
-                repoTopik.daftar(),
-                repoTopik.petaHipotesis(),
-              ]);
-            })();
-            const janjiMastery = (async () => {
-              if (!pengguna) return [];
-              const repo = await layananBelajar.buatMasteryRepository();
-              return repo.daftar(pengguna.id);
-            })();
-            const [[topik, peta], mastery] = await Promise.all([
+            // R3-3: baca dari cache (Gerbang sudah memuat) — tiga baca
+            // independen jalan bareng; fallback DB di pembaca bila kosong.
+            const janjiTopik = bacaTopik();
+            const janjiPeta = bacaPetaHipotesis();
+            const janjiMastery = pengguna
+              ? bacaMastery(pengguna.id)
+              : Promise.resolve([]);
+            const [topik, peta, mastery] = await Promise.all([
               janjiTopik,
+              janjiPeta,
               janjiMastery,
             ]);
             return [topik, peta, mastery] as const;

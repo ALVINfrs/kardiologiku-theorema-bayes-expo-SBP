@@ -16,6 +16,9 @@ import {
 } from '../../content/strings';
 import { useSesi } from '../../store/sesi';
 import type { Berita } from '../../services/berita';
+import * as cacheAwal from '../../services/cacheAwal';
+
+const mockBacaBerita = jest.fn(async (): Promise<Berita[]> => BERITA_PALSU);
 
 const BERITA_PALSU: Berita[] = [
   {
@@ -97,6 +100,10 @@ describe('Layar Berita publik (T-504)', () => {
     useSesi.setState({ pengguna: penggunaUser(), tamu: false });
     mockDaftarBerita.mockClear();
     mockDaftarBerita.mockImplementation(async () => BERITA_PALSU);
+    // R3-3: layar publik baca dari cache (bukan daftarBerita langsung).
+    mockBacaBerita.mockClear();
+    mockBacaBerita.mockImplementation(async () => BERITA_PALSU);
+    jest.spyOn(cacheAwal, 'bacaBerita').mockImplementation(() => mockBacaBerita());
     jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
   });
 
@@ -127,7 +134,7 @@ describe('Layar Berita publik (T-504)', () => {
   });
 
   it('daftar kosong ⇒ EmptyState', async () => {
-    mockDaftarBerita.mockImplementation(async () => []);
+    mockBacaBerita.mockImplementation(async () => []);
     await render(<LayarBerita />);
     await waitFor(() => expect(screen.getByText(EDUKASI_BERITA_KOSONG)).toBeTruthy());
   });
@@ -203,7 +210,9 @@ describe('Layar CRUD Berita Pakar (T-504)', () => {
 
 describe('B11: masih memuat ⇒ Muatan', () => {
   it('daftar berita belum datang ⇒ Muatan, bukan blank', async () => {
-    mockDaftarBerita.mockImplementation(() => new Promise<never>(() => {}));
+    jest
+      .spyOn(cacheAwal, 'bacaBerita')
+      .mockImplementation(() => new Promise<never>(() => {}));
     await render(<LayarBerita />);
     expect(screen.getByTestId('muatan')).toBeTruthy();
   });
@@ -211,7 +220,10 @@ describe('B11: masih memuat ⇒ Muatan', () => {
 
 describe('B15: feed menggantung ⇒ daftar lokal tetap tampil', () => {
   it('muatFeed tidak pernah selesai ⇒ daftar DB tampil', async () => {
-    mockDaftarBerita.mockImplementation(async () => BERITA_PALSU);
+    // B11 sebelumnya mengganti implementasi spy menjadi gantung — pulihkan
+    // delegasi ke mockBacaBerita (spyOn mengembalikan mock yang sama).
+    jest.spyOn(cacheAwal, 'bacaBerita').mockImplementation(() => mockBacaBerita());
+    mockBacaBerita.mockImplementation(async () => BERITA_PALSU);
     mockBacaFeedUrl.mockImplementation(async () => 'https://feed.id/berita.json');
     mockMuatFeed.mockImplementation(() => new Promise<never>(() => {}));
     await render(<LayarBerita />);

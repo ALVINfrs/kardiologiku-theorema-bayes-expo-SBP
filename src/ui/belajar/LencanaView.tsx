@@ -17,7 +17,7 @@ import type { Topik } from '../../data/repositories/belajar';
 import type { Pengguna } from '../../data/repositories/user';
 import { LENCANA } from '../../engine/gamifikasi';
 import { BATAS_MUAT_MS, denganBatasWaktu } from '../../lib/batasWaktu';
-import * as layananBelajar from '../../services/belajar';
+import { bacaLencana, bacaTopik } from '../../services/cacheAwal';
 import { useTema } from '../useTema';
 import { Button } from '../components/Button';
 import { Muatan } from '../components/Muatan';
@@ -39,17 +39,11 @@ export function LencanaView({ pengguna }: { pengguna: Pengguna | null }) {
       try {
         const [daftar, daftarLencana] = await denganBatasWaktu(
           (async () => {
-            // R2-3: dua query independen jalan bareng — di HP Alvin tiap
-            // query berdetik-detik, jadi rantai seri 2× biaya jadi ~1×.
-            const janjiTopik = (async () => {
-              const repoTopik = await layananBelajar.buatTopikRepository();
-              return repoTopik.daftar();
-            })();
+            // R3-3: baca dari cache (Gerbang sudah memuat) — dua baca
+            // independen jalan bareng; fallback DB di pembaca bila kosong.
+            const janjiTopik = bacaTopik();
             const janjiLencana = pengguna
-              ? (async () => {
-                  const repoL = await layananBelajar.buatLencanaRepository();
-                  return repoL.daftar(pengguna.id);
-                })()
+              ? bacaLencana(pengguna.id)
               : Promise.resolve([] as string[]);
             return Promise.all([janjiTopik, janjiLencana]);
           })(),

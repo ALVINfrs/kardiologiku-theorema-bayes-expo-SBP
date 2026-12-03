@@ -3,7 +3,7 @@
 import { render, screen, waitFor } from '@testing-library/react-native';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import LayarKuisIndex from '../../../app/kuis/index';
-import * as layananBelajar from '../../services/belajar';
+import * as cacheAwal from '../../services/cacheAwal';
 import { useSesi } from '../../store/sesi';
 import { LencanaView } from '../belajar/LencanaView';
 import {
@@ -107,15 +107,10 @@ describe('B12: ikon di layar', () => {
   });
 
   it('tiap baris lencana menampilkan ikonnya', async () => {
-    jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
-      daftar: async () => TOPIK_PALSU,
-      petaHipotesis: async () => ({}),
-    } as never);
-    jest.spyOn(layananBelajar, 'buatLencanaRepository').mockResolvedValue({
-      daftar: async () => ['pembaca_pertama'],
-      simpan: jest.fn(),
-      sudahPunya: async () => false,
-    } as never);
+    jest.spyOn(cacheAwal, 'bacaTopik').mockResolvedValue(TOPIK_PALSU);
+    jest
+      .spyOn(cacheAwal, 'bacaLencana')
+      .mockResolvedValue(['pembaca_pertama']);
     await render(<LencanaView pengguna={penggunaU1()} />);
     await waitFor(() =>
       expect(screen.getByTestId('lencana-penguasa_bayes')).toBeTruthy(),

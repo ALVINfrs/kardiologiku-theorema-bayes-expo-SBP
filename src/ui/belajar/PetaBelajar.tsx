@@ -10,7 +10,7 @@ import { EDUKASI_PETA_JUDUL } from '../../content/strings';
 import type { Mastery, Topik } from '../../data/repositories/belajar';
 import type { Pengguna } from '../../data/repositories/user';
 import { statusPenguasaan, type StatusPenguasaan } from '../../engine/bkt';
-import * as layananBelajar from '../../services/belajar';
+import { bacaMastery, bacaTopik } from '../../services/cacheAwal';
 import { SectionTitle } from '../components/SectionTitle';
 import { useTema } from '../useTema';
 
@@ -38,12 +38,12 @@ export function PetaBelajar({ pengguna }: { pengguna: Pengguna | null }) {
       // rejection (dulu: void IIFE tanpa tangkapan) — peta tetap tampil
       // kosong; rekomendasi ditangani KartuRekomendasi sendiri.
       try {
-        const repoTopik = await layananBelajar.buatTopikRepository();
-        const daftar = await repoTopik.daftar();
+        // R3-3: baca dari cache (Gerbang sudah memuat) — fallback DB
+        // di pembaca bila cache kosong.
+        const daftar = await bacaTopik();
         let daftarMastery: Mastery[] = [];
         if (pengguna) {
-          const repoM = await layananBelajar.buatMasteryRepository();
-          daftarMastery = await repoM.daftar(pengguna.id);
+          daftarMastery = await bacaMastery(pengguna.id);
         }
         if (terpasang) {
           setTopik(daftar);

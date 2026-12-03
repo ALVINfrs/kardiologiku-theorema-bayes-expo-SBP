@@ -6,8 +6,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import LayarEdukasi from '../../../app/(tabs)/edukasi';
-import * as layananBelajar from '../../services/belajar';
-import * as layananRiwayat from '../../services/riwayat';
+import * as cacheAwal from '../../services/cacheAwal';
 import { DeteksiService } from '../../services/deteksi';
 import { useSesi } from '../../store/sesi';
 import { GLOSARIUM } from '../../content/glosarium';
@@ -115,26 +114,18 @@ const GAMIFIKASI_PALSU = {
 };
 
 function pasangRepoPalsu() {
+  // R3-3: komponen baca dari cache (pembaca cacheAwal), bukan pabrik repo.
   jest
-    .spyOn(layananBelajar, 'buatArtikelRepository')
-    .mockResolvedValue({
-      daftar: async () => ARTIKEL_PALSU,
-      daftarRingkasan: async () => ARTIKEL_PALSU,
-    } as never);
-  jest
-    .spyOn(layananBelajar, 'buatTopikRepository')
-    .mockResolvedValue({
-      daftar: async () => TOPIK_PALSU,
-      petaHipotesis: async () => ({}),
-    } as never);
+    .spyOn(cacheAwal, 'bacaArtikelRingkasan')
+    .mockResolvedValue(ARTIKEL_PALSU);
+  jest.spyOn(cacheAwal, 'bacaTopik').mockResolvedValue(TOPIK_PALSU);
+  jest.spyOn(cacheAwal, 'bacaPetaHipotesis').mockResolvedValue({});
   const spyGamifikasi = jest
-    .spyOn(layananBelajar, 'buatGamifikasiRepository')
-    .mockResolvedValue({ muat: async () => GAMIFIKASI_PALSU } as never);
-  jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
-    daftar: async () => [],
-    muat: async () => null,
-    simpan: jest.fn(),
-  } as never);
+    .spyOn(cacheAwal, 'bacaGamifikasi')
+    .mockResolvedValue(GAMIFIKASI_PALSU);
+  jest.spyOn(cacheAwal, 'bacaMastery').mockResolvedValue([]);
+  jest.spyOn(cacheAwal, 'bacaProgresBelumSelesai').mockResolvedValue([]);
+  jest.spyOn(cacheAwal, 'bacaRiwayatTerbaru').mockResolvedValue(null);
   return { spyGamifikasi };
 }
 
@@ -204,23 +195,8 @@ describe('Edukasi (T-502)', () => {
   });
 
   it('Artikel DB kosong ⇒ fallback ke modul ARTIKEL (B1)', async () => {
-    jest
-      .spyOn(layananBelajar, 'buatArtikelRepository')
-      .mockResolvedValue({
-        daftar: async () => [],
-        daftarRingkasan: async () => [],
-      } as never);
-    jest
-      .spyOn(layananBelajar, 'buatTopikRepository')
-      .mockResolvedValue({ daftar: async () => TOPIK_PALSU } as never);
-    jest
-      .spyOn(layananBelajar, 'buatGamifikasiRepository')
-      .mockResolvedValue({ muat: async () => GAMIFIKASI_PALSU } as never);
-    jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
-      daftar: async () => [],
-      muat: async () => null,
-      simpan: jest.fn(),
-    } as never);
+    pasangRepoPalsu();
+    jest.spyOn(cacheAwal, 'bacaArtikelRingkasan').mockResolvedValue([]);
     await render(<LayarEdukasi />);
     fireEvent.press(screen.getByLabelText('segmen-artikel'));
     // Judul muncul 2× (judul baris + caption thumbnail IlEkg, B6).
@@ -258,23 +234,8 @@ describe('Edukasi (T-502)', () => {
   });
 
   it('Artikel modul: thumbnail dari gambar pertama (B6)', async () => {
-    jest
-      .spyOn(layananBelajar, 'buatArtikelRepository')
-      .mockResolvedValue({
-        daftar: async () => [],
-        daftarRingkasan: async () => [],
-      } as never);
-    jest
-      .spyOn(layananBelajar, 'buatTopikRepository')
-      .mockResolvedValue({ daftar: async () => TOPIK_PALSU } as never);
-    jest
-      .spyOn(layananBelajar, 'buatGamifikasiRepository')
-      .mockResolvedValue({ muat: async () => GAMIFIKASI_PALSU } as never);
-    jest.spyOn(layananBelajar, 'buatMasteryRepository').mockResolvedValue({
-      daftar: async () => [],
-      muat: async () => null,
-      simpan: jest.fn(),
-    } as never);
+    pasangRepoPalsu();
+    jest.spyOn(cacheAwal, 'bacaArtikelRingkasan').mockResolvedValue([]);
     await render(<LayarEdukasi />);
     fireEvent.press(screen.getByLabelText('segmen-artikel'));
     const gambarPertama = ARTIKEL[0].blok.find((b) => b.tipe === 'gambar');
@@ -304,14 +265,11 @@ describe('Edukasi (T-502)', () => {
   it('artikel/topik masih null ⇒ Muatan (B4)', async () => {
     pasangRepoPalsu();
     jest
-      .spyOn(layananBelajar, 'buatArtikelRepository')
-      .mockResolvedValue({
-        daftar: () => new Promise(() => {}),
-        daftarRingkasan: () => new Promise(() => {}),
-      } as never);
+      .spyOn(cacheAwal, 'bacaArtikelRingkasan')
+      .mockImplementation(() => new Promise<never>(() => {}));
     jest
-      .spyOn(layananBelajar, 'buatTopikRepository')
-      .mockResolvedValue({ daftar: () => new Promise(() => {}) } as never);
+      .spyOn(cacheAwal, 'bacaTopik')
+      .mockImplementation(() => new Promise<never>(() => {}));
     await render(<LayarEdukasi />);
     fireEvent.press(screen.getByLabelText('segmen-artikel'));
     await waitFor(() => expect(screen.getByTestId('muatan')).toBeTruthy());
@@ -356,14 +314,9 @@ describe('Edukasi (T-502)', () => {
 describe('B13: artikel DB lambat/gagal → fallback modul ARTIKEL', () => {
   it('repo artikel menolak → hub tetap menampilkan artikel dari modul', async () => {
     pasangRepoPalsu();
-    jest.spyOn(layananBelajar, 'buatArtikelRepository').mockResolvedValue({
-      daftar: async () => {
-        throw new Error('database is locked');
-      },
-      daftarRingkasan: async () => {
-        throw new Error('database is locked');
-      },
-    } as never);
+    jest
+      .spyOn(cacheAwal, 'bacaArtikelRingkasan')
+      .mockRejectedValue(new Error('database is locked'));
     const spyPeringat = jest.spyOn(console, 'warn').mockImplementation(() => {});
     await render(<LayarEdukasi />);
     fireEvent.press(screen.getByLabelText('segmen-artikel'));
@@ -376,10 +329,9 @@ describe('B13: artikel DB lambat/gagal → fallback modul ARTIKEL', () => {
 
   it('repo artikel menggantung → hub tetap menampilkan artikel sesudah batas waktu', async () => {
     pasangRepoPalsu();
-    jest.spyOn(layananBelajar, 'buatArtikelRepository').mockResolvedValue({
-      daftar: () => new Promise<never>(() => {}),
-      daftarRingkasan: () => new Promise<never>(() => {}),
-    } as never);
+    jest
+      .spyOn(cacheAwal, 'bacaArtikelRingkasan')
+      .mockImplementation(() => new Promise<never>(() => {}));
     await render(<LayarEdukasi />);
     fireEvent.press(screen.getByLabelText('segmen-artikel'));
     await waitFor(
@@ -392,25 +344,15 @@ describe('B13: artikel DB lambat/gagal → fallback modul ARTIKEL', () => {
 describe('B18: lanjutkan membaca di hub', () => {
   it('progres tersimpan ⇒ kartu judul + persen + ketuk → pembaca', async () => {
     pasangRepoPalsu();
-    jest.spyOn(layananBelajar, 'buatArtikelRepository').mockResolvedValue({
-      daftar: async () => ARTIKEL_PALSU,
-      daftarRingkasan: async () => ARTIKEL_PALSU,
-      detail: async (id: string) =>
-        ARTIKEL_PALSU.find((a) => a.id === id) ?? null,
-    } as never);
-    jest
-      .spyOn(layananBelajar, 'buatProgresBacaRepository')
-      .mockResolvedValue({
-        daftarBelumSelesai: async () => [
-          {
-            userId: 'u1',
-            artikelId: 'a1',
-            persen: 50,
-            selesai: 0,
-            diperbarui: '2026-12-02',
-          },
-        ],
-      } as never);
+    jest.spyOn(cacheAwal, 'bacaProgresBelumSelesai').mockResolvedValue([
+      {
+        userId: 'u1',
+        artikelId: 'a1',
+        persen: 50,
+        selesai: 0,
+        diperbarui: '2026-12-02',
+      },
+    ]);
     await render(<LayarEdukasi />);
     await waitFor(() => expect(screen.getByTestId('lanjutkan-a1')).toBeTruthy());
     expect(screen.getByText('Mengenal fibrilasi atrium')).toBeTruthy();
@@ -426,9 +368,7 @@ describe('B18: lanjutkan membaca di hub', () => {
 
   it('tanpa progres ⇒ EmptyState', async () => {
     pasangRepoPalsu();
-    jest
-      .spyOn(layananBelajar, 'buatProgresBacaRepository')
-      .mockResolvedValue({ daftarBelumSelesai: async () => [] } as never);
+    jest.spyOn(cacheAwal, 'bacaProgresBelumSelesai').mockResolvedValue([]);
     await render(<LayarEdukasi />);
     await waitFor(() =>
       expect(screen.getByText(EDUKASI_LANJUTKAN_KOSONG)).toBeTruthy(),
@@ -438,10 +378,8 @@ describe('B18: lanjutkan membaca di hub', () => {
   it('progres menggantung ⇒ EmptyState sesudah batas waktu, bukan Muatan selamanya', async () => {
     pasangRepoPalsu();
     jest
-      .spyOn(layananBelajar, 'buatProgresBacaRepository')
-      .mockResolvedValue({
-        daftarBelumSelesai: () => new Promise<never>(() => {}),
-      } as never);
+      .spyOn(cacheAwal, 'bacaProgresBelumSelesai')
+      .mockImplementation(() => new Promise<never>(() => {}));
     await render(<LayarEdukasi />);
     await waitFor(
       () => expect(screen.getByText(EDUKASI_LANJUTKAN_KOSONG)).toBeTruthy(),
@@ -476,15 +414,15 @@ describe('B21: rekomendasi di hub', () => {
   }
 
   function pasangRiwayat(daftar: unknown) {
-    jest.spyOn(layananRiwayat, 'buatRiwayatRepository').mockResolvedValue({
-      daftar: async () => daftar,
-    } as never);
+    jest
+      .spyOn(cacheAwal, 'bacaRiwayatTerbaru')
+      .mockResolvedValue(
+        (Array.isArray(daftar) ? daftar[0] : null) as never,
+      );
   }
 
   function pasangLanjutkanKosong() {
-    jest
-      .spyOn(layananBelajar, 'buatProgresBacaRepository')
-      .mockResolvedValue({ daftarBelumSelesai: async () => [] } as never);
+    jest.spyOn(cacheAwal, 'bacaProgresBelumSelesai').mockResolvedValue([]);
   }
 
   it('riwayat deteksi ada ⇒ KartuRekomendasi tampil (top 3)', async () => {
@@ -517,9 +455,9 @@ describe('B21: rekomendasi di hub', () => {
   it('riwayat menggantung ⇒ rekomendasi mastery tampil sesudah batas waktu (E2E-4)', async () => {
     pasangRepoPalsu();
     pasangLanjutkanKosong();
-    jest.spyOn(layananRiwayat, 'buatRiwayatRepository').mockResolvedValue({
-      daftar: () => new Promise<never>(() => {}),
-    } as never);
+    jest
+      .spyOn(cacheAwal, 'bacaRiwayatTerbaru')
+      .mockImplementation(() => new Promise<never>(() => {}));
     await render(<LayarEdukasi />);
     await waitFor(
       () => expect(screen.getByText(KUIS_REKOMENDASI_JUDUL)).toBeTruthy(),
@@ -534,7 +472,7 @@ describe('B21: rekomendasi di hub', () => {
     pasangLanjutkanKosong();
     pasangRiwayat([]);
     jest
-      .spyOn(layananBelajar, 'buatTopikRepository')
+      .spyOn(cacheAwal, 'bacaTopik')
       .mockRejectedValue(new Error('db rusak'));
     await render(<LayarEdukasi />);
     await waitFor(() =>

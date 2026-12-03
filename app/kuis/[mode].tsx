@@ -53,6 +53,12 @@ import { formatPersen } from '../../src/lib/format';
 import { mulberry32 } from '../../src/lib/rng';
 import * as layananBelajar from '../../src/services/belajar';
 import {
+  bacaBankSoal,
+  bacaMastery,
+  bacaPetaHipotesis,
+  bacaTopik,
+} from '../../src/services/cacheAwal';
+import {
   beriXp,
   periksaLencana,
   prosesJawabanKuis,
@@ -243,9 +249,9 @@ export default function LayarKuisMode() {
       let daftarTopik: { id: string; nama: string }[] = [];
       let petaHip: Record<string, string[]> = {};
       try {
-        const repoTopik = await layananBelajar.buatTopikRepository();
+        // R3-3: baca dari cache (Gerbang sudah memuat).
         [daftarTopik, petaHip] = await denganBatasWaktu(
-          Promise.all([repoTopik.daftar(), repoTopik.petaHipotesis()]),
+          Promise.all([bacaTopik(), bacaPetaHipotesis()]),
           BATAS_MUAT_MS,
         );
       } catch {
@@ -264,12 +270,8 @@ export default function LayarKuisMode() {
       if (pengguna) {
         const mulaiBank = Date.now();
         try {
-          bankMuatan = await denganBatasWaktu(
-            layananBelajar
-              .buatSoalRepository()
-              .then((repo) => repo.daftar()),
-            BATAS_MUAT_MS,
-          );
+          // R3-3: bank dari cache (Gerbang sudah memuat).
+          bankMuatan = await denganBatasWaktu(bacaBankSoal(), BATAS_MUAT_MS);
         } catch {
           console.warn(
             '[db-lambat] bank soal DB lambat/gagal — fallback ke modul SOAL',
@@ -301,7 +303,9 @@ export default function LayarKuisMode() {
               const rs = await layananBelajar.buatKuisSkorRepository();
               const rl = await layananBelajar.buatLencanaRepository();
               const rp = await layananBelajar.buatProgresBacaRepository();
-              const mastery = (await rm.daftar(pengguna.id)).map((m) => ({
+              // R3-3: mastery dari cache (bukan rm.daftar) — repo tetap
+              // dibuat untuk tulis jawabSoal/prosesJawabanKuis.
+              const mastery = (await bacaMastery(pengguna.id)).map((m) => ({
                 topikId: m.topikId,
                 pL: m.pl,
               }));
