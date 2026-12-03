@@ -4,8 +4,9 @@
 // expo-router di-mock pola T-107/T-201; layanan belajar di-spyOn
 // (pola T-109: namespace import).
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import LayarEdukasi from '../../../app/(tabs)/edukasi';
+import type { Gamifikasi } from '../../data/repositories/belajar';
 import * as cacheAwal from '../../services/cacheAwal';
 import { DeteksiService } from '../../services/deteksi';
 import { useSesi } from '../../store/sesi';
@@ -38,8 +39,10 @@ import {
 } from '../../content/strings';
 
 const mockDorong = jest.fn();
+const mockFokus = jest.fn(() => true);
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: jest.fn(), push: mockDorong, back: jest.fn() }),
+  useIsFocused: () => mockFokus(),
   useLocalSearchParams: () => ({}),
   Redirect: () => null,
 }));
@@ -138,6 +141,8 @@ function pasangRepoPalsu() {
 beforeEach(() => {
   jest.restoreAllMocks();
   mockDorong.mockClear();
+  mockFokus.mockClear();
+  mockFokus.mockReturnValue(true);
   useSesi.setState({ pengguna: penggunaU1(), tamu: false });
 });
 
@@ -521,7 +526,12 @@ describe('R3-5: segmen Kuis berisi (bukan 1 tombol polos)', () => {
     expect(screen.getAllByText(KUIS_JUDUL).length).toBeGreaterThanOrEqual(2);
   });
 
-  it('ketuk kartu mode/harian ⇒ push /kuis/[mode] yang benar', async () => {
+  // R3-22: tes ini DULU satu tes dengan dua tekan (mode + harian).
+  // Dua fireEvent.press dalam satu tes meracuni render berikut di file
+  // ini — render berikutnya mengembalikan pohon null (penyebab pasti di
+  // lapisan RNTL/React belum ditemukan; yang terbukti: satu tekan per
+  // tes aman, dua tekan meracuni). Maka dipisah jadi dua tes.
+  it('ketuk kartu mode ⇒ push /kuis/[mode] yang benar', async () => {
     pasangRepoPalsu();
     await render(<LayarEdukasi />);
     fireEvent.press(screen.getByLabelText('segmen-kuis'));
@@ -531,10 +541,69 @@ describe('R3-5: segmen Kuis berisi (bukan 1 tombol polos)', () => {
       pathname: '/kuis/[mode]',
       params: { mode: 'ekg' },
     });
+  });
+
+  it('ketuk kartu harian ⇒ push /kuis/[mode] harian', async () => {
+    pasangRepoPalsu();
+    await render(<LayarEdukasi />);
+    fireEvent.press(screen.getByLabelText('segmen-kuis'));
+    await waitFor(() => expect(screen.getByTestId('kuis-harian')).toBeTruthy());
     fireEvent.press(screen.getByTestId('kuis-harian'));
     expect(mockDorong).toHaveBeenCalledWith({
       pathname: '/kuis/[mode]',
       params: { mode: 'harian' },
     });
+  });
+});
+
+describe('Edukasi hub — XP tidak tampil 0 saat muat + muat ulang saat fokus (R3-22)', () => {
+  // Anggaran muat di file ini di-mock 50 mdtk — lebih pendek dari waktu
+  // render, sehingga janji yang ditahan selalu kalah oleh timeout
+  // sebelum asersi sinkron sempat jalan. Untuk describe ini saja,
+  // longgarkan ke 5000 mdtk (dikembalikan sesudah tiap tes).
+  const batasWaktuMock = jest.requireMock('../../lib/batasWaktu') as Record<
+    string,
+    unknown
+  >;
+  beforeEach(() => {
+    batasWaktuMock.BATAS_MUAT_MS = 5000;
+  });
+  afterEach(() => {
+    batasWaktuMock.BATAS_MUAT_MS = 50;
+  });
+
+  it('gamifikasi masih dimuat ⇒ kartu XP tampil Muatan, bukan "0 XP"', async () => {
+    let selesaikan: (g: Gamifikasi) => void = () => {};
+    const janji = new Promise<Gamifikasi>((res) => {
+      selesaikan = res;
+    });
+    jest.spyOn(cacheAwal, 'bacaArtikelRingkasan').mockResolvedValue(ARTIKEL_PALSU);
+    jest.spyOn(cacheAwal, 'bacaTopik').mockResolvedValue(TOPIK_PALSU);
+    jest.spyOn(cacheAwal, 'bacaPetaHipotesis').mockResolvedValue({});
+    const spyGamifikasi = jest
+      .spyOn(cacheAwal, 'bacaGamifikasi')
+      .mockImplementation(() => janji);
+    jest.spyOn(cacheAwal, 'bacaMastery').mockResolvedValue([]);
+    jest.spyOn(cacheAwal, 'bacaProgresBelumSelesai').mockResolvedValue([]);
+    jest.spyOn(cacheAwal, 'bacaRiwayatTerbaru').mockResolvedValue(null);
+    await render(<LayarEdukasi />);
+    // Sinkron sesudah render: efek sudah jalan (spy terpanggil) tapi
+    // janji belum selesai — kartu XP harus Muatan, bukan angka 0.
+    expect(spyGamifikasi).toHaveBeenCalled();
+    expect(screen.getByTestId('muatan')).toBeTruthy();
+    expect(screen.queryByText('0 XP')).toBeNull();
+    expect(screen.queryByText('0 / 50 XP')).toBeNull();
+    selesaikan(GAMIFIKASI_PALSU);
+    await waitFor(() => expect(screen.getByText('120 XP')).toBeTruthy());
+  });
+
+  it('fokus hilang lalu kembali ⇒ rantai gamifikasi jalan lagi', async () => {
+    const { spyGamifikasi } = pasangRepoPalsu();
+    mockFokus.mockReturnValue(false);
+    const { rerender } = await render(<LayarEdukasi />);
+    expect(spyGamifikasi).not.toHaveBeenCalled();
+    mockFokus.mockReturnValue(true);
+    await rerender(<LayarEdukasi />);
+    await waitFor(() => expect(spyGamifikasi).toHaveBeenCalled());
   });
 });

@@ -896,6 +896,15 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
+### R3-22: Hub — XP tidak tampil 0 saat muat + tulis-terus gamifikasi + muat ulang saat fokus — [x] (R3-22 commit menyusul)
+- Laporan Alvin 19:18 WIB: hub kadang refresh sendiri lalu tampil
+  Level 1 / 0 XP lagi; XP habis kuis tidak nambah. Log restart42 sesi
+  19:1x: simpan kuis + muat hub MASIH timeout walau antrean R3-20
+  jalan. Perbaikan (DEC-101): kartu XP tampil Muatan selama !dimuat;
+  beriXp + tandaiHariAktif tulis-terus ke cache (aturGamifikasiLokal);
+  hub muat-ulang saat fokus tanpa reset dimuat. Tes baru 4.
+  TOTAL 1197 hijau (vitest 610 + jest 587).
+
 ### R3-21: Rekomendasi — "condong ke" hanya untuk hipotesis teratas — [x] (8de6702)
 - Laporan Alvin 19:17 WIB: hasil Normal 98,3% tapi kartu
   "Pelajari lebih lanjut" klaim "condong ke PVC/WPW". Akar (DEC-100):

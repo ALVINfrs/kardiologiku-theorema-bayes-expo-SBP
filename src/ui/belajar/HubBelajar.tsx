@@ -4,7 +4,7 @@
 // belum ada tampil EmptyState, bukan mock.
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { Flame } from 'lucide-react-native';
 import {
   AUTH_MASUK_TOMBOL,
@@ -55,6 +55,7 @@ interface KartuLanjutkan {
 
 export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
   const router = useRouter();
+  const fokus = useIsFocused();
   const warna = useTema();
   const [gamifikasi, setGamifikasi] = useState<Gamifikasi | null>(null);
   const [dimuat, setDimuat] = useState(false);
@@ -68,8 +69,12 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
     null,
   );
 
+  // R3-22: muat ulang tiap kali tab kembali fokus (pulang dari kuis /
+  // deteksi) — tanpa mereset `dimuat`, jadi angka lama tetap tampil
+  // selama muat-ulang berjalan (tidak berkedip jadi 0). Muat-ulang ini
+  // murah bila cache hangat (tulis-terus gamifikasi + progres R3-18).
   useEffect(() => {
-    if (!pengguna) return;
+    if (!pengguna || !fokus) return;
     let terpasang = true;
     (async () => {
       // B18: progres baca — gagal/timeout ⇒ EmptyState, bukan Muatan selamanya.
@@ -147,7 +152,7 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
     return () => {
       terpasang = false;
     };
-  }, [pengguna]);
+  }, [pengguna, fokus]);
 
   const xp = gamifikasi?.xp ?? 0;
   const streak = gamifikasi?.streak ?? 0;
@@ -165,37 +170,46 @@ export function HubBelajar({ pengguna }: { pengguna: Pengguna | null }) {
 
       {pengguna ? (
         <Card>
-          <View className="flex-row items-end gap-3">
-            <Text className="font-mono-bold text-[40px] leading-[44px] text-ink">{lvl}</Text>
-            <Text className="mb-1 font-display text-[18px] leading-[22px] text-ink">
-              {GAMIFIKASI_LEVEL}
-            </Text>
-            <Text className="mb-1 flex-1 text-right font-sans-bold text-[20px] leading-[26px] text-ink">
-              {`${xp} ${EDUKASI_XP}`}
-            </Text>
-          </View>
-          <View className="mt-2 h-2 overflow-hidden rounded-bar bg-grid-small">
-            <View className="h-2 bg-trace" style={{ width: `${persenLevel}%` }} />
-          </View>
-          <View className="mt-1 flex-row justify-between" testID="xp-tanda">
-            {Array.from({ length: jumlahTanda }, (_, i) => (
-              <View key={i} className="h-2 w-[2px] bg-line" />
-            ))}
-          </View>
-          <Text className="mt-1 font-sans text-[13px] leading-[18px] text-ink-muted">
-            {`${xp} / ${xpAkhir} ${EDUKASI_XP}`}
-          </Text>
-          <View className="mt-2 flex-row items-center gap-2">
-            <Flame size={18} strokeWidth={1.75} color={warna.trace} />
-            <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
-              {`${EDUKASI_RANGKAIAN} ${streak} ${EDUKASI_HARI}`}
-            </Text>
-          </View>
-          {dimuat && !gamifikasi ? (
-            <Text className="mt-2 font-sans text-[15px] leading-[22px] text-ink-muted">
-              {EDUKASI_XP_KOSONG}
-            </Text>
-          ) : null}
+          {!dimuat ? (
+            // R3-22: selama muat pertama, tampilkan Muatan — bukan angka
+            // 0 (dulu: "Level 1 / 0 XP" berkedip tiap muat-ulang,
+            // laporan Alvin 3 Des 19:18 WIB).
+            <Muatan label={MUAT_EDUKASI} />
+          ) : (
+            <>
+              <View className="flex-row items-end gap-3">
+                <Text className="font-mono-bold text-[40px] leading-[44px] text-ink">{lvl}</Text>
+                <Text className="mb-1 font-display text-[18px] leading-[22px] text-ink">
+                  {GAMIFIKASI_LEVEL}
+                </Text>
+                <Text className="mb-1 flex-1 text-right font-sans-bold text-[20px] leading-[26px] text-ink">
+                  {`${xp} ${EDUKASI_XP}`}
+                </Text>
+              </View>
+              <View className="mt-2 h-2 overflow-hidden rounded-bar bg-grid-small">
+                <View className="h-2 bg-trace" style={{ width: `${persenLevel}%` }} />
+              </View>
+              <View className="mt-1 flex-row justify-between" testID="xp-tanda">
+                {Array.from({ length: jumlahTanda }, (_, i) => (
+                  <View key={i} className="h-2 w-[2px] bg-line" />
+                ))}
+              </View>
+              <Text className="mt-1 font-sans text-[13px] leading-[18px] text-ink-muted">
+                {`${xp} / ${xpAkhir} ${EDUKASI_XP}`}
+              </Text>
+              <View className="mt-2 flex-row items-center gap-2">
+                <Flame size={18} strokeWidth={1.75} color={warna.trace} />
+                <Text className="font-sans text-[15px] leading-[22px] text-ink-muted">
+                  {`${EDUKASI_RANGKAIAN} ${streak} ${EDUKASI_HARI}`}
+                </Text>
+              </View>
+              {!gamifikasi ? (
+                <Text className="mt-2 font-sans text-[15px] leading-[22px] text-ink-muted">
+                  {EDUKASI_XP_KOSONG}
+                </Text>
+              ) : null}
+            </>
+          )}
         </Card>
       ) : (
         <Card>

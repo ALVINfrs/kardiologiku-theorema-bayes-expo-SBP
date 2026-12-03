@@ -14,6 +14,7 @@ import {
   ProgresBacaRepository,
   SoalRepository,
   TopikRepository,
+  type Gamifikasi,
   type Soal,
 } from '../data/repositories/belajar';
 import type { Pengguna } from '../data/repositories/user';
@@ -27,7 +28,7 @@ import {
   type KejadianXp,
 } from '../engine/gamifikasi';
 import { benarUntuk, type JawabanSoal } from '../engine/penilaian';
-import { batalkanCachePengguna, bacaProgresLokal, tandaiProgresLokal } from './cacheBelajar';
+import { aturGamifikasiLokal, batalkanCachePengguna, bacaProgresLokal, tandaiProgresLokal } from './cacheBelajar';
 import { keHex } from './kataSandi';
 
 export interface HasilJawab {
@@ -177,16 +178,18 @@ export async function beriXp(args: {
   const ditambah = hitungXp(kejadian);
   const xp = xpLama + ditambah;
   const levelLama = level(xpLama);
-  await repo.simpan({
+  const baris: Gamifikasi = {
     userId: pengguna.id,
     xp,
     streak: lama?.streak ?? 0,
     streakTerpanjang: lama?.streakTerpanjang ?? 0,
     hariAktifTerakhir: lama?.hariAktifTerakhir ?? null,
     pembekuanMinggu: lama?.pembekuanMinggu ?? null,
-  });
-  // R3-1: XP berubah ⇒ cache pengguna batal.
-  batalkanCachePengguna(pengguna.id);
+  };
+  await repo.simpan(baris);
+  // R3-22: tulis-terus ke cache (bukan batalkan) — hub menampilkan XP
+  // terbaru tanpa muat-ulang DB.
+  aturGamifikasiLokal(pengguna.id, baris);
   return { xp, ditambah, level: level(xp), naikLevel: level(xp) > levelLama };
 }
 
@@ -213,16 +216,18 @@ export async function tandaiHariAktif(args: {
   const pertamaKaliHariIni = keadaan.hariAktifTerakhir !== hari;
   const baru = perbaruiStreak(keadaan, hari);
   const bonus = pertamaKaliHariIni ? hitungXp({ jenis: 'bonus_streak', streak: baru.streak }) : 0;
-  await repo.simpan({
+  const baris: Gamifikasi = {
     userId: pengguna.id,
     xp: (lama?.xp ?? 0) + bonus,
     streak: baru.streak,
     streakTerpanjang: baru.streakTerpanjang,
     hariAktifTerakhir: baru.hariAktifTerakhir,
     pembekuanMinggu: baru.pembekuanMinggu,
-  });
-  // R3-1: streak/XP berubah ⇒ cache pengguna batal.
-  batalkanCachePengguna(pengguna.id);
+  };
+  await repo.simpan(baris);
+  // R3-22: tulis-terus ke cache (bukan batalkan) — streak/XP terbaru
+  // langsung ada di cache hub.
+  aturGamifikasiLokal(pengguna.id, baris);
   return { streak: baru.streak, pertamaKaliHariIni, bonus };
 }
 

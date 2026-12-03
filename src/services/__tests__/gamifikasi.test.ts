@@ -6,6 +6,10 @@ import { SOAL } from '../../content/soal';
 import { buatDbMemori } from '../../data/__tests__/bantuanNode';
 import { jalankanMigrasi } from '../../data/migrations';
 import {
+  bacaGamifikasi,
+} from '../cacheAwal';
+import { batalkanCacheBelajar } from '../cacheBelajar';
+import {
   GamifikasiRepository,
   KuisJawabanRepository,
   KuisSkorRepository,
@@ -308,6 +312,55 @@ describe('prosesJawabanKuis (T-514)', () => {
     });
     expect(tamu.xp).toBe(10);
     expect((await d.repoGamifikasi.muat('u1'))?.xp).toBe(16);
+    d.tutup();
+  });
+});
+
+describe('gamifikasi tulis-terus ke cache (R3-22)', () => {
+  beforeEach(() => {
+    batalkanCacheBelajar();
+  });
+
+  it('beriXp ⇒ bacaGamifikasi mengembalikan XP baru TANPA putaran DB', async () => {
+    const d = await dbSiap();
+    const hasil = await beriXp({
+      pengguna: PENGGUNA,
+      kejadian: { jenis: 'artikel_selesai' },
+      repoGamifikasi: d.repoGamifikasi,
+    });
+    expect(hasil.xp).toBe(20);
+    // Repo yang melempar bila dipanggil: bila nilai datang dari cache,
+    // muat() tidak pernah dipanggil dan tes lolos.
+    const repoMelempar = {
+      muat: async () => {
+        throw new Error('tidak boleh baca DB');
+      },
+      simpan: async () => undefined,
+    } as never;
+    const dariCache = await bacaGamifikasi('u1', { repoGamifikasi: repoMelempar });
+    expect(dariCache?.xp).toBe(20);
+    expect(dariCache?.streak).toBe(0);
+    d.tutup();
+  });
+
+  it('tandaiHariAktif ⇒ streak + bonus XP baru ada di cache', async () => {
+    const d = await dbSiap();
+    const a = await tandaiHariAktif({
+      pengguna: PENGGUNA,
+      hari: '2026-12-02',
+      repoGamifikasi: d.repoGamifikasi,
+    });
+    expect(a.streak).toBe(1);
+    expect(a.bonus).toBe(5);
+    const repoMelempar = {
+      muat: async () => {
+        throw new Error('tidak boleh baca DB');
+      },
+      simpan: async () => undefined,
+    } as never;
+    const dariCache = await bacaGamifikasi('u1', { repoGamifikasi: repoMelempar });
+    expect(dariCache?.streak).toBe(1);
+    expect(dariCache?.xp).toBe(5);
     d.tutup();
   });
 });

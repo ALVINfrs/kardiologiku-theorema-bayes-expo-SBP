@@ -118,3 +118,18 @@ export function tandaiProgresLokal(penggunaId: string, artikelId: string): void 
     });
   }
 }
+
+/**
+ * Tulis-terus gamifikasi ke cache (R3-22): sesudah beriXp /
+ * tandaiHariAktif berhasil menyimpan baris baru ke DB, cache langsung
+ * memegang baris itu — hub tidak perlu muat-ulang DB (yang bisa macet
+ * di antrean) untuk menampilkan XP terbaru. Berbeda dengan progres
+ * (tandaiProgresLokal): baris gamifikasi ditulis walau slot belum ada,
+ * karena ini baris LENGKAP yang baru saja dibaca dari DB + disimpan —
+ * bukan fabrikasi sebagian.
+ */
+export function aturGamifikasiLokal(penggunaId: string, baris: Gamifikasi): void {
+  const entri = cachePengguna.get(penggunaId) ?? {};
+  entri.gamifikasi = baris;
+  cachePengguna.set(penggunaId, entri);
+}
