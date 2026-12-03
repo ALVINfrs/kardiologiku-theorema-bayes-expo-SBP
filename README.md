@@ -215,7 +215,7 @@ Peran: **tamu < user < pakar < admin**. Peran membatasi tampilan, bukan keamanan
 
 ## Atribusi
 
-- Logo dan ilustrasi langkah dibuat AI (Muse) — bukan karya berlisensi pihak ketiga; daftar aset di `docs/ATTRIBUTION.md` (hanya CC0 / Public Domain / CC BY yang boleh dipakai).
+- Logo dan ilustrasi langkah dibuat AI (Muse) — bukan karya berlisensi pihak ketiga; daftar aset di `docs/ATTRIBUTION.md` (hanya CC0 / Public Domain / CC BY yang boleh dipakai). Ikon aplikasi beda: jantung solid merah + garis EKG putih, vektor buatan sendiri (sumber di `docs/assets/logo/icon-1024.svg`, dibuat `scripts/buat-ikon-app.py`, DEC-109).
 - Jantung 3D dan strip EKG dibuat prosedural dari kode — tanpa aset eksternal.
 - Berita kurasi dari WHO, AHA, Mayo Clinic, Cleveland Clinic, dan British Heart Foundation (ringkasan ditulis sendiri).
 - Sumber basis pengetahuan dan kasus rujukan: 2019 ESC Guidelines for SVT (Brugada dkk.), 2015 ESC Guidelines for VA (Priori dkk.), 2023 ACC/AHA/ACCP/HRS AF Guideline (Joglar dkk.), 2018 ACC/AHA/HRS Bradycardia Guideline (Kusumoto dkk.), Hampton *The ECG Made Easy* ed. 9, Marriott & Wagner *Marriott's Practical Electrocardiography* ed. 12.
