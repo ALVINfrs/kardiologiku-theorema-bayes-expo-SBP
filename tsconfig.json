@@ -2,6 +2,9 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
+    // T-601: scripts/evaluasi.ts dijalankan langsung oleh node (type stripping);
+    // impor src/ dari skrip memakai ekstensi .ts eksplisit.
+    "allowImportingTsExtensions": true,
     "types": [
       "jest",
       "node",
