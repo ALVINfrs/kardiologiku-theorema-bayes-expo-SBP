@@ -206,6 +206,7 @@ Bukti: 5 screenshot Alvin + log Metro `restart37.log` (30 baris): `[db] dapatkan
 Scope diputuskan 3 Des 21:23 WIB (DEC-108, brainstorming): HANYA T-601 + T-604. TIDAK dikerjakan: T-602 (SUS — tidak ada responden), T-603 (QA a11y/performa), T-605 (adapter server), backlog Beranda. Deadline: 15 Desember 2026. Design: `docs/superpowers/specs/2026-12-03-fase-6-design.md`; plan: `docs/superpowers/plans/2026-12-03-fase-6.md`.
 
 - [ ] **T-601** Evaluasi akurasi vs kasus rujukan (≥ 30 kasus bersumber, `scripts/evaluasi.ts`, `docs/eval/HASIL.md`)
+  - Task 1 SELESAI 3 Des ~21:3x WIB: `docs/eval/kasus-rujukan.csv` — 30 kasus (12 emas Lampiran B + 18 literatur: Hampton 9th ed, Marriott 12th ed, ESC SVT 2019, ESC VA 2015, AF Guideline 2023, Bradycardia Guideline 2018) + tes validasi `scripts/__tests__/kasusRujukan.test.ts` (5 tes: header, ≥30 baris, id unik, label/kunci/nilai valid vs seed, 12 emas hadir). Catatan: `vitest.config.mts` kini menyertakan `scripts/**/*.test.ts` (sebelumnya hanya `src/**` — tes plan T-601 tidak akan jalan tanpa ini).
 - [x] **T-602** Uji usability (SUS) — DIBATALKAN (DEC-108): tidak ada responden sebelum deadline
 - [x] **T-603** QA aksesibilitas dan performa — DIBATALKAN (DEC-108)
 - [ ] **T-604** Build dan dokumentasi (README super-lengkap, diagram Mermaid terekspor, EAS build preview APK akun Expo Alvin)

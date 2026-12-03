@@ -17,6 +17,8 @@ export default defineConfig({
       'src/store/**/*.test.ts',
       'src/content/**/*.test.ts',
       'src/lib/**/*.test.ts',
+      // T-601: tes skrip evaluasi + validasi CSV/HASIL (scripts/, tanpa RN).
+      'scripts/**/*.test.ts',
     ],
   },
 });

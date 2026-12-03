@@ -1,0 +1,31 @@
+id,sumber,bukti,label
+G01,PRD Lampiran B - kasus emas T-104,"{""bpm"":""lebih_100"",""ritme"":""tidak_teratur"",""berdebar"":true}",fibrilasi_atrium
+G02,PRD Lampiran B - kasus emas T-104,"{""onset_mendadak"":true,""ritme"":""teratur"",""bpm"":""lebih_100""}",svt
+G03,PRD Lampiran B - kasus emas T-104,"{""ritme"":""loncat"",""berdebar"":true,""bpm"":""normal_60_100""}",pvc
+G04,PRD Lampiran B - kasus emas T-104,"{""bpm"":""lebih_100"",""ritme"":""teratur"",""kafein_stres"":true}",sinus_takikardia
+G05,PRD Lampiran B - kasus emas T-104,"{""bpm"":""kurang_60"",""ritme"":""teratur"",""pusing"":true}",sinus_bradikardia
+G06,PRD Lampiran B - kasus emas T-104,"{""gelombang_p"":""gergaji"",""bpm"":""lebih_100"",""ritme"":""teratur""}",atrial_flutter
+G07,PRD Lampiran B - kasus emas T-104,"{""bpm"":""lebih_100"",""qrs"":""lebar"",""pingsan"":true}",vt
+G08,PRD Lampiran B - kasus emas T-104,"{""delta"":true,""pr"":""pendek"",""qrs"":""lebar""}",wpw
+G09,PRD Lampiran B - kasus emas T-104,"{""qtc"":""memanjang"",""pemicu_emosi_olahraga"":true,""pingsan"":true}",long_qt
+G10,PRD Lampiran B - kasus emas T-104,"{""st_coved"":true,""pemicu_demam_tidur"":true,""riwayat_keluarga"":true,""pingsan"":true}",brugada
+G11,PRD Lampiran B - kasus emas T-104,"{""bpm"":""kurang_60"",""pr"":""panjang"",""p_tanpa_qrs"":true,""pingsan"":true}",blok_av
+G12,PRD Lampiran B - kasus emas T-104,{},normal
+L13,Hampton J. The ECG Made Easy 9th ed (Elsevier 2019) - sinus tachycardia,"{""bpm"":""lebih_100"",""ritme"":""teratur""}",sinus_takikardia
+L14,Kusumoto FM et al. 2018 ACC/AHA/HRS Guideline on Bradycardia (Circulation 2019) - sinus bradycardia,"{""bpm"":""kurang_60"",""ritme"":""teratur"",""pusing"":true}",sinus_bradikardia
+L15,Joglar JA et al. 2023 ACC/AHA/ACCP/HRS AF Guideline (Circulation 2024) - atrial fibrillation,"{""bpm"":""lebih_100"",""ritme"":""tidak_teratur"",""berdebar"":true,""usia_lanjut"":true,""riwayat_jantung"":true}",fibrilasi_atrium
+L16,Brugada J et al. 2019 ESC SVT Guidelines (Eur Heart J 2020) - atrial flutter,"{""gelombang_p"":""gergaji"",""ritme"":""teratur"",""bpm"":""normal_60_100""}",atrial_flutter
+L17,Brugada J et al. 2019 ESC SVT Guidelines (Eur Heart J 2020) - atrioventricular reentrant tachycardia,"{""onset_mendadak"":true,""ritme"":""teratur"",""bpm"":""lebih_100"",""berdebar"":true}",svt
+L18,Marriott HJL dan Wagner GS. Marriott's Practical Electrocardiography 12th ed (2013) - premature ventricular complexes,"{""ritme"":""loncat"",""berdebar"":true,""bpm"":""normal_60_100"",""detak_prematur_lebar"":true}",pvc
+L19,Priori SG et al. 2015 ESC VA Guidelines (Eur Heart J 2015) - ventricular tachycardia,"{""bpm"":""lebih_100"",""qrs"":""lebar"",""nyeri_dada"":true,""riwayat_jantung"":true}",vt
+L20,Brugada J et al. 2019 ESC SVT Guidelines (Eur Heart J 2020) - Wolff-Parkinson-White syndrome,"{""delta"":true,""pr"":""pendek"",""berdebar"":true}",wpw
+L21,Priori SG et al. 2015 ESC VA Guidelines (Eur Heart J 2015) - long QT syndrome,"{""qtc"":""memanjang"",""pemicu_emosi_olahraga"":true,""pingsan"":true,""riwayat_keluarga"":true}",long_qt
+L22,Priori SG et al. 2015 ESC VA Guidelines (Eur Heart J 2015) - Brugada syndrome,"{""st_coved"":true,""pemicu_demam_tidur"":true,""pingsan"":true}",brugada
+L23,Kusumoto FM et al. 2018 ACC/AHA/HRS Guideline on Bradycardia (Circulation 2019) - atrioventricular block,"{""bpm"":""kurang_60"",""pr"":""panjang"",""pusing"":true}",blok_av
+L24,Hampton J. The ECG Made Easy 9th ed (Elsevier 2019) - normal ECG,"{""bpm"":""normal_60_100"",""ritme"":""teratur""}",normal
+L25,Joglar JA et al. 2023 ACC/AHA/ACCP/HRS AF Guideline (Circulation 2024) - atrial fibrillation with slow ventricular response,"{""bpm"":""kurang_60"",""ritme"":""tidak_teratur"",""usia_lanjut"":true}",fibrilasi_atrium
+L26,Hampton J. The ECG Made Easy 9th ed (Elsevier 2019) - sinus tachycardia on exertion,"{""bpm"":""lebih_100"",""ritme"":""teratur"",""sesak"":true}",sinus_takikardia
+L27,Brugada J et al. 2019 ESC SVT Guidelines (Eur Heart J 2020) - paroxysmal supraventricular tachycardia,"{""onset_mendadak"":true,""ritme"":""teratur"",""bpm"":""lebih_100"",""lemas"":true}",svt
+L28,Marriott HJL dan Wagner GS. Marriott's Practical Electrocardiography 12th ed (2013) - premature ventricular complexes,"{""ritme"":""loncat"",""bpm"":""normal_60_100"",""pusing"":true,""detak_prematur_lebar"":true}",pvc
+L29,Priori SG et al. 2015 ESC VA Guidelines (Eur Heart J 2015) - ventricular tachycardia with electrolyte disturbance,"{""bpm"":""lebih_100"",""qrs"":""lebar"",""pingsan"":true,""obat_elektrolit"":true}",vt
+L30,Brugada J et al. 2019 ESC SVT Guidelines (Eur Heart J 2020) - atrial flutter with variable conduction,"{""gelombang_p"":""gergaji"",""ritme"":""tidak_teratur"",""bpm"":""lebih_100""}",atrial_flutter
