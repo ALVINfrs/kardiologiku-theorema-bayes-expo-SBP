@@ -132,6 +132,38 @@ describe('berita (T-504)', () => {
     d.tutup();
   });
 
+  it('ilustrasiId tersimpan + terbaca kembali (R3-16)', async () => {
+    const d = await dbSiap();
+    const dibuat = await tambahBerita(
+      'pakar',
+      { ...INPUT, ilustrasiId: 'il_ekg_normal' },
+      { repoBerita: d.repoBerita, penggunaId: 'u1' },
+    );
+    expect(dibuat.ilustrasiId).toBe('il_ekg_normal');
+    const daftar = await daftarBerita({ repoBerita: d.repoBerita });
+    expect(daftar).toHaveLength(1);
+    expect(daftar[0]?.ilustrasiId).toBe('il_ekg_normal');
+    d.tutup();
+  });
+
+  it('tanpa ilustrasiId ⇒ null; ubah bisa menambahkannya (R3-16)', async () => {
+    const d = await dbSiap();
+    const dibuat = await tambahBerita(
+      'pakar',
+      INPUT,
+      { repoBerita: d.repoBerita, penggunaId: 'u1' },
+    );
+    expect(dibuat.ilustrasiId).toBeNull();
+    const diubah = await ubahBerita(
+      'pakar',
+      dibuat.id,
+      { ilustrasiId: 'il_konduksi' },
+      { repoBerita: d.repoBerita },
+    );
+    expect(diubah.ilustrasiId).toBe('il_konduksi');
+    d.tutup();
+  });
+
   it('feed JSON valid ⇒ tersimpan (cache); id feed:<url>', async () => {
     const d = await dbSiap();
     const ambil = vi.fn(async () => ({

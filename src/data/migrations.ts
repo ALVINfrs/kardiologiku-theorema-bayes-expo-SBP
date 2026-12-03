@@ -128,6 +128,14 @@ CREATE TABLE lencana_user (
   lencana_id TEXT NOT NULL, diraih_pada TEXT NOT NULL, PRIMARY KEY (user_id, lencana_id));
 `,
   },
+  {
+    // Migrasi #3 (R3-16): berita bergambar — kolom ilustrasi_id
+    // (id ilustrasi kode, boleh null untuk berita lama/feed).
+    versi: 3,
+    sql: `
+ALTER TABLE berita ADD COLUMN ilustrasi_id TEXT;
+`,
+  },
 ];
 
 /** Jalankan migrasi yang versinya lebih besar dari user_version, berurutan. */

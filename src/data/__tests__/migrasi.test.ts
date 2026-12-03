@@ -1,5 +1,6 @@
 // T-102: migrasi #1 + seeding KB harus membuat DB lengkap dan idempotent.
 // T-508: migrasi #2 ditambahkan — DB segar kini berakhir di versi 2.
+// R3-16: migrasi #3 ditambahkan — DB segar kini berakhir di versi 3.
 import { describe, expect, it } from 'vitest';
 import { buatDbMemori } from './bantuanNode';
 import { jalankanMigrasi } from '../migrations';
@@ -9,7 +10,7 @@ describe('migrasi + seeding', () => {
   it('peluncuran pertama membuat DB lengkap (12 hipotesis, 24 variabel)', async () => {
     const { executor, tutup } = buatDbMemori();
     const versi = await jalankanMigrasi(executor);
-    expect(versi).toBe(2);
+    expect(versi).toBe(3);
     await seedKbIfNeeded(executor);
     const h = await executor.getFirstAsync<{ n: number }>(
       'SELECT COUNT(*) AS n FROM hipotesis',
@@ -47,13 +48,13 @@ describe('migrasi + seeding', () => {
     expect(row?.versi).toBe('0.1.0');
     tutup();
   });
-  it('user_version = 2 setelah migrasi', async () => {
+  it('user_version = 3 setelah migrasi', async () => {
     const { executor, tutup } = buatDbMemori();
     await jalankanMigrasi(executor);
     const row = await executor.getFirstAsync<{ user_version: number }>(
       'PRAGMA user_version',
     );
-    expect(row?.user_version).toBe(2);
+    expect(row?.user_version).toBe(3);
     tutup();
   });
 });

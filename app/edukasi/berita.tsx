@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
 import { useIsFocused, useRouter } from 'expo-router';
+import { HeartPulse } from 'lucide-react-native';
 import {
   EDUKASI_BERITA_BUKA,
   EDUKASI_BERITA_JUDUL,
@@ -20,14 +21,17 @@ import {
 } from '../../src/services/berita';
 import { bacaBerita } from '../../src/services/cacheAwal';
 import { useSesi } from '../../src/store/sesi';
+import { Ilustrasi } from '../../src/ui/belajar/ilustrasi';
 import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
 import { EmptyState } from '../../src/ui/components/EmptyState';
 import { Muatan } from '../../src/ui/components/Muatan';
 import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
+import { useTema } from '../../src/ui/useTema';
 
 export default function LayarBerita() {
   const { push } = useRouter();
+  const warna = useTema();
   const pengguna = useSesi((s) => s.pengguna);
   const fokus = useIsFocused();
   const [daftar, setDaftar] = useState<Berita[] | null>(null);
@@ -94,17 +98,30 @@ export default function LayarBerita() {
         <View className="gap-3">
           {daftar.map((b) => (
             <Card key={b.id}>
-              <Text className="mb-1 font-sans-bold text-[15px] leading-[22px] text-ink">
-                {b.judul}
-              </Text>
-              {b.ringkasan ? (
-                <Text className="mb-2 font-sans text-[15px] leading-[22px] text-ink-muted">
-                  {b.ringkasan}
-                </Text>
-              ) : null}
-              <Text className="mb-3 font-sans text-[14px] leading-[20px] text-ink-muted">
-                {[b.sumberNama, b.tanggal].filter((x) => x !== null && x !== '').join(' · ')}
-              </Text>
+              <View className="mb-3 flex-row gap-3">
+                <View className="h-16 w-16 overflow-hidden rounded-card bg-paper">
+                  {b.ilustrasiId ? (
+                    <Ilustrasi id={b.ilustrasiId} mini />
+                  ) : (
+                    <View className="h-16 w-16 items-center justify-center">
+                      <HeartPulse size={32} color={warna.trace} />
+                    </View>
+                  )}
+                </View>
+                <View className="flex-1">
+                  <Text className="font-sans-bold text-[15px] leading-[22px] text-ink">
+                    {b.judul}
+                  </Text>
+                  {b.ringkasan ? (
+                    <Text className="mt-1 font-sans text-[15px] leading-[22px] text-ink-muted">
+                      {b.ringkasan}
+                    </Text>
+                  ) : null}
+                  <Text className="mt-1 font-sans text-[14px] leading-[20px] text-ink-muted">
+                    {[b.sumberNama, b.tanggal].filter((x) => x !== null && x !== '').join(' · ')}
+                  </Text>
+                </View>
+              </View>
               <Button
                 label={EDUKASI_BERITA_BUKA}
                 varian="secondary"

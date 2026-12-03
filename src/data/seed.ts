@@ -423,3 +423,126 @@ export async function seedTopikIfNeeded(ex: SqlExecutor): Promise<HasilSeed> {
   });
   return { disisipkan, dilewati: 0 };
 }
+
+// R3-16: berita kurasi (DEC-95) — 8 tautan ke sumber nyata yang
+// terverifikasi (WHO, AHA, Mayo Clinic, Cleveland Clinic, BHF);
+// ringkasan ditulis sendiri (maks 200 karakter); tanggal = tanggal
+// kurasi, BUKAN tanggal terbit halaman. Tanpa fetch, tanpa gambar
+// eksternal — gambar = ilustrasi kode (DEC-91).
+const KUNCI_VERSI_BERITA = 'berita_seed_versi';
+const VERSI_BERITA = '1';
+
+const BERITA_SEED: {
+  id: string;
+  judul: string;
+  ringkasan: string;
+  sumberNama: string;
+  url: string;
+  ilustrasiId: string;
+}[] = [
+  {
+    id: 'seed-berita-who-cvd',
+    judul: 'Penyakit jantung masih penyebab kematian utama di dunia',
+    ringkasan:
+      'WHO mencatat sekitar 19,8 juta orang meninggal akibat penyakit kardiovaskular pada 2022 — sekitar 32% dari seluruh kematian di dunia. Sebagian besar bisa dicegah.',
+    sumberNama: 'WHO',
+    url: 'https://www.who.int/news-room/fact-sheets/detail/cardiovascular-diseases-(cvds)',
+    ilustrasiId: 'il_konduksi',
+  },
+  {
+    id: 'seed-berita-aha-afib',
+    judul: 'Hidup dengan fibrilasi atrium: panduan dari American Heart Association',
+    ringkasan:
+      'Fibrilasi atrium membuat detak jantung tidak teratur dan menaikkan risiko stroke. Panduan AHA ini menjelaskan cara mengenali, mengelola, dan menurunkan risikonya.',
+    sumberNama: 'American Heart Association',
+    url: 'https://www.heart.org/en/health-topics/atrial-fibrillation',
+    ilustrasiId: 'il_ekg_fibrilasi_atrium',
+  },
+  {
+    id: 'seed-berita-mayo-aritmia',
+    judul: 'Aritmia: detak terlalu cepat, terlalu lambat, atau tidak teratur',
+    ringkasan:
+      'Mayo Clinic menjelaskan aritmia — takikardia di atas 100 denyut per menit, bradikardia di bawah 60, serta jenis-jenisnya seperti fibrilasi atrium, flutter, SVT, dan takikardia ventrikel.',
+    sumberNama: 'Mayo Clinic',
+    url: 'https://www.mayoclinic.org/diseases-conditions/heart-arrhythmia/symptoms-causes/syc-20350668',
+    ilustrasiId: 'il_gelombang_pqrst',
+  },
+  {
+    id: 'seed-berita-cleveland-aritmia',
+    judul: 'Pilihan penanganan aritmia: dari obat sampai alat pacu jantung',
+    ringkasan:
+      'Cleveland Clinic merangkum penanganan aritmia berdasarkan jenis dan beratnya: obat, perubahan gaya hidup, kardioversi, ablasi, pacemaker, ICD, sampai operasi.',
+    sumberNama: 'Cleveland Clinic',
+    url: 'https://my.clevelandclinic.org/health/diseases/16749-arrhythmia',
+    ilustrasiId: 'il_bpm_kategori',
+  },
+  {
+    id: 'seed-berita-bhf-afib',
+    judul: 'Fibrilasi atrium: kenali gejalanya dari denyut nadi',
+    ringkasan:
+      'British Heart Foundation menjelaskan fibrilasi atrium: sinyal listrik di serambi jantung tidak terkirim dengan baik sehingga detak jadi acak. Denyut istirahat normal 60–100 per menit.',
+    sumberNama: 'British Heart Foundation',
+    url: 'https://www.bhf.org.uk/informationsupport/conditions/atrial-fibrillation',
+    ilustrasiId: 'il_nadi_cara',
+  },
+  {
+    id: 'seed-berita-mayo-ekg',
+    judul: 'EKG: cara dokter membaca irama jantungmu',
+    ringkasan:
+      'Elektrokardiogram merekam seberapa cepat atau lambat jantung berdetak dan membantu menemukan aritmia serta bekas serangan jantung. Ada juga monitor portabel seperti Holter.',
+    sumberNama: 'Mayo Clinic',
+    url: 'https://www.mayoclinic.org/tests-procedures/ekg/about/pac-20384983',
+    ilustrasiId: 'il_ekg_normal',
+  },
+  {
+    id: 'seed-berita-cleveland-ekg',
+    judul: 'Tes EKG 12-lead: 10 detik merekam, 10 menit persiapan',
+    ringkasan:
+      'Cleveland Clinic menjelaskan jalannya tes EKG: 12 elektroda ditempel di dada, lengan, dan tungkai, lalu komputer menggambar pola gelombang listrik jantung. Tesnya berisiko rendah.',
+    sumberNama: 'Cleveland Clinic',
+    url: 'https://my.clevelandclinic.org/health/diagnostics/16953-electrocardiogram-ekg',
+    ilustrasiId: 'il_konduksi',
+  },
+  {
+    id: 'seed-berita-aha-takikardia',
+    judul: 'Takikardia: detak istirahat di atas 100 per menit',
+    ringkasan:
+      'American Heart Association menjelaskan takikardia: SVT dari serambi, takikardia sinus dari nodus sinus, dan takikardia ventrikel dari bilik — semuanya didiagnosis lewat EKG.',
+    sumberNama: 'American Heart Association',
+    url: 'https://www.heart.org/en/health-topics/arrhythmia/about-arrhythmia/tachycardia--fast-heart-rate',
+    ilustrasiId: 'il_ekg_sinus_takikardia',
+  },
+];
+
+export async function seedBeritaIfNeeded(ex: SqlExecutor): Promise<HasilSeed> {
+  const meta = await ex.getFirstAsync<{ value: string }>(
+    'SELECT value FROM app_meta WHERE key = ?',
+    [KUNCI_VERSI_BERITA],
+  );
+  if (meta?.value === VERSI_BERITA) {
+    return { disisipkan: 0, dilewati: 0 };
+  }
+
+  let disisipkan = 0;
+  await ex.withTransactionAsync(async () => {
+    for (const b of BERITA_SEED) {
+      await ex.runAsync(
+        `INSERT INTO berita (id, judul, ringkasan, sumber_nama, url, tanggal, dibuat_oleh, diambil_pada, ilustrasi_id)
+         VALUES (?, ?, ?, ?, ?, '2026-12-03', NULL, '2026-12-03T00:00:00.000Z', ?)
+         ON CONFLICT(id) DO UPDATE SET
+           judul = excluded.judul, ringkasan = excluded.ringkasan,
+           sumber_nama = excluded.sumber_nama, url = excluded.url,
+           tanggal = excluded.tanggal, ilustrasi_id = excluded.ilustrasi_id`,
+        [b.id, b.judul, b.ringkasan, b.sumberNama, b.url, b.ilustrasiId],
+      );
+      disisipkan += 1;
+    }
+
+    await ex.runAsync(
+      `INSERT INTO app_meta (key, value) VALUES (?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      [KUNCI_VERSI_BERITA, VERSI_BERITA],
+    );
+  });
+  return { disisipkan, dilewati: 0 };
+}

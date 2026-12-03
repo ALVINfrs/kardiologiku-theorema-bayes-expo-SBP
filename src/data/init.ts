@@ -8,7 +8,7 @@
 // migrasi dijaga PRAGMA user_version, seed dijaga kb_seed_versi.
 import type { SqlExecutor } from './db';
 import { jalankanMigrasi } from './migrations';
-import { seedKbIfNeeded, seedKontenIfNeeded, seedTopikIfNeeded, seedBelajarIfNeeded } from './seed';
+import { seedKbIfNeeded, seedKontenIfNeeded, seedTopikIfNeeded, seedBelajarIfNeeded, seedBeritaIfNeeded } from './seed';
 
 export async function inisialisasiDb(ex: SqlExecutor): Promise<void> {
   await jalankanMigrasi(ex);
@@ -25,6 +25,9 @@ export async function inisialisasiDb(ex: SqlExecutor): Promise<void> {
   const mulaiBelajar = Date.now();
   const belajar = await seedBelajarIfNeeded(ex);
   console.log('[seed] belajar', belajar.disisipkan, `${Date.now() - mulaiBelajar}ms`);
+  const mulaiBerita = Date.now();
+  const berita = await seedBeritaIfNeeded(ex);
+  console.log('[seed] berita', berita.disisipkan, `${Date.now() - mulaiBerita}ms`);
   // B1: satu baris bukti seed jalan — sukses sebelumnya diam, sehingga
   // tidak bisa dibedakan dari seed yang tidak jalan (bug kuis kosong 2 Des).
   console.log(
@@ -36,5 +39,7 @@ export async function inisialisasiDb(ex: SqlExecutor): Promise<void> {
     topik.disisipkan,
     'belajar',
     belajar.disisipkan,
+    'berita',
+    berita.disisipkan,
   );
 }

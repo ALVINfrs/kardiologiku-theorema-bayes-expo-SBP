@@ -2,7 +2,7 @@
 // hapus berita + atur URL feed JSON. Dijaga RequireRole; layanan
 // tetap menolak peran lain (pertahanan berlapis).
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import {
   EDUKASI_BERITA_FEED_MUAT,
   EDUKASI_BERITA_HAPUS,
@@ -11,6 +11,7 @@ import {
   EDUKASI_BERITA_JUDUL,
   EDUKASI_BERITA_KOSONG,
   EDUKASI_BERITA_LABEL_FEED,
+  EDUKASI_BERITA_LABEL_GAMBAR,
   EDUKASI_BERITA_LABEL_JUDUL,
   EDUKASI_BERITA_LABEL_RINGKASAN,
   EDUKASI_BERITA_LABEL_SUMBER,
@@ -31,6 +32,7 @@ import {
   type Berita,
 } from '../../src/services/berita';
 import { useSesi } from '../../src/store/sesi';
+import { ILUSTRASI, Ilustrasi } from '../../src/ui/belajar/ilustrasi';
 import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
 import { Dialog } from '../../src/ui/components/Dialog';
@@ -49,6 +51,7 @@ function LayarBeritaPakarDalam() {
   const [sumberNama, setSumberNama] = useState('');
   const [url, setUrl] = useState('');
   const [tanggal, setTanggal] = useState('');
+  const [ilustrasiId, setIlustrasiId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [feedUrl, setFeedUrl] = useState('');
   const [galat, setGalat] = useState<string | null>(null);
@@ -76,6 +79,7 @@ function LayarBeritaPakarDalam() {
     setSumberNama('');
     setUrl('');
     setTanggal('');
+    setIlustrasiId(null);
     setEditId(null);
   };
 
@@ -90,6 +94,7 @@ function LayarBeritaPakarDalam() {
         sumberNama,
         url,
         tanggal: tanggal === '' ? null : tanggal,
+        ilustrasiId,
       };
       if (editId) await ubahBerita(pengguna.role, editId, input);
       else await tambahBerita(pengguna.role, input, { penggunaId: pengguna.id });
@@ -173,6 +178,22 @@ function LayarBeritaPakarDalam() {
           placeholder="2026-12-02"
           className={KELAS_INPUT}
         />
+        <Text className="font-sans-bold text-[15px] leading-[22px] text-ink">
+          {EDUKASI_BERITA_LABEL_GAMBAR}
+        </Text>
+        <View className="flex-row flex-wrap gap-2">
+          {Object.keys(ILUSTRASI).map((id) => (
+            <Pressable
+              key={id}
+              testID={`berita-ilustrasi-${id}`}
+              accessibilityLabel={`berita-ilustrasi-${id}`}
+              onPress={() => setIlustrasiId(ilustrasiId === id ? null : id)}
+              className={`h-16 w-16 overflow-hidden rounded-card border-2 ${ilustrasiId === id ? 'border-ink bg-surface' : 'border-line bg-surface'}`}
+            >
+              <Ilustrasi id={id} mini />
+            </Pressable>
+          ))}
+        </View>
         {galat ? (
           <Text className="font-sans text-[15px] leading-[22px] text-warn">{galat}</Text>
         ) : null}
@@ -220,6 +241,7 @@ function LayarBeritaPakarDalam() {
                     setSumberNama(b.sumberNama);
                     setUrl(b.url);
                     setTanggal(b.tanggal ?? '');
+                    setIlustrasiId(b.ilustrasiId ?? null);
                   }}
                 />
                 <Button

@@ -570,6 +570,7 @@ export const EDUKASI_BERITA_LABEL_RINGKASAN = 'Ringkasan (maks 200 karakter)';
 export const EDUKASI_BERITA_LABEL_SUMBER = 'Nama sumber';
 export const EDUKASI_BERITA_LABEL_URL = 'Tautan';
 export const EDUKASI_BERITA_LABEL_TANGGAL = 'Tanggal (YYYY-MM-DD)';
+export const EDUKASI_BERITA_LABEL_GAMBAR = 'Gambar (opsional)';
 export const EDUKASI_BERITA_LABEL_FEED = 'URL feed JSON (opsional)';
 export const EDUKASI_BERITA_FEED_MUAT = 'Simpan & muat feed';
 export const EDUKASI_BERITA_HAPUS_JUDUL = 'Hapus berita?';

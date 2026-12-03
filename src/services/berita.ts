@@ -1,6 +1,7 @@
 // Layanan berita (T-504, PRD §14, DEC-12): daftar tautan yang
-// ditambah Pakar/Admin + feed JSON opsional; seed kosong. CRUD
-// dikunci kemampuan `validasiKonten` (pakar + admin); membaca publik.
+// ditambah Pakar/Admin + feed JSON opsional; seed 8 berita kurasi
+// (R3-16, DEC-95). CRUD dikunci kemampuan `validasiKonten`
+// (pakar + admin); membaca publik.
 // Modul ini memakai acak malas (B22) — dites di Vitest dengan mock
 // (rantai impornya merujuk __DEV__ — lihat pelajaran T-513).
 import { acakByte } from '../lib/acak';
@@ -29,6 +30,8 @@ export interface BeritaBaru {
   sumberNama: string;
   url: string;
   tanggal?: string | null;
+  /** Id ilustrasi kode; null bila tanpa gambar (feed selalu null). */
+  ilustrasiId?: string | null;
 }
 
 export interface DepsBerita {
@@ -99,6 +102,7 @@ export async function tambahBerita(
     tanggal: input.tanggal?.trim() ? input.tanggal.trim() : hariIni(),
     dibuatOleh: deps.penggunaId ?? null,
     diambilPada: new Date().toISOString(),
+    ilustrasiId: input.ilustrasiId ?? null,
   };
   await (await repo(deps)).simpan(berita);
   // R3-1: daftar berita berubah ⇒ cache berita batal.
@@ -122,6 +126,7 @@ export async function ubahBerita(
     sumberNama: patch.sumberNama ?? lama.sumberNama,
     url: patch.url ?? lama.url,
     tanggal: patch.tanggal ?? lama.tanggal,
+    ilustrasiId: patch.ilustrasiId ?? lama.ilustrasiId,
   };
   validasi(gabung);
   const berita: Berita = {
@@ -131,6 +136,7 @@ export async function ubahBerita(
     sumberNama: gabung.sumberNama.trim(),
     url: gabung.url.trim(),
     tanggal: gabung.tanggal?.trim() ? gabung.tanggal.trim() : lama.tanggal,
+    ilustrasiId: gabung.ilustrasiId ?? null,
   };
   await repoBerita.simpan(berita);
   // R3-1: daftar berita berubah ⇒ cache berita batal.
@@ -234,6 +240,7 @@ export async function muatFeed(
       tanggal: b.tanggal ?? null,
       dibuatOleh: null,
       diambilPada: sekarang,
+      ilustrasiId: null,
     });
   }
   // R3-1: feed menambah baris ⇒ cache berita batal.

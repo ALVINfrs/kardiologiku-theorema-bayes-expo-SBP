@@ -30,6 +30,7 @@ const BERITA_PALSU: Berita[] = [
     tanggal: '2026-12-02',
     dibuatOleh: 'u1',
     diambilPada: '2026-12-02T00:00:00.000Z',
+    ilustrasiId: null,
   },
 ];
 
@@ -247,6 +248,7 @@ describe('R3-4: daftar lokal dulu, feed di latar', () => {
     tanggal: '2026-12-03',
     dibuatOleh: 'u1',
     diambilPada: '2026-12-03T00:00:00.000Z',
+    ilustrasiId: null,
   };
 
   beforeEach(() => {
@@ -295,6 +297,59 @@ describe('R3-4: daftar lokal dulu, feed di latar', () => {
   });
 });
 
+describe('R3-16: berita bergambar', () => {
+  it('berita dengan ilustrasiId ⇒ miniatur tampil di daftar', async () => {
+    useSesi.setState({ pengguna: penggunaUser(), tamu: false });
+    jest.spyOn(cacheAwal, 'bacaBerita').mockImplementation(() => mockBacaBerita());
+    mockBacaBerita.mockClear();
+    mockBacaBerita.mockImplementation(async () => [
+      { ...BERITA_PALSU[0], ilustrasiId: 'il_ekg_fibrilasi_atrium' },
+    ]);
+    mockBacaFeedUrl.mockClear();
+    mockBacaFeedUrl.mockImplementation(async () => null);
+    await render(<LayarBerita />);
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('ilustrasi-il_ekg_fibrilasi_atrium'),
+      ).toBeTruthy(),
+    );
+  });
+
+  it('pilih gambar di form ⇒ tambahBerita dipanggil dengan ilustrasiId', async () => {
+    useSesi.setState({ pengguna: penggunaPakar(), tamu: false });
+    mockDaftarBerita.mockClear();
+    mockTambahBerita.mockClear();
+    mockDaftarBerita.mockImplementation(async () => BERITA_PALSU);
+    await render(<LayarBeritaPakar />);
+    await waitFor(() =>
+      expect(screen.getByText('Studi baru soal fibrilasi atrium')).toBeTruthy(),
+    );
+    fireEvent.changeText(screen.getByTestId('berita-judul'), 'Judul baru');
+    await waitFor(() => expect(screen.getByDisplayValue('Judul baru')).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId('berita-sumber'), 'Sumber Baru');
+    await waitFor(() => expect(screen.getByDisplayValue('Sumber Baru')).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId('berita-url'), 'https://baru.id/x');
+    await waitFor(() => expect(screen.getByDisplayValue('https://baru.id/x')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('berita-ilustrasi-il_ekg_normal'));
+    // State sesudah fireEvent tidak terlihat sinkron — tunggu dulu
+    // sampai pilihan tampil sebelum menekan simpan.
+    await waitFor(() => {
+      const el = screen.getByTestId('berita-ilustrasi-il_ekg_normal');
+      expect(
+        (el as unknown as { props: { className?: string } }).props.className,
+      ).toContain('border-ink');
+    });
+    fireEvent.press(screen.getByText(EDUKASI_BERITA_TAMBAH));
+    await waitFor(() =>
+      expect(mockTambahBerita).toHaveBeenCalledWith(
+        'pakar',
+        expect.objectContaining({ ilustrasiId: 'il_ekg_normal' }),
+        expect.objectContaining({ penggunaId: 'u1' }),
+      ),
+    );
+  });
+});
+
 describe('R3-13: kembali dari CRUD ⇒ daftar lokal disegarkan (tanpa fetch)', () => {
   const BERITA_BUATAN: Berita = {
     id: 'b3',
@@ -305,6 +360,7 @@ describe('R3-13: kembali dari CRUD ⇒ daftar lokal disegarkan (tanpa fetch)', (
     tanggal: '2026-12-03',
     dibuatOleh: 'u1',
     diambilPada: '2026-12-03T00:00:00.000Z',
+    ilustrasiId: null,
   };
 
   beforeEach(() => {
@@ -338,3 +394,4 @@ describe('R3-13: kembali dari CRUD ⇒ daftar lokal disegarkan (tanpa fetch)', (
     expect(mockMuatFeed).not.toHaveBeenCalled();
   });
 });
+

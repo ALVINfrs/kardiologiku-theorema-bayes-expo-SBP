@@ -18,7 +18,7 @@ describe('migrasi #2 (T-508)', () => {
     await seedKbIfNeeded(executor);
     await executor.runAsync(PENGGUNA_SQL);
     const versi = await jalankanMigrasi(executor);
-    expect(versi).toBe(2);
+    expect(versi).toBe(3);
     const u = await executor.getFirstAsync<{ n: number }>(
       'SELECT COUNT(*) AS n FROM users',
     );
@@ -34,9 +34,9 @@ describe('migrasi #2 (T-508)', () => {
     tutup();
   });
 
-  it('DB segar: jalankanMigrasi → versi 2', async () => {
+  it('DB segar: jalankanMigrasi → versi 3', async () => {
     const { executor, tutup } = buatDbMemori();
-    expect(await jalankanMigrasi(executor)).toBe(2);
+    expect(await jalankanMigrasi(executor)).toBe(3);
     tutup();
   });
 

@@ -896,6 +896,23 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
+### R3-16: Berita bergambar + 8 berita terkait lokal — [x] (R3-16 commit menyusul)
+- Perintah Alvin 17:34 WIB: berita harus ada gambarnya dan
+  banyak berita terkait, tanpa loading. Akar: tabel berita tidak
+  punya kolom gambar dan seed kosong (DEC-12) — daftar hanya
+  berisi berita buatan pakar/feed. Perbaikan (DEC-95): (1)
+  migrasi #3 — kolom `ilustrasi_id` (DB lama v2→v3 tanpa
+  kehilangan baris); (2) `Berita.ilustrasiId` di repo + layanan
+  (feed selalu null); (3) seed 8 berita kurasi dari sumber nyata
+  yang diverifikasi (WHO, AHA, Mayo Clinic, Cleveland Clinic,
+  BHF), ringkasan ditulis sendiri ≤200 karakter, tanggal =
+  tanggal kurasi 2026-12-03, gambar = ilustrasi kode (tanpa
+  unduh/foto eksternal, tanpa fetch); (4) daftar publik:
+  miniatur 64×64 per berita (tanpa gambar ⇒ ikon HeartPulse
+  netral); (5) form CRUD: pemilih 17 ilustrasi (ketuk = pilih,
+  ketuk lagi = batal). Tes baru 8 (migrasi 2 + seed 2 + layanan
+  2 + jest 2). TOTAL 1173 hijau (vitest 598 + jest 575).
+
 ### R3-15: "Baca artikel terkait" membuka artikel topik itu — [x] (7c7760c)
 - Perintah Alvin 17:34 WIB: tombol dipencet tidak terjadi
   apa-apa, baik di kuis maupun di hub Edukasi. Akar ada dua:
