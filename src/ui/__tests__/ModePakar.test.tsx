@@ -21,8 +21,8 @@ import {
   PAKAR_TIDAK_DITEMUKAN,
 } from '../../content/strings';
 import { useSesi } from '../../store/sesi';
-import type { BasisPengetahuan } from '../../engine/types';
-import type { DetailHipotesis, DetailVariabel } from '../../data/repositories/kb';
+import * as cacheAwal from '../../services/cacheAwal';
+import type { BasisPengetahuan } from '../../engine/types';import type { DetailHipotesis, DetailVariabel } from '../../data/repositories/kb';
 import type { Artikel } from '../../data/repositories/belajar';
 import type { HasilImpor } from '../../services/kb';
 
@@ -169,7 +169,7 @@ const mockDaftarArtikel = jest.fn(async () => [
     topikId: 'bayes',
     blokJson: null,
     menitBaca: 5,
-    status: 'draf',
+    status: 'draf' as const,
   },
 ]);
 const mockDetailArtikel = jest.fn(async (): Promise<Artikel | null> => ({
@@ -248,6 +248,14 @@ beforeEach(() => {
   useSesi.setState({ pengguna: penggunaPakar(), tamu: false });
   mockParamsPalsu = {};
   mockDorong.mockClear();
+  // R3-8: hub + editor pakar baca daftar dari cache — spy mendelegasikan
+  // ke mockDaftar* supaya tes B25 tetap bisa menukar implementasinya.
+  jest
+    .spyOn(cacheAwal, 'bacaArtikelRingkasan')
+    .mockImplementation(() => mockDaftarArtikel());
+  jest
+    .spyOn(cacheAwal, 'bacaSoalRingkasan')
+    .mockImplementation(() => mockDaftarSoal());
   mockUbahHipotesis.mockClear();
   mockUbahVariabel.mockClear();
   mockUbahStatusArtikel.mockClear();
@@ -534,8 +542,9 @@ describe('B25: satu tahap muat gagal/menggantung ⇒ pakar tetap tampil', () => 
 
   it('editor artikel: detail tidak ada ⇒ "Data tidak ditemukan."', async () => {
     mockParamsPalsu = { id: 'art-bayes' };
-    const implAsli = mockDetailArtikel.getMockImplementation();
-    mockDetailArtikel.mockImplementation(async () => null);
+    // R3-8: editor baca dari daftar cache — "tidak ada" = daftar kosong.
+    const implAsli = mockDaftarArtikel.getMockImplementation();
+    mockDaftarArtikel.mockImplementation(async () => []);
     try {
       await render(<LayarArtikel />);
       await waitFor(() =>
@@ -543,14 +552,15 @@ describe('B25: satu tahap muat gagal/menggantung ⇒ pakar tetap tampil', () => 
       );
       expect(screen.queryByTestId('muatan')).toBeNull();
     } finally {
-      if (implAsli) mockDetailArtikel.mockImplementation(implAsli);
+      if (implAsli) mockDaftarArtikel.mockImplementation(implAsli);
     }
   });
 
   it('editor artikel: repo menolak ⇒ galat + coba lagi', async () => {
     mockParamsPalsu = { id: 'art-bayes' };
-    const implAsli = mockBuatArtikelRepository.getMockImplementation();
-    mockBuatArtikelRepository.mockImplementation(async () => {
+    // R3-8: penolakan disimulasikan lewat daftar cache.
+    const implAsli = mockDaftarArtikel.getMockImplementation();
+    mockDaftarArtikel.mockImplementation(async () => {
       throw new Error('db rusak');
     });
     try {
@@ -558,7 +568,7 @@ describe('B25: satu tahap muat gagal/menggantung ⇒ pakar tetap tampil', () => 
       await waitFor(() => expect(screen.getByText(PAKAR_GAGAL_MUAT)).toBeTruthy());
       expect(screen.getByText(GERBANG_COBA_LAGI)).toBeTruthy();
     } finally {
-      if (implAsli) mockBuatArtikelRepository.mockImplementation(implAsli);
+      if (implAsli) mockDaftarArtikel.mockImplementation(implAsli);
     }
   });
 });

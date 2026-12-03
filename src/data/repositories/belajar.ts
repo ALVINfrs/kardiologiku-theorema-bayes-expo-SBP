@@ -462,6 +462,28 @@ export class ProgresBacaRepository {
     return baris?.n ?? 0;
   }
 
+  /** Seluruh progres satu pengguna (selesai + belum), terbaru dulu (R3-8:
+      pembaca butuh baris selesai; hub memfilter di memori). */
+  async daftar(userId: string): Promise<ProgresBaca[]> {
+    const baris = await this.ex.getAllAsync<{
+      user_id: string;
+      artikel_id: string;
+      persen: number;
+      selesai: number;
+      diperbarui: string;
+    }>(
+      'SELECT user_id, artikel_id, persen, selesai, diperbarui FROM belajar_progres WHERE user_id = ? ORDER BY diperbarui DESC',
+      [userId],
+    );
+    return baris.map((b) => ({
+      userId: b.user_id,
+      artikelId: b.artikel_id,
+      persen: b.persen,
+      selesai: b.selesai,
+      diperbarui: b.diperbarui,
+    }));
+  }
+
   /** Artikel yang sedang dibaca (belum selesai), terbaru dulu (B18). */
   async daftarBelumSelesai(userId: string): Promise<ProgresBaca[]> {
     const baris = await this.ex.getAllAsync<{

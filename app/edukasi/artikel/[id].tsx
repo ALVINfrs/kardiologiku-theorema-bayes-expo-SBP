@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { EDUKASI_ARTIKEL_TAK_DITEMUKAN, MUAT_ARTIKEL } from '../../../src/content/strings';
-import type { Artikel } from '../../../src/data/repositories/belajar';
-import * as layananBelajar from '../../../src/services/belajar';
+import type { ArtikelRingkasan } from '../../../src/data/repositories/belajar';
+import { bacaArtikelRingkasan } from '../../../src/services/cacheAwal';
 import { useSesi } from '../../../src/store/sesi';
 import { PembacaArtikel } from '../../../src/ui/belajar/PembacaArtikel';
 import { EmptyState } from '../../../src/ui/components/EmptyState';
@@ -14,7 +14,7 @@ import { ARTIKEL } from '../../../src/content/artikel';
 import { artikelSeedKeArtikel } from '../../../src/data/seed';
 import { BATAS_MUAT_MS, denganBatasWaktu } from '../../../src/lib/batasWaktu';
 
-function dariModul(id: string): Artikel | null {
+function dariModul(id: string): ArtikelRingkasan | null {
   const seed = ARTIKEL.find((a) => a.id === id);
   return seed ? artikelSeedKeArtikel(seed) : null;
 }
@@ -22,7 +22,7 @@ function dariModul(id: string): Artikel | null {
 export default function Layar() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const pengguna = useSesi((s) => s.pengguna);
-  const [artikel, setArtikel] = useState<Artikel | null | undefined>(undefined);
+  const [artikel, setArtikel] = useState<ArtikelRingkasan | null | undefined>(undefined);
   // B4: tahap muat yang terukur (repo 25% → detail 50%); undefined = belum
   // ada tahap terukur ⇒ Muatan tanpa persen. Progres baca (75%) dimuat
   // PembacaArtikel di latar belakang dan tidak menahan tampilnya artikel.
@@ -32,14 +32,17 @@ export default function Layar() {
     if (!id) return;
     let terpasang = true;
     (async () => {
-      // B13: detail() dibatasi 5 detik + try/catch — pembaca tidak beku.
+      // R3-8: artikel dari cache (bacaArtikelRingkasan — blokJson sudah
+      // ada di ringkas; isiMd tidak dipakai pembaca). Dulu repo.detail()
+      // timeout 30 dtk di antrean DB ⇒ "Memuat artikel... 25%" lama
+      // walau kontennya sudah ada di memori (log restart38).
       if (terpasang) setTahap(25);
-      let baris: Artikel | null = null;
+      let baris: ArtikelRingkasan | null = null;
       try {
         baris = await denganBatasWaktu(
-          layananBelajar
-            .buatArtikelRepository()
-            .then((repo) => repo.detail(id)),
+          bacaArtikelRingkasan().then(
+            (daftar) => daftar.find((a) => a.id === id) ?? null,
+          ),
           BATAS_MUAT_MS,
         );
       } catch {

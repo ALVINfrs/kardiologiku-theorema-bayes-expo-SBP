@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Award, Play } from 'lucide-react-native';
+import { Award, Check, Play } from 'lucide-react-native';
 import { uraiBlok, type BlokArtikel } from '../../content/artikelSchema';
 import { GLOSARIUM, type IstilahGlosarium } from '../../content/glosarium';
 import {
@@ -25,6 +25,7 @@ import {
   EDUKASI_SUMBER_JUDUL,
   EDUKASI_TANDA_SELESAI,
   EDUKASI_TUTUP,
+  PEMBACA_SUDAH_DIBACA,
   EDUKASI_VIDEO_GAGAL,
   EDUKASI_VIDEO_BUTUH_INTERNET,
   EDUKASI_VIDEO_EKSTERNAL,
@@ -34,10 +35,14 @@ import {
   GAMIFIKASI_LENCANA_BARU,
   XP_TAMBAH,
 } from '../../content/strings';
-import type { Artikel, ProgresBacaRepository } from '../../data/repositories/belajar';
+import type {
+  ArtikelRingkasan,
+  ProgresBacaRepository,
+} from '../../data/repositories/belajar';
 import type { Pengguna } from '../../data/repositories/user';
 import { namaLencana } from '../../engine/gamifikasi';
 import * as layananBelajar from '../../services/belajar';
+import { bacaProgresArtikel, bacaTopik } from '../../services/cacheAwal';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { ProbBar } from '../components/ProbBar';
@@ -292,7 +297,7 @@ export function PembacaArtikel({
   pengguna,
   offline = false,
 }: {
-  artikel: Artikel;
+  artikel: ArtikelRingkasan;
   pengguna: Pengguna | null;
   offline?: boolean;
 }) {
@@ -317,7 +322,13 @@ export function PembacaArtikel({
       const repo = await layananBelajar.buatProgresBacaRepository();
       if (!terpasang) return;
       repoRef.current = repo;
-      const tersimpan = await repo.muat(penggunaSaatIni.id, artikel.id);
+      // R3-8: progres dari cache (bukan repo.muat langsung — muat tanpa
+      // timeout/batas-waktu bisa menggantung selamanya sehingga selesai
+      // tetap false walau sudah tersimpan di DB).
+      const tersimpan = await denganBatasWaktu(
+        bacaProgresArtikel(penggunaSaatIni.id, artikel.id),
+        BATAS_MUAT_MS,
+      ).catch(() => null);
       if (terpasang && tersimpan) {
         setProgres(tersimpan.persen);
         progresRef.current = tersimpan.persen;
@@ -374,10 +385,12 @@ export function PembacaArtikel({
         return;
       }
       try {
-        const [repoTopik, repoG, repoM, repoJ, repoS, repoL] =
+        // R3-8: daftar topik dari cache (bukan repo Topik — satu query
+        // lebih sedikit di antrean sesudah simpan).
+        const [daftarTopik, repoG, repoM, repoJ, repoS, repoL] =
           await denganBatasWaktu(
             Promise.all([
-              layananBelajar.buatTopikRepository(),
+              bacaTopik(),
               layananBelajar.buatGamifikasiRepository(),
               layananBelajar.buatMasteryRepository(),
               layananBelajar.buatKuisJawabanRepository(),
@@ -386,10 +399,6 @@ export function PembacaArtikel({
             ]),
             BATAS_MUAT_MS,
           );
-        const daftarTopik = await denganBatasWaktu(
-          repoTopik.daftar(),
-          BATAS_MUAT_MS,
-        );
         setNamaTopik(Object.fromEntries(daftarTopik.map((t) => [t.id, t.nama])));
         if (sudahSebelumnya || !repoP) return;
         const hasil = await denganBatasWaktu(
@@ -613,11 +622,27 @@ export function PembacaArtikel({
       </View>
 
       <View className="mt-6 gap-3">
-        <Button
-          label={EDUKASI_TANDA_SELESAI}
-          onPress={tandaiSelesai}
-          varian={selesai ? 'secondary' : 'primary'}
-        />
+        {selesai ? (
+          // R3-8: artikel yang sudah dibaca tampil sebagai lencana, bukan
+          // tombol "Tandai selesai" lagi (Alvin: buka ulang artikel yang
+          // sudah dibaca masih menampilkan tombol tandai).
+          <View
+            testID="pembaca-sudah-dibaca"
+            accessibilityLabel={PEMBACA_SUDAH_DIBACA}
+            className="flex-row items-center gap-3 rounded-chip border border-trace bg-trace-soft px-4 py-3"
+          >
+            <Check size={18} strokeWidth={2} color={warna.trace} />
+            <Text className="flex-1 font-sans-bold text-[15px] leading-[22px] text-ink">
+              {PEMBACA_SUDAH_DIBACA}
+            </Text>
+          </View>
+        ) : (
+          <Button
+            label={EDUKASI_TANDA_SELESAI}
+            onPress={tandaiSelesai}
+            varian="primary"
+          />
+        )}
         <Button
           label={EDUKASI_KUIS_TOPIK_INI}
           varian="secondary"

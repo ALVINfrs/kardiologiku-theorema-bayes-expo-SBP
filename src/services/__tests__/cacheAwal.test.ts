@@ -32,6 +32,7 @@ import {
   bacaLencana,
   bacaMastery,
   bacaPetaHipotesis,
+  bacaProgresArtikel,
   bacaProgresBelumSelesai,
   bacaRiwayatTerbaru,
   bacaSoalRingkasan,
@@ -210,6 +211,26 @@ describe('cacheAwal (R3-1) — muat sekali, baca dari memori', () => {
       repoProgres: new ProgresBacaRepository(ex),
     });
     expect(await bacaProgresBelumSelesai('u1')).toHaveLength(0);
+  });
+
+  it('R3-8: bacaProgresArtikel mengembalikan baris selesai; belum-selesai memfilternya', async () => {
+    await muatCacheAwal('u1');
+    expect(
+      (await bacaProgresArtikel('u1', 'art-bayes'))?.selesai,
+    ).toBe(0);
+    await tandaiArtikelSelesai({
+      pengguna: PENGGUNA,
+      artikelId: 'art-bayes',
+      repoProgres: new ProgresBacaRepository(ex),
+    });
+    expect(
+      (await bacaProgresArtikel('u1', 'art-bayes'))?.selesai,
+    ).toBe(1);
+    expect(
+      (await bacaProgresArtikel('u1', 'art-bayes'))?.persen,
+    ).toBe(100);
+    expect(await bacaProgresBelumSelesai('u1')).toHaveLength(0);
+    expect(await bacaProgresArtikel('u1', 'art-tak-ada')).toBeNull();
   });
 
   it('beriXp membatalkan cache gamifikasi (57 + 20 = 77)', async () => {

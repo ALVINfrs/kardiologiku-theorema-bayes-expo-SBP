@@ -233,6 +233,21 @@ describe('repository gamifikasi (T-514)', () => {
     tutup();
   });
 
+  it('ProgresBaca: daftar mengembalikan semua baris termasuk yang selesai (R3-8)', async () => {
+    const { executor, tutup } = await dbLengkap();
+    const repo = new ProgresBacaRepository(executor);
+    await repo.simpan('u1', 'art-sinus-normal', 100, 1);
+    await repo.simpan('u1', 'art-bayes', 45, 0);
+    const semua = await repo.daftar('u1');
+    expect(semua.map((p) => p.artikelId).sort()).toEqual([
+      'art-bayes',
+      'art-sinus-normal',
+    ]);
+    expect(semua.find((p) => p.artikelId === 'art-sinus-normal')?.selesai).toBe(1);
+    expect(await repo.daftar('u2')).toEqual([]);
+    tutup();
+  });
+
   it('KuisJawaban: hitungBenarPerTipe + pernahBenar + hitungHariIni', async () => {
     const { executor, tutup } = await dbLengkap();
     const repo = new KuisJawabanRepository(executor);

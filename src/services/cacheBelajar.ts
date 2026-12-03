@@ -29,7 +29,8 @@ export const cacheStatik: {
   peta: undefined,
 };
 
-/** Cache dinamis per pengguna (kunci = userId). */
+/** Cache dinamis per pengguna (kunci = userId). `progres` = SELURUH baris
+    (selesai + belum; R3-8) — pembaca butuh baris selesai, hub memfilter. */
 export interface CachePengguna {
   gamifikasi?: Gamifikasi | null;
   progres?: ProgresBaca[];

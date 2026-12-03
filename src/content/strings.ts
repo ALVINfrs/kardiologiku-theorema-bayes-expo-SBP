@@ -590,6 +590,7 @@ export const EDUKASI_GLOSARIUM_JUDUL = 'Glosarium';
 // Pembaca artikel (T-509).
 export const EDUKASI_PROGRES_BACA = 'Progres baca';
 export const EDUKASI_TANDA_SELESAI = 'Tandai selesai';
+export const PEMBACA_SUDAH_DIBACA = 'Sudah dibaca';
 export const EDUKASI_KUIS_TOPIK_INI = 'Kuis topik ini';
 export const EDUKASI_ARTIKEL_TAK_DITEMUKAN = 'Artikel tidak ditemukan.';
 export const EDUKASI_BLOK_TAK_DIKENAL = 'Blok ini tidak bisa ditampilkan.';

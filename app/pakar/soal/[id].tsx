@@ -11,8 +11,8 @@ import { Muatan } from '../../../src/ui/components/Muatan';
 import { useSesi } from '../../../src/store/sesi';
 import { BATAS_MUAT_MS, denganBatasWaktu } from '../../../src/lib/batasWaktu';
 import { ubahStatusSoal, type StatusSoal } from '../../../src/services/kb';
-import { buatSoalRepository } from '../../../src/services/belajar';
-import type { Soal } from '../../../src/data/repositories/belajar';
+import { bacaSoalRingkasan } from '../../../src/services/cacheAwal';
+import type { SoalRingkasan } from '../../../src/data/repositories/belajar';
 import {
   PAKAR_ALASAN_LABEL,
   PAKAR_BERHASIL,
@@ -41,7 +41,7 @@ export default function Layar() {
 function LayarDalam() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const pengguna = useSesi((s) => s.pengguna);
-  const [soal, setSoal] = useState<Soal | null>(null);
+  const [soal, setSoal] = useState<SoalRingkasan | null>(null);
   const [status, setStatus] = useState<StatusSoal>('estimasi');
   const [alasan, setAlasan] = useState('');
   const [galat, setGalat] = useState('');
@@ -60,11 +60,11 @@ function LayarDalam() {
       const mulai = Date.now();
       setGagalMuat(false);
       try {
+        // R3-8: dari cache (bukan repo.detail — satu query di antrean).
         const s = await denganBatasWaktu(
-          (async () => {
-            const repo = await buatSoalRepository();
-            return repo.detail(id);
-          })(),
+          bacaSoalRingkasan().then(
+            (daftar) => daftar.find((x) => x.id === id) ?? null,
+          ),
           BATAS_MUAT_MS,
         );
         if (!terpasang) return;

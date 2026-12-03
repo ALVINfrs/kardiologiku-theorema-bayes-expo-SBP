@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import LayarArtikel from '../../../app/edukasi/artikel/[id]';
 import { PembacaArtikel } from '../belajar/PembacaArtikel';
 import * as layananBelajar from '../../services/belajar';
+import * as cacheAwal from '../../services/cacheAwal';
 import * as modulNative from '../../lib/modulNative';
 import { useSesi } from '../../store/sesi';
 import { GLOSARIUM } from '../../content/glosarium';
@@ -15,6 +16,7 @@ import {
   EDUKASI_BLOK_TAK_DIKENAL,
   EDUKASI_KUIS_TOPIK_INI,
   EDUKASI_TANDA_SELESAI,
+  PEMBACA_SUDAH_DIBACA,
   EDUKASI_VIDEO_GAGAL,
   EDUKASI_VIDEO_OFFLINE,
   EDUKASI_VIDEO_TONTON,
@@ -100,10 +102,11 @@ const mockSimpan = jest.fn();
 const mockSimpanGamifikasi = jest.fn();
 
 function pasangRepoProgres() {
-  jest.spyOn(layananBelajar, 'buatTopikRepository').mockResolvedValue({
-    daftar: async () => [],
-    petaHipotesis: async () => ({}),
-  } as never);
+  // R3-8: progres + topik dibaca dari cache (bukan repo langsung).
+  jest.spyOn(cacheAwal, 'bacaTopik').mockResolvedValue([]);
+  jest
+    .spyOn(cacheAwal, 'bacaProgresArtikel')
+    .mockResolvedValue(null);
   jest.spyOn(layananBelajar, 'buatGamifikasiRepository').mockResolvedValue({
     muat: async () => null,
     simpan: mockSimpanGamifikasi,
@@ -187,7 +190,11 @@ describe('PembacaArtikel (T-509)', () => {
     const spy = pasangRepoProgres();
     await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={null} />);
     fireEvent.press(screen.getByText(EDUKASI_TANDA_SELESAI));
-    await waitFor(() => expect(screen.getByText(EDUKASI_TANDA_SELESAI)).toBeTruthy());
+    // R3-8: tombol diganti lencana "Sudah dibaca" sesudah ketuk (umpan
+    // balik optimistis tetap tampil untuk tamu — tanpa tulis DB).
+    await waitFor(() =>
+      expect(screen.getByTestId('pembaca-sudah-dibaca')).toBeTruthy(),
+    );
     expect(spy).not.toHaveBeenCalled();
     expect(mockSimpan).not.toHaveBeenCalled();
   });
@@ -273,11 +280,11 @@ describe('PembacaArtikel (T-509)', () => {
 });
 
 describe('rute artikel (T-509)', () => {
-  it('memuat artikel dari repository', async () => {
+  it('memuat artikel dari cache', async () => {
     pasangRepoProgres();
     jest
-      .spyOn(layananBelajar, 'buatArtikelRepository')
-      .mockResolvedValue({ detail: async () => ARTIKEL_PALSU } as never);
+      .spyOn(cacheAwal, 'bacaArtikelRingkasan')
+      .mockResolvedValue([ARTIKEL_PALSU] as never);
     await render(<LayarArtikel />);
     await waitFor(() =>
       expect(screen.getByText('Mengenal fibrilasi atrium')).toBeTruthy(),
@@ -286,9 +293,7 @@ describe('rute artikel (T-509)', () => {
 
   it('artikel tak ditemukan ⇒ EmptyState', async () => {
     pasangRepoProgres();
-    jest
-      .spyOn(layananBelajar, 'buatArtikelRepository')
-      .mockResolvedValue({ detail: async () => null } as never);
+    jest.spyOn(cacheAwal, 'bacaArtikelRingkasan').mockResolvedValue([]);
     await render(<LayarArtikel />);
     await waitFor(() =>
       expect(screen.getByText(EDUKASI_ARTIKEL_TAK_DITEMUKAN)).toBeTruthy(),
@@ -298,9 +303,7 @@ describe('rute artikel (T-509)', () => {
   it('detail() null tapi id ada di modul ⇒ fallback ke ARTIKEL (B1)', async () => {
     mockParamsPalsu = { id: ARTIKEL[0].id };
     pasangRepoProgres();
-    jest
-      .spyOn(layananBelajar, 'buatArtikelRepository')
-      .mockResolvedValue({ detail: async () => null } as never);
+    jest.spyOn(cacheAwal, 'bacaArtikelRingkasan').mockResolvedValue([]);
     await render(<LayarArtikel />);
     // Judul muncul 2× (judul layar + blok judul pertama) — cukup pastikan ada.
     await waitFor(() =>
@@ -314,9 +317,7 @@ describe('rute artikel (T-509)', () => {
   it('pembaca menampilkan thumbnail di header (B6 follow-up)', async () => {
     mockParamsPalsu = { id: ARTIKEL[0].id };
     pasangRepoProgres();
-    jest
-      .spyOn(layananBelajar, 'buatArtikelRepository')
-      .mockResolvedValue({ detail: async () => null } as never);
+    jest.spyOn(cacheAwal, 'bacaArtikelRingkasan').mockResolvedValue([]);
     await render(<LayarArtikel />);
     const wadah = await waitFor(() =>
       screen.getByTestId(`artikel-gambar-${ARTIKEL[0].id}`),
@@ -330,8 +331,8 @@ describe('rute artikel (T-509)', () => {
 
   it('artikel masih dimuat ⇒ Muatan, bukan View kosong (B4)', async () => {
     jest
-      .spyOn(layananBelajar, 'buatArtikelRepository')
-      .mockResolvedValue({ detail: () => new Promise(() => {}) } as never);
+      .spyOn(cacheAwal, 'bacaArtikelRingkasan')
+      .mockImplementation(() => new Promise<never>(() => {}));
     await render(<LayarArtikel />);
     await waitFor(() => expect(screen.getByTestId('muatan')).toBeTruthy());
   });
@@ -419,7 +420,10 @@ describe('E2E-2: "Tandai selesai" tersimpan walau topik/XP gagal', () => {
       muat: async () => simpan.nilai,
       hitungSelesai: async () => (simpan.nilai?.selesai === 1 ? 1 : 0),
     } as never);
-    jest.spyOn(layananBelajar, 'buatTopikRepository').mockRejectedValue(new Error('db-lambat topik'));
+    // R3-8: tahap hadiah baca topik dari cache — tolak di sini.
+    jest
+      .spyOn(cacheAwal, 'bacaTopik')
+      .mockRejectedValue(new Error('db-lambat topik'));
     jest.spyOn(layananBelajar, 'buatGamifikasiRepository').mockResolvedValue({
       muat: async () => null,
       simpan: mockSimpanGamifikasi,
@@ -465,6 +469,14 @@ describe('E2E-2: "Tandai selesai" tersimpan walau topik/XP gagal', () => {
       muat: async () => ({ persen: 100, selesai: 1 }),
       hitungSelesai: async () => 1,
     } as never);
+    // R3-8: progres dibaca dari cache, bukan repo.muat.
+    jest.spyOn(cacheAwal, 'bacaProgresArtikel').mockResolvedValue({
+      userId: 'u1',
+      artikelId: 'a-fa',
+      persen: 100,
+      selesai: 1,
+      diperbarui: '2026-12-03T00:00:00.000Z',
+    });
     await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
     await waitFor(() => expect(screen.getByText('100%')).toBeTruthy());
   });
@@ -496,5 +508,33 @@ describe('E2E-2: "Tandai selesai" tersimpan walau topik/XP gagal', () => {
     );
     expect(screen.getByText('Mengenal fibrilasi atrium')).toBeTruthy();
     warn.mockRestore();
+  });
+});
+
+describe('R3-8: lencana "Sudah dibaca" dari cache', () => {
+  it('dibuka ulang sesudah selesai ⇒ lencana tampil, tombol tandai hilang', async () => {
+    pasangRepoProgres();
+    jest.spyOn(cacheAwal, 'bacaProgresArtikel').mockResolvedValue({
+      userId: 'u1',
+      artikelId: 'a-fa',
+      persen: 100,
+      selesai: 1,
+      diperbarui: '2026-12-03T00:00:00.000Z',
+    });
+    await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
+    await waitFor(() =>
+      expect(screen.getByTestId('pembaca-sudah-dibaca')).toBeTruthy(),
+    );
+    expect(screen.getByText(PEMBACA_SUDAH_DIBACA)).toBeTruthy();
+    expect(screen.queryByText(EDUKASI_TANDA_SELESAI)).toBeNull();
+  });
+
+  it('belum dibaca ⇒ tombol tandai tampil, lencana tidak ada', async () => {
+    pasangRepoProgres();
+    await render(<PembacaArtikel artikel={ARTIKEL_PALSU} pengguna={penggunaU1()} />);
+    await waitFor(() =>
+      expect(screen.getByText(EDUKASI_TANDA_SELESAI)).toBeTruthy(),
+    );
+    expect(screen.queryByTestId('pembaca-sudah-dibaca')).toBeNull();
   });
 });

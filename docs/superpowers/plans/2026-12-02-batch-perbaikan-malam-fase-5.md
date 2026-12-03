@@ -797,3 +797,22 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   (sudah baca via `muatKb()` → `kbCache`). Tes baru 1 vitest
   (dapatkanDb 120ms > anggaran tes 50ms ⇒ butir kb tetap
   dimuat; MERAH sebelum perbaikan).
+
+### R3-8: Pembaca + hub Pakar baca dari cache + lencana Sudah dibaca — [x] (hash menyusul — komit ini)
+- Perintah Alvin 15:08 WIB + 3 screenshot (15:03–15:04): artikel
+  masih loading, Mode Pakar masih loading, artikel sudah dibaca
+  dibuka ulang masih menampilkan tombol tandai. Bukti log
+  restart38: preload 11/11 dalam 225ms + daftar artikel 0ms
+  (bundle R3-3 SUDAH live di HP-nya), TAPI detail artikel timeout
+  30 dtk ×3, simpan tandai-selesai timeout, hub Pakar 28,4 dtk.
+  Akar: rute artikel + hub/editor Pakar masih query DB langsung
+  (R3-3 melewatkan keduanya); efek progres pembaca tanpa timeout;
+  tidak ada state Sudah dibaca. Perbaikan (DEC-87): rute artikel
+  dari `bacaArtikelRingkasan().find` (ringkas sudah berisi blokJson;
+  isiMd tidak dipakai pembaca); `ProgresBacaRepository.daftar()`
+  baru + preload progres penuh + `bacaProgresArtikel()` + efek
+  progres pakai timeout; lencana "Sudah dibaca" gantikan tombol
+  bila selesai; hub + editor Pakar dari reader cache; tahap hadiah
+  baca topik dari `bacaTopik()`. Tes baru 4 (1 repo daftar, 1
+  bacaProgresArtikel, 2 lencana); tes rute + editor Pakar
+  dikonversi ke reader spy.

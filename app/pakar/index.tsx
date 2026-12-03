@@ -21,9 +21,9 @@ import {
   type EntriLog,
 } from '../../src/services/kb';
 import {
-  buatArtikelRepository,
-  buatSoalRepository,
-} from '../../src/services/belajar';
+  bacaArtikelRingkasan,
+  bacaSoalRingkasan,
+} from '../../src/services/cacheAwal';
 import type { BasisPengetahuan } from '../../src/engine/types';
 import type { ArtikelRingkasan, SoalRingkasan } from '../../src/data/repositories/belajar';
 import {
@@ -120,28 +120,29 @@ function LayarDalam() {
       }
       // Tahap lain boleh gagal sendiri-sendiri — fallback kosong, hub
       // tetap tampil (dulu satu tahap gagal ⇒ seluruh Promise.all gagal).
+      // R3-8: daftar artikel/soal dari cache (bukan repo langsung —
+      // di HP kedua tahap ini ikut antre di DB sehingga hub memuat
+      // 28,4 dtk walau KB sudah ada di memori — log restart38).
       const [versiBaru, daftarArtikel, daftarSoal, logBaru] = await Promise.all([
         denganBatasWaktu(versiKb(), BATAS_MUAT_MS).catch(() => ''),
-        denganBatasWaktu(
-          buatArtikelRepository().then((r) => r.daftarRingkasan()),
-          BATAS_MUAT_MS,
-        ).catch((e: unknown) => {
-          console.warn(
-            '[pakar] daftar artikel gagal — kosong',
-            e instanceof Error ? e.message : String(e),
-          );
-          return [];
-        }),
-        denganBatasWaktu(
-          buatSoalRepository().then((r) => r.daftarRingkasan()),
-          BATAS_MUAT_MS,
-        ).catch((e: unknown) => {
-          console.warn(
-            '[pakar] daftar soal gagal — kosong',
-            e instanceof Error ? e.message : String(e),
-          );
-          return [];
-        }),
+        denganBatasWaktu(bacaArtikelRingkasan(), BATAS_MUAT_MS).catch(
+          (e: unknown) => {
+            console.warn(
+              '[pakar] daftar artikel gagal — kosong',
+              e instanceof Error ? e.message : String(e),
+            );
+            return [];
+          },
+        ),
+        denganBatasWaktu(bacaSoalRingkasan(), BATAS_MUAT_MS).catch(
+          (e: unknown) => {
+            console.warn(
+              '[pakar] daftar soal gagal — kosong',
+              e instanceof Error ? e.message : String(e),
+            );
+            return [];
+          },
+        ),
         denganBatasWaktu(daftarLog(), BATAS_MUAT_MS).catch((e: unknown) => {
           console.warn(
             '[pakar] riwayat gagal — kosong',

@@ -155,7 +155,7 @@ export async function muatCacheAwal(
       }],
       ['progres', async () => {
         const repo = deps.repoProgres ?? (await buatProgresBacaRepository());
-        entri(id).progres = await repo.daftarBelumSelesai(id);
+        entri(id).progres = await repo.daftar(id);
       }],
       ['riwayat', async () => {
         const repo = deps.repoRiwayat ?? (await buatRiwayatRepository());
@@ -247,19 +247,35 @@ export async function bacaGamifikasi(
   return baris;
 }
 
-export async function bacaProgresBelumSelesai(
+/** Seluruh progres pengguna (selesai + belum) — dari cache bila ada. */
+async function bacaProgres(
   penggunaId: string,
   deps: DepsCacheAwal = {},
 ): Promise<ProgresBaca[]> {
   const cached = cachePengguna.get(penggunaId)?.progres;
   if (cached !== undefined) return cached;
   const repo = deps.repoProgres ?? (await buatProgresBacaRepository());
-  const daftar = await denganBatasWaktu(
-    repo.daftarBelumSelesai(penggunaId),
-    BATAS_MUAT_MS,
-  );
+  const daftar = await denganBatasWaktu(repo.daftar(penggunaId), BATAS_MUAT_MS);
   entri(penggunaId).progres = daftar;
   return daftar;
+}
+
+export async function bacaProgresBelumSelesai(
+  penggunaId: string,
+  deps: DepsCacheAwal = {},
+): Promise<ProgresBaca[]> {
+  const semua = await bacaProgres(penggunaId, deps);
+  return semua.filter((p) => p.selesai === 0);
+}
+
+/** Progres satu artikel (pembaca): null bila belum pernah dibaca. */
+export async function bacaProgresArtikel(
+  penggunaId: string,
+  artikelId: string,
+  deps: DepsCacheAwal = {},
+): Promise<ProgresBaca | null> {
+  const semua = await bacaProgres(penggunaId, deps);
+  return semua.find((p) => p.artikelId === artikelId) ?? null;
 }
 
 export async function bacaRiwayatTerbaru(
