@@ -896,7 +896,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
-### R3-24: XP optimis — langsung nambah di state saat jawab, tanpa tunggu simpan DB — [x] (R3-24 commit menyusul)
+### R3-24: XP optimis — langsung nambah di state saat jawab, tanpa tunggu simpan DB — [x] (2f8791d)
 - Perintah Alvin 20:00 WIB: XP harus langsung nambah begitu selesai
   kuis, TANPA loading, kesimpen di STATE — hub baca dari memori, simpan
   DB jalan di latar. Diagnosis (log restart42 sesi 19:5x + kode):
