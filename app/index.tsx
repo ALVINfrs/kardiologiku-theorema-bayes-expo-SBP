@@ -10,6 +10,7 @@ import { Text, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { buatAuthService } from '../src/services/auth';
 import { bacaSetelan } from '../src/services/setelan';
+import { muatCacheAwal } from '../src/services/cacheAwal';
 import { Button } from '../src/ui/components/Button';
 import { Muatan } from '../src/ui/components/Muatan';
 import {
@@ -38,11 +39,22 @@ export default function Gerbang() {
         let t: Tujuan;
         if ((await auth.hitungPengguna()) === 0) {
           t = '/(setup)/setup-admin';
-        } else if (await auth.sesiAktif()) {
-          t = '/(tabs)';
         } else {
-          const s = await bacaSetelan();
-          t = s.onboardingSelesai ? '/(auth)/login' : '/(onboarding)';
+          const pengguna = await auth.sesiAktif();
+          // R3-2: muat cache belajar sekali (antrean DB masih kosong) —
+          // layar sesudahnya baca dari memori, bukan dari DB per layar.
+          // Gagal total tidak boleh menghentikan app (fallback DB di layar).
+          try {
+            await muatCacheAwal(pengguna?.id ?? null);
+          } catch {
+            console.warn('[cache] muat-awal gagal — layar fallback ke DB');
+          }
+          if (pengguna) {
+            t = '/(tabs)';
+          } else {
+            const s = await bacaSetelan();
+            t = s.onboardingSelesai ? '/(auth)/login' : '/(onboarding)';
+          }
         }
         if (terpasang) setTujuan(t);
       } catch (e) {
