@@ -896,7 +896,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
-### R3-20: Kuis — antrean simpan satu jalur + log penyebab gagal; footer PQRST diverifikasi — [x] (R3-20 commit menyusul)
+### R3-20: Kuis — antrean simpan satu jalur + log penyebab gagal; footer PQRST diverifikasi — [x] (f555ada)
 - Laporan Alvin 18:50 WIB: sesudah kuis, hub 0 XP / Lanjutkan kosong.
   Log restart42 sesi 18:49: preload 12/12 234 mdtk, lalu semua tulis
   + muat DB gagal selama kuis — warn tanpa penyebab. Akar (DEC-99):
