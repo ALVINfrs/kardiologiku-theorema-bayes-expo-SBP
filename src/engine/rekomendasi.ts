@@ -41,6 +41,14 @@ export function susun(
   topikIds: string[],
   petaTopikHipotesis: Record<string, string[]>,
 ): Rekomendasi[] {
+  // R3-21: hipotesis TERATAS deteksi (posterior terbesar) — "condong ke"
+  // hanya boleh menyebut hipotesis ini. Dulu: bobot > 0 saja ⇒ posterior
+  // 0,9% (PVC) pun diklaim "condong ke", padahal hasil teratasnya
+  // Irama Sinus Normal 98,3% (laporan Alvin 3 Des 19:17 WIB).
+  const teratas =
+    posteriorDeteksi && posteriorDeteksi.length > 0
+      ? [...posteriorDeteksi].sort((a, b) => b.posterior - a.posterior)[0]
+      : null;
   const pLPerTopik = new Map(mastery.map((m) => [m.topikId, m.pL]));
   const hasil: Rekomendasi[] = topikIds.map((topikId) => {
     const pL = pLPerTopik.get(topikId) ?? 0.2;
@@ -51,7 +59,7 @@ export function susun(
         ?.filter((p) => (petaTopikHipotesis[topikId] ?? []).includes(p.hipotesisId))
         .sort((a, b) => b.posterior - a.posterior)[0]?.nama ?? null;
     const alasan =
-      bobot > 0 && namaTeratas
+      teratas && namaTeratas === teratas.nama
         ? `Hasil deteksimu condong ke ${namaTeratas}, dan topik ini belum kamu kuasai.`
         : 'Topik ini belum kamu kuasai.';
     return { topikId, kebutuhan, alasan };

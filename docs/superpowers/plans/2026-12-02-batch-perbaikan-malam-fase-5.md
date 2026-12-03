@@ -896,6 +896,14 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
+### R3-21: Rekomendasi — "condong ke" hanya untuk hipotesis teratas — [x] (R3-21 commit menyusul)
+- Laporan Alvin 19:17 WIB: hasil Normal 98,3% tapi kartu
+  "Pelajari lebih lanjut" klaim "condong ke PVC/WPW". Akar (DEC-100):
+  `susun()` memakai syarat `bobot > 0` — posterior 0,9% pun memicu
+  klaim. Perbaikan: "condong ke X" hanya bila X = hipotesis posterior
+  TERBESAR; urutan rekomendasi tidak berubah. Tes baru 2.
+  TOTAL 1192 hijau (vitest 608 + jest 584).
+
 ### R3-20: Kuis — antrean simpan satu jalur + log penyebab gagal; footer PQRST diverifikasi — [x] (f555ada)
 - Laporan Alvin 18:50 WIB: sesudah kuis, hub 0 XP / Lanjutkan kosong.
   Log restart42 sesi 18:49: preload 12/12 234 mdtk, lalu semua tulis

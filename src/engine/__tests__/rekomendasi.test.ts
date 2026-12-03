@@ -53,4 +53,51 @@ describe('rekomendasi belajar (T-512)', () => {
     const hasil = susun(posterior, MASTERY, Object.keys(PETA), PETA);
     expect(hasil[0].alasan).toContain('Fibrilasi Atrium');
   });
+
+  it('R3-21: posterior kecil bukan teratas ⇒ tanpa "condong ke" (kasus Alvin 3 Des 19:17 WIB)', () => {
+    // Hasil: Normal 98,3% — tapi kartu PVC (0,9%) dan WPW (0,5%)
+    // mengklaim "condong ke". Sinus sudah dikuasai (pL 0,95) sehingga
+    // topiknya tidak masuk 3 teratas — dan TIDAK ADA kartu yang boleh
+    // mengklaim "condong", karena yang teratas (Normal) tidak ada di
+    // antara ketiganya.
+    const peta = {
+      sinus: ['normal', 'sinus_takikardia', 'sinus_bradikardia'],
+      pvc: ['pvc'],
+      wpw: ['wpw'],
+      konduksi_ekg: [],
+    };
+    const posterior = [
+      { hipotesisId: 'normal', nama: 'Irama Sinus Normal', posterior: 0.983 },
+      { hipotesisId: 'pvc', nama: 'Kontraksi Prematur Ventrikel', posterior: 0.009 },
+      { hipotesisId: 'wpw', nama: 'Sindrom WPW', posterior: 0.005 },
+      { hipotesisId: 'sinus_takikardia', nama: 'Sinus Takikardia', posterior: 0.003 },
+    ];
+    const mastery = [
+      { topikId: 'sinus', pL: 0.95 },
+      { topikId: 'pvc', pL: 0.2 },
+      { topikId: 'wpw', pL: 0.2 },
+      { topikId: 'konduksi_ekg', pL: 0.2 },
+    ];
+    const hasil = susun(posterior, mastery, Object.keys(peta), peta);
+    // Urutan rekomendasi tetap (yang belum dikuasai): PVC, WPW, konduksi.
+    expect(hasil.map((r) => r.topikId)).toEqual(['pvc', 'wpw', 'konduksi_ekg']);
+    for (const r of hasil) {
+      expect(r.alasan).not.toContain('condong');
+      expect(r.alasan).toBe('Topik ini belum kamu kuasai.');
+    }
+  });
+
+  it('R3-21: hanya topik hipotesis teratas yang menyebut "condong ke"', () => {
+    const posterior = [
+      { hipotesisId: 'fibrilasi_atrium', nama: 'Fibrilasi Atrium', posterior: 0.8 },
+      { hipotesisId: 'normal', nama: 'Irama Sinus Normal', posterior: 0.05 },
+      { hipotesisId: 'wpw', nama: 'Sindrom WPW', posterior: 0.05 },
+    ];
+    const hasil = susun(posterior, MASTERY, Object.keys(PETA), PETA);
+    expect(hasil[0].alasan).toContain('condong ke Fibrilasi Atrium');
+    const sinus = hasil.find((r) => r.topikId === 'sinus');
+    expect(sinus?.alasan).toBe('Topik ini belum kamu kuasai.');
+    const wpw = hasil.find((r) => r.topikId === 'wpw');
+    expect(wpw?.alasan).toBe('Topik ini belum kamu kuasai.');
+  });
 });
