@@ -896,7 +896,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
-### R3-17: Dashboard Beranda — 3 komponen UI interaktif — [x] (R3-17 commit menyusul)
+### R3-17: Dashboard Beranda — 3 komponen UI interaktif — [x] (1f98ecc)
 - Perintah Alvin 17:34 WIB: dashboard ditambah komponen UI
   supaya tidak hanya gambar. Perbaikan (DEC-96): (1)
   KartuLanjutkanBeranda — satu artikel belum selesai dari cache
