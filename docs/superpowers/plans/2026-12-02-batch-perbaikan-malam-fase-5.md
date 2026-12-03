@@ -942,6 +942,31 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   (hapus muat-ulang streak); (d) jawabSoal pakai ulang repo mastery.
   Target: ~7-9 putaran per jawaban.
 
+### R3-27: Footer artikel PQRST hilang — widget konduksi tanpa tinggi pasti — [x] (R3-27 commit menyusul)
+- Laporan Alvin 20:50 WIB (screenshot): artikel PQRST, sesudah teks
+  "Konduksi WPW" hanya blank background sampai bawah — tombol "Tandai
+  selesai" + "Kuis topik ini" tidak ada, padahal blok sesudah widget
+  (2× cek-paham, sumber) + footer harusnya tampil.
+- Diagnosis (kode): logika render BENAR — tes R3-20 merender artikel
+  PQRST asli dan tombol tampil (Jest). Akarnya layout khusus HP:
+  `HeartView2D` merender `<Svg width="100%" height="100%">` — SATU-
+  SATUNYA Svg bertinggi-persen di codebase (yang lain: angka pasti /
+  `height={40}` / `height={TINGGI}`). Di Simulasi, HeartView membungkus-
+  nya `<View style={{ flex: 1 }}>` (tinggi pasti ⇒ 100% terurai).
+  Di KonduksiWidget tidak ada pembungkus bertinggi — induknya View
+  auto-height di dalam ScrollView (tinggi konten tak berbatas) ⇒
+  Yoga tak bisa mengurai 100% ⇒ Svg mengembang jadi kanvas raksasa
+  kosong, mendorong cek-paham + sumber + footer ribuan dp ke bawah.
+  Hanya artikel konduksiEkg yang punya widget ini.
+- Perbaikan: bungkus HeartView2D di KonduksiWidget dengan
+  `<View testID="konduksi-jantung" style={{ width: '100%',
+  aspectRatio: 280 / 320 }}>` (rasio viewBox "-140 -180 280 320";
+  idiom yang sama dipakai video 16/9 di PembacaArtikel + TapNadi).
+  Svg 100%×100% kini terurai terhadap induk bertinggi-pasti.
+- Tes baru 1 jest (RED dulu): wrapper `konduksi-jantung` ada dan
+  aspectRatio-nya 280/320. Bukti akhir tetap tes HP Alvin (scroll
+  mentok ⇒ tombol tampil).
+
 ### R3-23: Hub — muat-ulang gagal ⇒ pertahankan angka/kartu lama — [x] (633a96b)
 - Review akhir mandiri atas branch R3-21/R3-22 (executing-plans;
   perintah Alvin 19:23 WIB: ronde fix pakai skills superpowers):

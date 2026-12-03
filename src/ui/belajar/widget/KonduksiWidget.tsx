@@ -64,13 +64,25 @@ export function KonduksiWidget() {
         {wpw ? EDUKASI_KONDUKSI_WPW : EDUKASI_KONDUKSI_NORMAL}
       </Text>
       {schedule ? (
-        <HeartView2D
-          schedule={schedule}
-          getTime={getTime}
-          mode={wpw ? 'wpw' : 'normal'}
-          tampilkanLabel
-          tembusPandang={false}
-        />
+        // R3-27: HeartView2D merender Svg height="100%" — tanpa induk
+        // bertinggi-pasti, Yoga di dalam ScrollView (tinggi konten tak
+        // berbatas) mengembangkannya jadi kanvas raksasa kosong dan
+        // mendorong cek-paham + sumber + footer artikel ke bawah
+        // (laporan Alvin 20:50 WIB). aspectRatio dari viewBox
+        // "-140 -180 280 320" memberi tinggi pasti (idiom yang sama
+        // dipakai video 16/9 di PembacaArtikel).
+        <View
+          testID="konduksi-jantung"
+          style={{ width: '100%', aspectRatio: 280 / 320 }}
+        >
+          <HeartView2D
+            schedule={schedule}
+            getTime={getTime}
+            mode={wpw ? 'wpw' : 'normal'}
+            tampilkanLabel
+            tembusPandang={false}
+          />
+        </View>
       ) : null}
     </View>
   );

@@ -56,6 +56,21 @@ describe('widget belajar (T-509)', () => {
     await waitFor(() => expect(screen.getByText(EDUKASI_KONDUKSI_WPW)).toBeTruthy());
   });
 
+  it('R3-27: jantung 2D dibungkus View ber-tinggi-pasti (aspectRatio viewBox)', async () => {
+    // Di sini (bukan describe terpisah di akhir file): tes nadi-hitung
+    // di bawah menekan 8× — render sesudahnya keracunan (pohon null).
+    await render(<KonduksiWidget />);
+    const bungkus = screen.getByTestId('konduksi-jantung');
+    // viewBox HeartView2D: "-140 -180 280 320" ⇒ rasio 280/320.
+    // Tanpa ini Svg height="100%" di induk auto-height dalam
+    // ScrollView mengembang jadi kanvas raksasa (HP: footer hilang).
+    const gaya = bungkus.props.style as
+      | { aspectRatio?: number }
+      | { aspectRatio?: number }[];
+    const daftar = Array.isArray(gaya) ? gaya : [gaya];
+    expect(daftar.some((g) => g.aspectRatio === 280 / 320)).toBe(true);
+  });
+
   it('bayes-slider: prior 0,30 + likelihood 0,8/0,2 ⇒ posterior 0,63', async () => {
     await render(
       <BayesSlider hipotesisA="Fibrilasi atrium" hipotesisB="Atrial flutter" prior={0.3} lhA={0.8} lhB={0.2} />,
