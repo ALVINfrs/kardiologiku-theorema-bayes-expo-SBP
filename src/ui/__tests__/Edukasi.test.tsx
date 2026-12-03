@@ -18,6 +18,7 @@ import {
   EDUKASI_CARI,
   EDUKASI_GLOSARIUM_JUDUL,
   EDUKASI_JURNAL_LIHAT,
+  EDUKASI_KUIS_HARI_INI,
   EDUKASI_KUIS_HARI_INI_KOSONG,
   EDUKASI_KUIS_HARI_INI_MULAI,
   EDUKASI_LANJUTKAN_KOSONG,
@@ -28,6 +29,11 @@ import {
   EDUKASI_REKOMENDASI_KOSONG,
   KUIS_BACA_ARTIKEL,
   KUIS_JUDUL,
+  KUIS_MODE_EKG,
+  KUIS_MODE_HARIAN,
+  KUIS_MODE_KASUS,
+  KUIS_MODE_LATIHAN,
+  KUIS_MODE_UJIAN,
   KUIS_REKOMENDASI_JUDUL,
 } from '../../content/strings';
 
@@ -489,5 +495,46 @@ describe('B21: rekomendasi di hub', () => {
     await waitFor(() =>
       expect(screen.getByText(EDUKASI_REKOMENDASI_KOSONG)).toBeTruthy(),
     );
+  });
+});
+
+describe('R3-5: segmen Kuis berisi (bukan 1 tombol polos)', () => {
+  it('kartu harian + 5 kartu mode + tombol /kuis tampil (semua dari kode, tanpa DB)', async () => {
+    pasangRepoPalsu();
+    await render(<LayarEdukasi />);
+    fireEvent.press(screen.getByLabelText('segmen-kuis'));
+    await waitFor(() => expect(screen.getByTestId('kuis-harian')).toBeTruthy());
+    expect(screen.getByText(EDUKASI_KUIS_HARI_INI)).toBeTruthy();
+    expect(screen.getByText(EDUKASI_KUIS_HARI_INI_MULAI)).toBeTruthy();
+    for (const [id, nama] of [
+      ['latihan', KUIS_MODE_LATIHAN],
+      ['ujian', KUIS_MODE_UJIAN],
+      ['ekg', KUIS_MODE_EKG],
+      ['kasus', KUIS_MODE_KASUS],
+      ['harian', KUIS_MODE_HARIAN],
+    ] as const) {
+      expect(screen.getByTestId(`kuis-mode-${id}`)).toBeTruthy();
+      expect(screen.getByText(nama)).toBeTruthy();
+      expect(screen.getByTestId(`kuis-mode-ikon-${id}`)).toBeTruthy();
+    }
+    // 'Kuis' muncul 2×: label tab segmen + tombol ke /kuis.
+    expect(screen.getAllByText(KUIS_JUDUL).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('ketuk kartu mode/harian ⇒ push /kuis/[mode] yang benar', async () => {
+    pasangRepoPalsu();
+    await render(<LayarEdukasi />);
+    fireEvent.press(screen.getByLabelText('segmen-kuis'));
+    await waitFor(() => expect(screen.getByTestId('kuis-mode-ekg')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('kuis-mode-ekg'));
+    expect(mockDorong).toHaveBeenCalledWith({
+      pathname: '/kuis/[mode]',
+      params: { mode: 'ekg' },
+    });
+    fireEvent.press(screen.getByTestId('kuis-harian'));
+    expect(mockDorong).toHaveBeenCalledWith({
+      pathname: '/kuis/[mode]',
+      params: { mode: 'harian' },
+    });
   });
 });

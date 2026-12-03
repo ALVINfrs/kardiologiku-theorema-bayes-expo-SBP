@@ -6,32 +6,16 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   KUIS_JUDUL,
-  KUIS_MODE_EKG,
-  KUIS_MODE_EKG_DESKRIPSI,
-  KUIS_MODE_HARIAN,
-  KUIS_MODE_HARIAN_DESKRIPSI,
-  KUIS_MODE_KASUS,
-  KUIS_MODE_KASUS_DESKRIPSI,
-  KUIS_MODE_LATIHAN,
-  KUIS_MODE_LATIHAN_DESKRIPSI,
   KUIS_MODE_UJIAN,
-  KUIS_MODE_UJIAN_DESKRIPSI,
   KUIS_PILIH_MODE,
 } from '../../src/content/strings';
 import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
 import { IKON_MODE } from '../../src/ui/belajar/ikonKuis';
+import { MODE_KUIS } from '../../src/ui/belajar/modeKuis';
 import { bacaTopik } from '../../src/services/cacheAwal';
 import { RUANG_TAB_BAWAH } from '../../src/ui/theme';
 import { useTema } from '../../src/ui/useTema';
-
-const MODE: { id: string; nama: string; deskripsi: string }[] = [
-  { id: 'latihan', nama: KUIS_MODE_LATIHAN, deskripsi: KUIS_MODE_LATIHAN_DESKRIPSI },
-  { id: 'ujian', nama: KUIS_MODE_UJIAN, deskripsi: KUIS_MODE_UJIAN_DESKRIPSI },
-  { id: 'ekg', nama: KUIS_MODE_EKG, deskripsi: KUIS_MODE_EKG_DESKRIPSI },
-  { id: 'kasus', nama: KUIS_MODE_KASUS, deskripsi: KUIS_MODE_KASUS_DESKRIPSI },
-  { id: 'harian', nama: KUIS_MODE_HARIAN, deskripsi: KUIS_MODE_HARIAN_DESKRIPSI },
-];
 
 export default function LayarKuisIndex() {
   const warna = useTema();
@@ -69,7 +53,7 @@ export default function LayarKuisIndex() {
             }
           />
         ) : null}
-        {MODE.map((m) => {
+        {MODE_KUIS.map((m) => {
           const Ikon = IKON_MODE[m.id];
           return (
             <Pressable

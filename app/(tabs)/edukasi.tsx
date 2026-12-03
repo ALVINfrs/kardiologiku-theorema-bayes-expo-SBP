@@ -9,12 +9,15 @@ import {
   EDUKASI_ARTIKEL_KOSONG,
   EDUKASI_CARI,
   EDUKASI_JUDUL,
+  EDUKASI_KUIS_HARI_INI,
+  EDUKASI_KUIS_HARI_INI_MULAI,
   EDUKASI_SEGMENT_ARTIKEL,
   EDUKASI_SEGMENT_BELAJAR,
   EDUKASI_SEGMENT_KUIS,
   EDUKASI_SEGMENT_REFERENSI,
   EDUKASI_SEMUA,
   KUIS_JUDUL,
+  KUIS_MODE_HARIAN_DESKRIPSI,
   MUAT_EDUKASI,
 } from '../../src/content/strings';
 import type { ArtikelRingkasan, Topik } from '../../src/data/repositories/belajar';
@@ -22,6 +25,9 @@ import { bacaArtikelRingkasan, bacaTopik } from '../../src/services/cacheAwal';
 import { useSesi } from '../../src/store/sesi';
 import { HubBelajar } from '../../src/ui/belajar/HubBelajar';
 import { SegmenReferensi } from '../../src/ui/belajar/SegmenReferensi';
+import { IKON_MODE } from '../../src/ui/belajar/ikonKuis';
+import { MODE_KUIS } from '../../src/ui/belajar/modeKuis';
+import { useTema } from '../../src/ui/useTema';
 import { Button } from '../../src/ui/components/Button';
 import { Card } from '../../src/ui/components/Card';
 import { Chip } from '../../src/ui/components/Chip';
@@ -47,6 +53,8 @@ const SEGMEN: { id: Segmen; label: string }[] = [
 export default function Layar() {
   const pengguna = useSesi((s) => s.pengguna);
   const router = useRouter();
+  const warna = useTema();
+  const IkonHarian = IKON_MODE.harian;
   const [segmen, setSegmen] = useState<Segmen>('belajar');
   const [artikel, setArtikel] = useState<ArtikelRingkasan[] | null>(null);
   const [topik, setTopik] = useState<Topik[]>([]);
@@ -198,7 +206,64 @@ export default function Layar() {
             )}
           </View>
         ) : segmen === 'kuis' ? (
-          <Button label={KUIS_JUDUL} onPress={() => router.push('/kuis')} />
+          <View className="gap-4">
+            <Pressable
+              testID="kuis-harian"
+              accessibilityLabel="kuis-harian"
+              onPress={() =>
+                router.push({ pathname: '/kuis/[mode]', params: { mode: 'harian' } })
+              }
+            >
+              <Card>
+                <View className="flex-row items-center gap-3">
+                  <View testID="kuis-harian-ikon">
+                    <IkonHarian size={28} strokeWidth={1.75} color={warna.ink} />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
+                      {EDUKASI_KUIS_HARI_INI}
+                    </Text>
+                    <Text className="font-sans text-[14px] leading-[20px] text-ink-muted">
+                      {KUIS_MODE_HARIAN_DESKRIPSI}
+                    </Text>
+                    <Text className="font-sans-bold text-[14px] leading-[20px] text-ink">
+                      {EDUKASI_KUIS_HARI_INI_MULAI}
+                    </Text>
+                  </View>
+                </View>
+              </Card>
+            </Pressable>
+            {MODE_KUIS.map((m) => {
+              const Ikon = IKON_MODE[m.id];
+              return (
+                <Pressable
+                  key={m.id}
+                  testID={`kuis-mode-${m.id}`}
+                  accessibilityLabel={`mode-${m.id}`}
+                  onPress={() =>
+                    router.push({ pathname: '/kuis/[mode]', params: { mode: m.id } })
+                  }
+                >
+                  <Card>
+                    <View className="flex-row items-center gap-3">
+                      <View testID={`kuis-mode-ikon-${m.id}`}>
+                        <Ikon size={28} strokeWidth={1.75} color={warna.ink} />
+                      </View>
+                      <View className="flex-1">
+                        <Text className="font-sans-bold text-[17px] leading-[24px] text-ink">
+                          {m.nama}
+                        </Text>
+                        <Text className="font-sans text-[14px] leading-[20px] text-ink-muted">
+                          {m.deskripsi}
+                        </Text>
+                      </View>
+                    </View>
+                  </Card>
+                </Pressable>
+              );
+            })}
+            <Button label={KUIS_JUDUL} onPress={() => router.push('/kuis')} />
+          </View>
         ) : (
           <SegmenReferensi />
         )}
