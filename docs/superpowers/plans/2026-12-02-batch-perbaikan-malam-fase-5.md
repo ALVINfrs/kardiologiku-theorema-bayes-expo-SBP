@@ -896,7 +896,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
-### R3-16: Berita bergambar + 8 berita terkait lokal — [x] (R3-16 commit menyusul)
+### R3-16: Berita bergambar + 8 berita terkait lokal — [x] (50be9ca)
 - Perintah Alvin 17:34 WIB: berita harus ada gambarnya dan
   banyak berita terkait, tanpa loading. Akar: tabel berita tidak
   punya kolom gambar dan seed kosong (DEC-12) — daftar hanya
