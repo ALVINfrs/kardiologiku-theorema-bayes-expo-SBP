@@ -144,8 +144,15 @@ function sekarang(): string {
  * ini untuk mengosongkan cache antar tes (satu proses = satu DB di aplikasi). */
 let kbCache: BasisPengetahuan | null = null;
 
+// R2-4: janji muat yang sedang jalan (jalur default saja) — pemanggil
+// bersamaan (hub + ketuk 'Coba lagi' + deteksi) berbagi SATU muat, bukan
+// masing-masing memulai 8 query baru. Tanpa ini, tiap 'Coba lagi' di HP
+// Alvin memulai muat 10–40 dtk baru dari nol.
+let janjiKb: Promise<BasisPengetahuan> | null = null;
+
 export function batalkanCacheKb(): void {
   kbCache = null;
+  janjiKb = null;
 }
 
 export async function muatKb(deps: DepsKb = {}): Promise<BasisPengetahuan> {
@@ -154,15 +161,40 @@ export async function muatKb(deps: DepsKb = {}): Promise<BasisPengetahuan> {
   // lambat dari Node) — hub + tiap editor + deteksi + ekspor masing-masing
   // memanggilnya, jadi tanpa cache tiap buka Mode Pakar = muat penuh lagi.
   // Jalur DI (deps.repoKb/ex) TIDAK di-cache: tes memakai DB segar per tes.
-  if (deps.repoKb === undefined && deps.ex === undefined && kbCache !== null) {
+  const jalurDefault = deps.repoKb === undefined && deps.ex === undefined;
+  if (jalurDefault && kbCache !== null) {
     return kbCache;
   }
-  const { repoKb } = await konteks(deps);
-  const kb = await repoKb.muat();
-  if (deps.repoKb === undefined && deps.ex === undefined) {
-    kbCache = kb;
+  if (jalurDefault && janjiKb !== null) {
+    return janjiKb;
   }
-  return kb;
+  // `let` dulu (bukan `const` + acuan-diri): TS2454 menolak `const janji`
+  // yang dirujuk di dalam inisialisasinya sendiri.
+  const janji = (async () => {
+    const { repoKb } = await konteks(deps);
+    return repoKb.muat();
+  })();
+  if (jalurDefault) {
+    janjiKb = janji;
+    // Cache diisi di sini (bukan di dalam janji): penangan .then jalan
+    // sesudah penugasan, jadi tidak ada acuan-diri (TS2454). Janji yang
+    // selesai (sukses/gagal) dibuang supaya percobaan berikut boleh
+    // mencoba lagi (pola dapatkanDb) — sukses sudah di-cache. Bila penulis
+    // membatalkan cache di tengah muat, janjiKb sudah null dan hasil basi
+    // ini tidak masuk cache.
+    void janji.then(
+      (kb) => {
+        if (janjiKb === janji) {
+          kbCache = kb;
+          janjiKb = null;
+        }
+      },
+      () => {
+        if (janjiKb === janji) janjiKb = null;
+      },
+    );
+  }
+  return janji;
 }
 
 export async function detailHipotesis(

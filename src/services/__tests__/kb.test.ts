@@ -19,6 +19,7 @@ import {
   PAKAR_TIDAK_DITEMUKAN,
 } from '../../content/strings';
 import { parseBasisPengetahuan } from '../../knowledge/validate';
+import type { BasisPengetahuan } from '../../engine/types';
 import {
   batalkanCacheKb,
   daftarLog,
@@ -474,5 +475,37 @@ describe('KbService — cache KB di memori (E2E-1: Mode Pakar ≤5 dtk)', () => 
     await ubahStatusArtikel('pakar', 'art-bayes', 'siap', 'Validasi', 'u1', { ex });
     await muatKb();
     expect(spyMuat).toHaveBeenCalledTimes(2);
+  });
+
+  it('R2-4: dua muatKb() bersamaan berbagi satu janji (repo.muat 1x)', async () => {
+    let selesaikanMuat: (kb: BasisPengetahuan) => void = () => {};
+    const janjiMuat = new Promise<BasisPengetahuan>((selesai) => {
+      selesaikanMuat = selesai;
+    });
+    spyMuat.mockImplementation(() => janjiMuat);
+    const a = muatKb();
+    const b = muatKb();
+    // Beri waktu konteks selesai: muat pertama jalan, muat kedua harus
+    // berbagi janji yang sama — dengan kode lama repo.muat dipanggil 2x.
+    // (Identitas janji tidak bisa dites: muatKb() async membungkus janji
+    // dalam janji baru, jadi yang dites adalah efeknya — 1x muat.)
+    await new Promise((selesai) => setTimeout(selesai, 0));
+    expect(spyMuat).toHaveBeenCalledTimes(1);
+    const kbPalsu = {
+      versi: '0.1.0',
+      status: 'estimasi',
+      catatan: '',
+      acuan: {},
+      hipotesis: [],
+      variabel: [],
+      likelihood: [],
+    } as unknown as BasisPengetahuan;
+    selesaikanMuat(kbPalsu);
+    await expect(a).resolves.toBe(kbPalsu);
+    await expect(b).resolves.toBe(kbPalsu);
+    expect(spyMuat).toHaveBeenCalledTimes(1);
+    // Sesudah selesai, muat berikut kena cache (bukan muat ulang).
+    await expect(muatKb()).resolves.toBe(kbPalsu);
+    expect(spyMuat).toHaveBeenCalledTimes(1);
   });
 });

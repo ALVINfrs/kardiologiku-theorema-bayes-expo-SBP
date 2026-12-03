@@ -681,7 +681,7 @@ E2E-5). GL error membuktikan Remote JS Debugging MASIH NYALA.
 - [x] **R2-2 (DEC-84):** BATAS_MUAT_MS 10 → 30 dtk; BATAS_MUAT_KB_MS 60 dtk
   (hub + editor Pakar). SELESAI 3 Des ~07:37 WIB — komit `4c72dea`.
 - [x] **R2-3:** paralelkan query independen (lencana topik+lencana;
-  kartu topik+peta+mastery) via Promise.all. SELESAI 3 Des ~07:45 WIB —
-  komit (menyusul). 2 tes konkurensi baru (MERAH di kode seri).
-- [ ] **R2-4:** janji in-flight di `muatKb` (Coba lagi gabung load yang
-  jalan). Preload latar DITUNDA (risiko antrekan DB seri).
+  kartu topik+peta+mastery) via Promise.all. SELESAI 3 Des ~07:45 WIB — komit `2225288`. 2 tes konkurensi baru (MERAH di kode seri).
+- [x] **R2-4:** janji in-flight di `muatKb` (Coba lagi gabung load yang
+  jalan). SELESAI 3 Des ~07:51 WIB — komit (menyusul). 1 tes vitest baru
+  (MERAH di kode lama). Preload latar DITUNDA (risiko antrekan DB seri).
