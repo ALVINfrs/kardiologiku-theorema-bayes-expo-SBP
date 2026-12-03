@@ -2,7 +2,11 @@
 // (antrean DB masih kosong ⇒ cepat), layar baca dari memori. Pembaca
 // melempar bila DB gagal — pemanggil menangkapnya sebagai fallback
 // (pola layar yang sudah ada). Jalur DI (deps) hanya untuk tes.
-import { BATAS_MUAT_MS, denganBatasWaktu } from '../lib/batasWaktu';
+import {
+  BATAS_MUAT_KB_MS,
+  BATAS_MUAT_MS,
+  denganBatasWaktu,
+} from '../lib/batasWaktu';
 import type {
   ArtikelRingkasan,
   Gamifikasi,
@@ -98,9 +102,13 @@ export async function muatCacheAwal(
   const dimuat: string[] = [];
   const gagal: string[] = [];
 
-  async function muatSatu(nama: string, muat: () => Promise<void>): Promise<void> {
+  async function muatSatu(
+    nama: string,
+    muat: () => Promise<void>,
+    batasMs: number = BATAS_MUAT_MS,
+  ): Promise<void> {
     try {
-      await denganBatasWaktu(muat(), BATAS_MUAT_MS);
+      await denganBatasWaktu(muat(), batasMs);
       dimuat.push(nama);
     } catch {
       console.warn(`[cache] ${nama} gagal dimuat`);
@@ -108,10 +116,15 @@ export async function muatCacheAwal(
     }
   }
 
-  const statik: [string, () => Promise<void>][] = [
+  // R3-7: butir kb memakai anggaran KB sendiri (DEC-84) — muat KB =
+  // 8 SELECT + rakit 600 baris likelihood, rantai terpanjang; di
+  // anggaran 30 dtk butir ini bisa timeout di preload (11 butir
+  // berebut satu koneksi) sehingga kbCache kosong dan Mode Pakar
+  // harus muat ulang dari DB yang sibuk.
+  const statik: [string, () => Promise<void>, number?][] = [
     ['kb', async () => {
       await muatKb();
-    }],
+    }, BATAS_MUAT_KB_MS],
     ['topik', async () => {
       const repo = deps.repoTopik ?? (await buatTopikRepository());
       cacheStatik.topik = await repo.daftar();
@@ -132,7 +145,7 @@ export async function muatCacheAwal(
       cacheStatik.peta = await repo.petaHipotesis();
     }],
   ];
-  const semua: [string, () => Promise<void>][] = [...statik];
+  const semua: [string, () => Promise<void>, number?][] = [...statik];
   if (penggunaId !== null) {
     const id = penggunaId;
     semua.push(
@@ -158,7 +171,7 @@ export async function muatCacheAwal(
       }],
     );
   }
-  await Promise.all(semua.map(([nama, muat]) => muatSatu(nama, muat)));
+  await Promise.all(semua.map(([nama, muat, batas]) => muatSatu(nama, muat, batas)));
   console.log(
     '[cache] muat-awal',
     `${Date.now() - mulai}ms`,

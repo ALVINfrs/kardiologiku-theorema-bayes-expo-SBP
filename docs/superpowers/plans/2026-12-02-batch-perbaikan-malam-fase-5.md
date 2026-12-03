@@ -785,3 +785,15 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
 - Verifikasi per item: typecheck + lint 0 + cek:kelas +
   vitest + jest hijau + export android OK. Gerbang Fase 5
   TETAP BUKA sampai re-tes HP lolos + persetujuan Alvin.
+
+### R3-7: Preload KB pakai anggaran 60 dtk (Mode Pakar) — [x] (hash menyusul — komit ini)
+- Perintah Alvin 14:15 WIB: Mode Pakar tidak bisa dibuka sama
+  sekali. Akar: butir `kb` di `muatCacheAwal` memakai anggaran
+  30 dtk (BATAS_MUAT_MS) seperti butir lain — 11 butir berebut
+  satu koneksi, butir kb timeout → `kbCache` kosong → buka Pakar
+  muat ulang dari DB sibuk → gagal lagi walau anggaran hub 60 dtk.
+  Perbaikan: `muatSatu()` terima anggaran per butir; butir `kb`
+  memakai BATAS_MUAT_KB_MS (DEC-86). Hub Pakar tidak diubah
+  (sudah baca via `muatKb()` → `kbCache`). Tes baru 1 vitest
+  (dapatkanDb 120ms > anggaran tes 50ms ⇒ butir kb tetap
+  dimuat; MERAH sebelum perbaikan).

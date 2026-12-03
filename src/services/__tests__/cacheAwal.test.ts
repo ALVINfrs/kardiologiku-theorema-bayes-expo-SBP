@@ -41,7 +41,7 @@ import {
 } from '../cacheAwal';
 import { beriXp, jawabSoal, tandaiArtikelSelesai } from '../belajar';
 import { tambahBerita } from '../berita';
-import { ubahStatusArtikel } from '../kb';
+import { batalkanCacheKb, ubahStatusArtikel } from '../kb';
 
 vi.mock('expo-crypto', () => ({
   getRandomBytes: (n: number) => {
@@ -296,5 +296,19 @@ describe('cacheAwal (R3-1) — muat sekali, baca dari memori', () => {
     );
     await muatCacheAwal('u1');
     expect((await bacaRiwayatTerbaru('u1'))?.id).toBe('r2');
+  });
+
+  it('R3-7: butir kb memakai anggaran KB 60 dtk, bukan 30 dtk (Mode Pakar)', async () => {
+    // Akar Mode Pakar tidak bisa dibuka: butir kb di preload memakai
+    // BATAS_MUAT_MS (50 di tes) — muat KB yang lambat timeout padahal
+    // DEC-84 sudah memberi KB anggaran sendiri 60 dtk.
+    batalkanCacheKb();
+    mockDapatkanDb.mockImplementation(async () => {
+      await new Promise((selesai) => setTimeout(selesai, 120));
+      return ex as never;
+    });
+    const ringkasan = await muatCacheAwal('u1');
+    expect(ringkasan.dimuat).toContain('kb');
+    expect(ringkasan.gagal).not.toContain('kb');
   });
 });
