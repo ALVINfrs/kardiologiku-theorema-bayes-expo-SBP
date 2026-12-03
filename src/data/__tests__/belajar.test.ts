@@ -316,7 +316,12 @@ describe('repository gamifikasi (T-514)', () => {
     expect(await repo.hitungBenarPerTipe('u1', 'pg')).toBe(0);
     expect(await repo.pernahBenar('u1', 'S-ekg-01')).toBe(true);
     expect(await repo.pernahBenar('u1', 'S-sinus-01')).toBe(false);
-    const hari = new Date().toISOString().slice(0, 10);
+    // hitungHariIni membandingkan date(dibuat_pada, 'localtime') — tanggal
+    // LOKAL, bukan UTC. toISOString() memberi tanggal UTC yang berbeda
+    // dengan tanggal lokal tiap 00:00–07:00 WIB, jadi tes ini gagal di
+    // zona waktu itu (ditemukan di gerbang Fase 6, 4 Des 2026).
+    const d = new Date();
+    const hari = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     expect(await repo.hitungHariIni('u1', hari)).toBe(2);
     tutup();
   });
