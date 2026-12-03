@@ -896,7 +896,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
-### R3-14: Tandai selesai — lencana lengket + simpan coba-ulang — [x] (hash menyusul — komit ini)
+### R3-14: Tandai selesai — lencana lengket + simpan coba-ulang — [x] (9781c84)
 - Perintah Alvin 17:34 WIB + screenshot 17:30:36/17:30:43
   (lencana tampil lalu balik jadi tombol 7 dtk kemudian) —
   padahal R3-10 sudah dikomit. Log restart40 sesi 17:30
