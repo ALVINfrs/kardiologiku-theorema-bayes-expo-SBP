@@ -882,7 +882,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   Lucide (host SVG) tidak ditemukan `getByTestId` — bungkus ikon
   dalam View bertestID.
 
-### R3-13: Berita — daftar lokal disegarkan saat fokus kembali — [x] (hash menyusul — komit ini)
+### R3-13: Berita — daftar lokal disegarkan saat fokus kembali — [x] (91a5d3a)
 - Perintah Alvin 16:55 WIB: berita buatannya harus tampil dari
   lokal, tanpa fetch dan tanpa loading. Verifikasi: R3-4 memang
   local-first (cache dulu, feed di latar, seed tanpa URL feed ⇒
