@@ -852,7 +852,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   berikutnya 544/544 hijau — flake timing paralel (pola B4 R3-2),
   bukan regresi.
 
-### R3-11: Cek-paham — simpan latar dibatasi satu anggaran total — [x] (hash menyusul — komit ini)
+### R3-11: Cek-paham — simpan latar dibatasi satu anggaran total — [x] (c6be0d9)
 - Perintah Alvin 16:55 WIB: "cek jawaban di artikel DAN di kuis
   harus tanpa loading". Kuis sudah R3-9; cek-paham SUDAH
   umpan-balik-dulu sejak B19 (5 tes hijau) — yang tersisa: simpan
