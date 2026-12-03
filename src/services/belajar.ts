@@ -27,6 +27,7 @@ import {
   type KejadianXp,
 } from '../engine/gamifikasi';
 import { benarUntuk, type JawabanSoal } from '../engine/penilaian';
+import { batalkanCachePengguna } from './cacheBelajar';
 import { keHex } from './kataSandi';
 
 export interface HasilJawab {
@@ -81,6 +82,8 @@ export async function jawabSoal(args: {
         repoM.simpan(pengguna.id, soal.topikId, plSesudah, jumlahJawab + 1),
         BATAS_MUAT_MS,
       );
+      // R3-1: mastery berubah ⇒ cache pengguna batal (baca berikut muat ulang).
+      batalkanCachePengguna(pengguna.id);
       const repoJ =
         repoJawaban ??
         (await denganBatasWaktu(buatKuisJawabanRepository(), BATAS_MUAT_MS));
@@ -182,6 +185,8 @@ export async function beriXp(args: {
     hariAktifTerakhir: lama?.hariAktifTerakhir ?? null,
     pembekuanMinggu: lama?.pembekuanMinggu ?? null,
   });
+  // R3-1: XP berubah ⇒ cache pengguna batal.
+  batalkanCachePengguna(pengguna.id);
   return { xp, ditambah, level: level(xp), naikLevel: level(xp) > levelLama };
 }
 
@@ -216,6 +221,8 @@ export async function tandaiHariAktif(args: {
     hariAktifTerakhir: baru.hariAktifTerakhir,
     pembekuanMinggu: baru.pembekuanMinggu,
   });
+  // R3-1: streak/XP berubah ⇒ cache pengguna batal.
+  batalkanCachePengguna(pengguna.id);
   return { streak: baru.streak, pertamaKaliHariIni, bonus };
 }
 
@@ -263,6 +270,8 @@ export async function periksaLencana(args: {
   const sudah = new Set(await repoL.daftar(pengguna.id));
   const baru = cekLencana(keadaan).filter((id) => !sudah.has(id));
   for (const id of baru) await repoL.simpan(pengguna.id, id);
+  // R3-1: lencana baru ⇒ cache pengguna batal.
+  if (baru.length > 0) batalkanCachePengguna(pengguna.id);
   return baru;
 }
 
@@ -298,6 +307,8 @@ export async function tandaiArtikelSelesai(args: {
   const lama = await repoP.muat(args.pengguna.id, args.artikelId);
   const sudah = lama?.selesai === 1;
   await repoP.simpan(args.pengguna.id, args.artikelId, 100, 1);
+  // R3-1: progres berubah ⇒ cache pengguna batal.
+  batalkanCachePengguna(args.pengguna.id);
   const baca = await repoP.muat(args.pengguna.id, args.artikelId);
   return { sudahSelesaiSebelumnya: sudah, tersimpan: baca?.selesai === 1 };
 }

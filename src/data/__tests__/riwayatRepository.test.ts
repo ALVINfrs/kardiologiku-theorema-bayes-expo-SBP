@@ -91,4 +91,40 @@ describe('RiwayatRepositorySqlite', () => {
     expect((await repo.daftar('u1'))[0].userId).toBe('u1');
     tutup();
   });
+
+  it('terbaru() mengembalikan 1 baris terbaru saja; null bila kosong (R3-1)', async () => {
+    const { executor, tutup } = buatDbMemori();
+    await jalankanMigrasi(executor);
+    const users = new UserRepositorySqlite(executor);
+    await users.buat(penggunaBaru('u1', 'a@contoh.id'));
+    const repo = new RiwayatRepositorySqlite(executor);
+    expect(await repo.terbaru('u1')).toBeNull();
+    const hasil = DeteksiService.hitung(G01);
+    const teratas = hasil.hasil.daftar[0];
+    const baris = (id: string, dibuat: string): (string | number)[] => [
+      id,
+      'u1',
+      'awam',
+      JSON.stringify(G01),
+      JSON.stringify(hasil.hasil),
+      teratas.id,
+      teratas.posterior,
+      JSON.stringify(hasil.flags),
+      VERSI_KB,
+      KB.status,
+      dibuat,
+    ];
+    await executor.runAsync(
+      `INSERT INTO riwayat (id, user_id, mode, bukti_json, hasil_json, top_hipotesis_id, top_posterior, flags_json, kb_versi, status_data, dibuat_pada)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      baris('r1', '2026-12-03T00:00:00.000Z'),
+    );
+    await executor.runAsync(
+      `INSERT INTO riwayat (id, user_id, mode, bukti_json, hasil_json, top_hipotesis_id, top_posterior, flags_json, kb_versi, status_data, dibuat_pada)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      baris('r2', '2026-12-03T01:00:00.000Z'),
+    );
+    expect((await repo.terbaru('u1'))?.id).toBe('r2');
+    tutup();
+  });
 });

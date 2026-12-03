@@ -10,6 +10,7 @@ import type { Bukti, Mode } from '../engine/types';
 import { KB, VERSI_KB } from '../knowledge/seed';
 import { useSesi } from '../store/sesi';
 import type { HasilDeteksi } from './deteksi';
+import { batalkanCachePengguna } from './cacheBelajar';
 import { keHex } from './kataSandi';
 
 /** Repository riwayat atas DB aplikasi (dipanggil call-site, bukan impor). */
@@ -44,4 +45,6 @@ export async function simpanRiwayatJikaLogin(
     kbVersi: VERSI_KB,
     statusData: KB.status,
   });
+  // R3-1: riwayat terbaru berubah ⇒ cache pengguna batal.
+  batalkanCachePengguna(pengguna.id);
 }

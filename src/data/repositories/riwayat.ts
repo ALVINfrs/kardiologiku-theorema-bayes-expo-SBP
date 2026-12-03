@@ -39,6 +39,8 @@ export interface RiwayatTersimpan {
 export interface RiwayatRepository {
   simpan(input: SimpanRiwayatInput): Promise<void>;
   daftar(userId: string): Promise<RiwayatTersimpan[]>;
+  /** Riwayat terbaru saja (R3-1: hub hanya memakai [0] dari daftar). */
+  terbaru(userId: string): Promise<RiwayatTersimpan | null>;
   detail(id: string): Promise<RiwayatTersimpan | null>;
   hapus(id: string): Promise<void>;
 }
@@ -104,6 +106,14 @@ export class RiwayatRepositorySqlite implements RiwayatRepository {
       [userId],
     );
     return baris.map(petakan);
+  }
+
+  async terbaru(userId: string): Promise<RiwayatTersimpan | null> {
+    const baris = await this.ex.getFirstAsync<BarisRiwayat>(
+      'SELECT * FROM riwayat WHERE user_id = ? ORDER BY dibuat_pada DESC LIMIT 1',
+      [userId],
+    );
+    return baris ? petakan(baris) : null;
   }
 
   async detail(id: string): Promise<RiwayatTersimpan | null> {

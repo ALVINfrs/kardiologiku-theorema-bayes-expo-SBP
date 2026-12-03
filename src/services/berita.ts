@@ -18,6 +18,7 @@ import {
   EDUKASI_BERITA_URL_WAJIB,
 } from '../content/strings';
 import { can, type Peran } from '../lib/rbac';
+import { batalkanCacheBerita } from './cacheBelajar';
 import { keHex } from './kataSandi';
 
 export type { Berita };
@@ -100,6 +101,8 @@ export async function tambahBerita(
     diambilPada: new Date().toISOString(),
   };
   await (await repo(deps)).simpan(berita);
+  // R3-1: daftar berita berubah ⇒ cache berita batal.
+  batalkanCacheBerita();
   return berita;
 }
 
@@ -130,6 +133,8 @@ export async function ubahBerita(
     tanggal: gabung.tanggal?.trim() ? gabung.tanggal.trim() : lama.tanggal,
   };
   await repoBerita.simpan(berita);
+  // R3-1: daftar berita berubah ⇒ cache berita batal.
+  batalkanCacheBerita();
   return berita;
 }
 
@@ -140,6 +145,8 @@ export async function hapusBerita(
 ): Promise<void> {
   pastikanBoleh(peran);
   await (await repo(deps)).hapus(id);
+  // R3-1: daftar berita berubah ⇒ cache berita batal.
+  batalkanCacheBerita();
 }
 
 export async function bacaFeedUrl(deps: DepsBerita = {}): Promise<string | null> {
@@ -229,5 +236,7 @@ export async function muatFeed(
       diambilPada: sekarang,
     });
   }
+  // R3-1: feed menambah baris ⇒ cache berita batal.
+  batalkanCacheBerita();
   return { ditambah: butir.length };
 }

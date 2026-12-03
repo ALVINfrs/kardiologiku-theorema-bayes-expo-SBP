@@ -685,3 +685,103 @@ E2E-5). GL error membuktikan Remote JS Debugging MASIH NYALA.
 - [x] **R2-4:** janji in-flight di `muatKb` (Coba lagi gabung load yang
   jalan). SELESAI 3 Des ~07:51 WIB — komit `808d347`. 1 tes vitest baru
   (MERAH di kode lama). Preload latar DITUNDA (risiko antrekan DB seri).
+
+## RONDE 3 (R3) — data lokal harus langsung nongol (3 Des 14:06 WIB)
+
+Verdict Alvin (14:03–14:04 WIB, 5 screenshot): "masa gk langsung
+nheload sihh — ini kan lokal, kenapa gk langsung nheload data. ...
+gua mau kalau semua data lokal ya gk perlu loading lama lama."
+Dia benar: SQLite lokal harus instan. R2 tidak cukup.
+
+### Bukti log restart37 (sesi tes 14:03–14:04, 30 baris)
+- `[db] dapatkanDb 4097ms` — buka DB 4,1 dtk (lebih baik dari
+  7,1/11,8 dtk di restart32, tetap lambat).
+- `[edukasi] artikel 16 19711ms` — daftar artikel SUKSES dalam 19,7
+  dtk. TANPA baris `[db-lambat]` ⇒ R2 AKTIF di bundle (budget 30
+  dtk; di bawah budget lama 10 dtk ini pasti gagal). R2 terbukti
+  jalan — tapi 1 query 19,7 dtk.
+- `[pakar] muat KB gagal — hub tidak tampil batas-waktu` — KB gagal
+  walau budget 60 dtk (BATAS_MUAT_KB_MS). KB = 8 query berurutan.
+- `[edukasi] progres baca gagal` ×2, `[edukasi] riwayat gagal` —
+  gagal di budget 30 dtk (timeout, bukan throw yang tercatat).
+- `[seed] kb 0 konten 0 topik 0 belajar 0` — DB UTUH (DB segar akan
+  seed ratusan baris). XP 57 Alvin AMAN; 0 XP di screenshot 14:04
+  adalah nilai default sebelum load gamifikasi selesai (pagi tadi:
+  0 XP 07:24:35 → 57 XP 07:24:44 — load yang sama, telat).
+- Tidak ada baris GL / [simulasi-3d] ⇒ Alvin tidak buka Simulasi di
+  sesi ini ⇒ status Remote JS Debugging TIDAK bisa dibaca dari log
+  ini. Tanyakan langsung (ya/tidak).
+
+### Diagnosis (dari log + baca kode 14:06 WIB)
+- Query BUKAN gagal — ANTRE. Bukti: seed query 6–14 mdtk saat
+  antrean kosong (init); setelah burst ~15 query bersamaan
+  (hub 3 rantai + layar + peta + kartu + lencana + kuis + berita),
+  tiap query menunggu giliran di koneksi expo-sqlite yang serial.
+  Daftar artikel (1 query) 19,7 dtk = antre + eksekusi; KB (8
+  query) tidak pernah dapat giliran bersih dalam 60 dtk.
+- Cacat spesifik yang dibaca dari kode (bukan tebakan):
+  (a) HubBelajar: load gamifikasi TANPA timeout dan TANPA try/catch
+  — gantung ⇒ kartu XP selamanya 0 / Level 1 (screenshot 14:04).
+  (b) HubBelajar progres: `daftarBelumSelesai` + N× `detail()` —
+  rantai panjang di antrean.
+  (c) HubBelajar riwayat: `repo.daftar(pengguna.id)` memuat SEMUA
+  baris + parse semua JSON, padahal hanya `semua[0]` dipakai.
+  (d) Berita: `bacaFeedUrl()` lalu `muatFeed(url)` (JARINGAN, 30
+  dtk) baru `daftarBerita()` — daftar lokal digerbang oleh feed
+  opsional. Urutan terbalik.
+  (e) Segmen Kuis di `app/(tabs)/edukasi.tsx` memang HANYA satu
+  tombol `Kuis` → `/kuis` (by design T-502) — kosong/hambar.
+  (f) Dua spinner "Memuat konten Edukasi..." = dua `<Muatan>` di
+  HubBelajar (rekomendasi + lanjutkan), masing-masing menunggu
+  rantai DB sendiri.
+- Prinsip R3: SATU kali muat di startup (antrean kosong ⇒ cepat),
+  simpan di memori, semua layar baca dari memori. DB hanya
+  fallback + tulis.
+
+### R3-1: Cache layanan + muatCacheAwal — [ ]
+- Baru `src/services/cacheAwal.ts`: cache modul (statik: topik,
+  artikel ringkas, soal ringkas, berita; dinamis per pengguna:
+  gamifikasi, progres belum selesai, riwayat terbaru, mastery,
+  lencana) + `muatCacheAwal(penggunaId | null)` (Promise.all,
+  per-item try/catch, log `[cache] muat-awal <n>ms`) +
+  `batalkanCacheBelajar()` + pembaca cache. Jalur DI tidak pernah
+  cache (aturan muatKb). Invalidasi di jalur tulis layanan
+  (jawabSoal/selesaikanArtikel/beriHadiah/simpanRiwayat/berita
+  CRUD/ubahStatus*). Vitest baru untuk cache + invalidasi.
+
+### R3-2: Gerbang preload — [ ]
+- `app/index.tsx`: sesudah `auth.sesiAktif()` (return
+  `Pengguna | null`, sekaligus `aturSesi` ke store) panggil
+  `muatCacheAwal(pengguna?.id ?? null)` sebelum redirect ke tab.
+  Startup +~1–3 dtk (antrean kosong), layar sesudahnya instan.
+  Log `[cache] muat-awal` jadi bukti ukur di log HP berikutnya.
+
+### R3-3: Layar baca dari cache — [ ]
+- HubBelajar (gamifikasi/lanjutkan/riwayat), layar Edukasi
+  (topik/artikel), Kuis [mode] (bank/topik), LencanaView,
+  KartuRekomendasi, PetaBelajar, Berita → pembaca cache;
+  DB hanya fallback bila cache kosong. Bonus di item ini:
+  gamifikasi diberi `denganBatasWaktu` + catch ⇒ teks
+  EDUKASI_XP_KOSONG (jangan 0 selamanya); hub pakai
+  `terbaru()` (dibuat di R3-1) ganti `daftar()[0]`.
+
+### R3-4: Berita — daftar lokal dulu, feed di latar — [ ]
+- `app/edukasi/berita.tsx`: `daftarBerita()` (cache) tampil
+  dulu; `bacaFeedUrl` + `muatFeed` jalan di latar, refresh
+  sesudah selesai. Jangan gerbang daftar lokal oleh jaringan.
+
+### R3-5: Segmen Kuis berisi — [ ]
+- `app/(tabs)/edukasi.tsx` segmen kuis: 5 kartu mode (MODE dari
+  `app/kuis/index.tsx` dipindah ke modul bersama
+  `src/ui/belajar/modeKuis.ts`, nama+deskripsi+ikon dari kode —
+  instan, tanpa DB) + kartu "Kuis hari ini" (dari bank cache) +
+  tombol ke `/kuis` tetap ada.
+
+### R3-6: DEC-85 + dokumen + laporan — [ ]
+- DEC-85 (cache + preload + aturan invalidasi) di DECISIONS.md;
+  seksi R3 di PROGRESS.md; MEMORY.md; laporan akhir ke Alvin
+  (hash komit, total tes hijau, yang harus dia cek di HP +
+  baris log `[cache] muat-awal` sebagai bukti).
+- Verifikasi per item: typecheck + lint 0 + cek:kelas +
+  vitest + jest hijau + export android OK. Gerbang Fase 5
+  TETAP BUKA sampai re-tes HP lolos + persetujuan Alvin.

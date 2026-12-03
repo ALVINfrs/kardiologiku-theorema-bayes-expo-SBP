@@ -31,6 +31,7 @@ import {
   PAKAR_TIDAK_BOLEH_KONTEN,
   PAKAR_TIDAK_DITEMUKAN,
 } from '../content/strings';
+import { batalkanCacheArtikel, batalkanCacheSoal } from './cacheBelajar';
 import { keHex } from './kataSandi';
 import { parseBasisPengetahuan } from '../knowledge/validate';
 
@@ -458,6 +459,8 @@ export async function ubahStatusArtikel(
     await repoKb.naikkanVersi(`Pakar: artikel ${id}`);
   });
   batalkanCacheKb();
+  // R3-1: status artikel berubah ⇒ cache artikel batal.
+  batalkanCacheArtikel();
 }
 
 export async function ubahStatusSoal(
@@ -489,6 +492,8 @@ export async function ubahStatusSoal(
     await repoKb.naikkanVersi(`Pakar: soal ${id}`);
   });
   batalkanCacheKb();
+  // R3-1: status soal berubah ⇒ cache soal batal.
+  batalkanCacheSoal();
 }
 
 function validasiIsiSoal(soal: SoalPakarBaru): void {
@@ -606,6 +611,8 @@ export async function tambahSoal(
     await repoKb.naikkanVersi(`Pakar: soal baru ${id}`);
   });
   batalkanCacheKb();
+  // R3-1: soal baru ⇒ cache soal batal.
+  batalkanCacheSoal();
   return id;
 }
 
