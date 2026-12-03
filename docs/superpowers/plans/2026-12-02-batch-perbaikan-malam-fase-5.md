@@ -896,7 +896,7 @@ Dia benar: SQLite lokal harus instan. R2 tidak cukup.
   kembali ⇒ b3 tampil; muatFeed tidak dipanggil; MERAH sebelum
   perbaikan).
 
-### R3-15: "Baca artikel terkait" membuka artikel topik itu — [x] (hash menyusul — komit ini)
+### R3-15: "Baca artikel terkait" membuka artikel topik itu — [x] (7c7760c)
 - Perintah Alvin 17:34 WIB: tombol dipencet tidak terjadi
   apa-apa, baik di kuis maupun di hub Edukasi. Akar ada dua:
   (1) KartuRekomendasi + RingkasanSesi mendorong ke
