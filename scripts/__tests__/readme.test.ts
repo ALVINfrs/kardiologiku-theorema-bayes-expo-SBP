@@ -208,4 +208,27 @@ describe('README.md', () => {
       expect(TEKS_README).toContain(jangkar);
     }
   });
+
+  it('dokumen: link ke hasil tes dan .md lain', () => {
+    expect(TEKS_README).toContain('## Dokumen');
+    expect(TEKS_README).toContain('#dokumen');
+    for (const tautan of [
+      'docs/eval/HASIL.md',
+      'docs/eval/kasus-rujukan.csv',
+      'docs/SIM-VALIDASI.md',
+      'docs/PRD.md',
+      'docs/DESIGN.md',
+      'docs/AGENTS.md',
+      'docs/kb-seed.v0.1.json',
+      'docs/PROGRESS.md',
+      'docs/DECISIONS.md',
+      'docs/ATTRIBUTION.md',
+      'docs/diagram/',
+      'docs/superpowers/plans/2026-12-03-fase-6.md',
+      'docs/superpowers/specs/2026-12-03-fase-6-design.md',
+      'docs/superpowers/gates/',
+    ]) {
+      expect(TEKS_README).toContain(tautan);
+    }
+  });
 });

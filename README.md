@@ -22,6 +22,7 @@ Aplikasi mobile (Expo, React Native, TypeScript) untuk deteksi dini dan edukasi 
 - [Peran dan keamanan](#peran-dan-keamanan)
 - [Batasan](#batasan)
 - [Keputusan penting](#keputusan-penting)
+- [Dokumen](#dokumen)
 - [Atribusi](#atribusi)
 - [Lisensi](#lisensi)
 
@@ -672,6 +673,37 @@ Peran: **tamu < user < pakar < admin**. Peran membatasi tampilan, bukan keamanan
 - **DEC-109** — ikon aplikasi baru: jantung solid merah + garis EKG putih (vektor buatan sendiri, bukan ikon default Expo).
 - **DEC-110** — gerbang Fase 6 ditutup 4 Des 2026 (merge ke main + tag `fase-6-selesai`).
 - Daftar lengkap: `docs/DECISIONS.md`.
+
+## Dokumen
+
+Semua dokumen proyek bisa dibuka langsung dari sini — tinggal klik:
+
+### Hasil pengujian
+
+- [Hasil evaluasi T-601](docs/eval/HASIL.md) — top-1 29/30, top-3 30/30, lengkap dengan matriks kebingungan dan catatan kasus L26.
+- [Kasus rujukan T-601](docs/eval/kasus-rujukan.csv) — 30 kasus (12 emas + 18 literatur) yang dipakai skrip evaluasi.
+- [Validasi simulasi (T-409)](docs/SIM-VALIDASI.md) — morfologi EKG hasil sintesis vs PRD §12.3/§12.4 dan standar EKG umum.
+
+### Dokumen kerja
+
+- [PRD](docs/PRD.md) — perilaku, data, algoritma, fase, dan Definition of Done.
+- [DESIGN](docs/DESIGN.md) — konsep "Kertas EKG", token, komponen, gerak, dan copy.
+- [AGENTS](docs/AGENTS.md) — aturan main dan proses kerja untuk AI coding agent.
+- [Basis pengetahuan (kb-seed)](docs/kb-seed.v0.1.json) — prior + likelihood 12 hipotesis dan 24 variabel (versi 0.1.0, status estimasi).
+- [PROGRESS](docs/PROGRESS.md) — status tiap task dan gerbang fase.
+- [DECISIONS](docs/DECISIONS.md) — keputusan DEC-01 s.d. DEC-110.
+- [ATTRIBUTION](docs/ATTRIBUTION.md) — lisensi tiap aset.
+- [Indeks dokumen](docs/README.md) — paket dokumen Kardiologiku.
+
+### Diagram
+
+- [docs/diagram/](docs/diagram/) — 17 diagram PRD yang terekspor ke SVG, sumber Mermaid di `docs/diagram/src/`.
+
+### Desain, rencana, dan gerbang Fase 6
+
+- [Design doc Fase 6](docs/superpowers/specs/2026-12-03-fase-6-design.md)
+- [Implementation plan Fase 6](docs/superpowers/plans/2026-12-03-fase-6.md)
+- [Laporan gerbang](docs/superpowers/gates/) — laporan penutupan gerbang Fase 0–4 (penutupan Fase 5–6 dicatat di PROGRESS.md + DECISIONS.md).
 
 ## Atribusi
 
